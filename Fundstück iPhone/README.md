@@ -50,8 +50,8 @@ Voraussetzungen: Mac mit Xcode 15 oder neuer, iPhone mit iOS 16+, (kostenlose) A
 
 1. Kostenloses GitHub-Konto anlegen, neues Repository erstellen (öffentlich = unbegrenzte
    Build-Minuten) und den Inhalt dieses Ordners hochladen (inkl. `.github/`).
-2. Der Workflow *Build Fundstück iPhone (IPA)* startet automatisch. Nach ~10 Min. unter **Actions → letzter Lauf →
-   Artifacts** die Datei `Fundstueck-ipa` herunterladen und entpacken.
+2. Der Workflow *Build Fundstück iPhone (IPA)* startet automatisch. Nach ~10 Min. liegt die IPA hier:
+   https://github.com/donkirschbaum/CLAUDE/releases/download/fundstueck-iphone-latest/Fundstueck.ipa
 3. Auf dem PC **iTunes von apple.com** (nicht aus dem Microsoft Store) und **Sideloadly** installieren,
    iPhone per USB anschließen, `Fundstueck.ipa` reinziehen, Apple-ID eingeben, *Start*.
 4. iPhone: *Einstellungen → Allgemein → VPN & Geräteverwaltung →* deiner Apple-ID vertrauen,
