@@ -26,7 +26,12 @@ int main()
     const int bs = 512;
     int failures = 0;
 
-    for (int preset = 0; preset < 6; ++preset)
+    const auto t0 = juce::Time::getMillisecondCounterHiRes();
+    const int numPresets = PulseForgeProcessor().getNumPrograms();
+    if (numPresets != 200) { std::printf ("expected 200 presets, got %d\n", numPresets); ++failures; }
+    int trancePreset = -1;
+
+    for (int preset = 0; preset < numPresets; ++preset)
     {
         PulseForgeProcessor p;
         FakePlayHead head;
@@ -35,6 +40,7 @@ int main()
         p.prepareToPlay (sr, bs);
         p.applyPreset (preset);
 
+        if (p.getProgramName (preset) == "Trance Gate") trancePreset = preset;
         const int total = (int) sr * 4;
         juce::AudioBuffer<float> rendered (2, total);
         juce::MidiBuffer midi;
@@ -72,12 +78,16 @@ int main()
         for (int st = 0; st < 8; ++st)
             rms << juce::String (rendered.getRMSLevel (0, st * 6000 + 500, 5000), 2) << " ";
 
-        std::printf ("%-12s peak=%.3f finite=%s  1/16 RMS: %s\n",
-                     p.getProgramName (preset).toRawUTF8(), peak, bad ? "NO" : "yes", rms.toRawUTF8());
+        const float totalRms = rendered.getRMSLevel (0, 0, total);
+        const bool fail = bad || peak > 4.0f || totalRms < 0.005f;
+        std::printf ("%3d %-18s %-22s peak=%.3f rms=%.3f %s\n", preset + 1,
+                     PulseForgeProcessor::getProgramCategory (preset).toRawUTF8(),
+                     p.getProgramName (preset).toRawUTF8(), peak, totalRms, fail ? "  <-- FAIL" : "");
+        juce::ignoreUnused (rms);
 
-        if (bad || peak > 4.0f) ++failures;
+        if (fail) ++failures;
 
-        if (preset == 1) // Trance Gate: steps 1,0,1,1,0,1,1,0
+        if (p.getProgramName (preset) == "Trance Gate") // steps 1,0,1,1,0,1,1,0
         {
             const int pattern[] { 1, 0, 1, 1, 0, 1, 1, 0 };
             for (int st = 0; st < 8; ++st)
@@ -90,6 +100,42 @@ int main()
         p.setPlayHead (nullptr);
     }
 
+    if (trancePreset < 0) { std::printf ("Trance Gate preset missing\n"); ++failures; }
+
+    // ---- granular engine: octave-up grains of a 220 Hz sine should put energy at 440 Hz
+    {
+        pf::GranularEngine g;
+        g.prepare (sr);
+        pf::GranularEngine::Params gp;
+        gp.sizeMs = 120.0f; gp.density = 20.0f; gp.pitch = 12.0f; gp.spray = 0.1f; gp.positionMs = 30.0f;
+        gp.spread = 0.0f;
+        g.setParams (gp);
+        const int total = (int) sr * 2;
+        std::vector<float> outBuf ((size_t) total);
+        bool bad = false;
+        for (int i = 0; i < total; ++i)
+        {
+            const float x = 0.5f * std::sin (juce::MathConstants<float>::twoPi * 220.0f * (float) i / (float) sr);
+            float l, r;
+            g.process (x, x, l, r);
+            if (! std::isfinite (l) || ! std::isfinite (r)) bad = true;
+            outBuf[(size_t) i] = l;
+        }
+        auto goertzel = [&] (float freq)
+        {
+            const int start = (int) sr / 2, len = (int) sr;
+            const double w = juce::MathConstants<double>::twoPi * freq / sr, c = 2.0 * std::cos (w);
+            double s1 = 0, s2 = 0;
+            for (int i = 0; i < len; ++i) { const double s0 = outBuf[(size_t) (start + i)] + c * s1 - s2; s2 = s1; s1 = s0; }
+            return std::sqrt (s1 * s1 + s2 * s2 - c * s1 * s2) / len;
+        };
+        const double e440 = goertzel (440.0f), e220 = goertzel (220.0f);
+        std::printf ("granular +12st: energy@440=%.4f energy@220=%.4f\n", e440, e220);
+        if (bad || e440 < 4.0 * e220 || e440 < 0.02) { std::printf ("  granular pitch test FAILED\n"); ++failures; }
+    }
+
+    std::printf ("render time: %.1f s for %d presets x 4 s audio\n",
+                 (juce::Time::getMillisecondCounterHiRes() - t0) / 1000.0, numPresets);
     std::printf (failures == 0 ? "ALL TESTS PASSED\n" : "%d FAILURE(S)\n", failures);
     return failures == 0 ? 0 : 1;
 }

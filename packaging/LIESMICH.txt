@@ -13,8 +13,11 @@ oder manuell im Terminal im entpackten Ordner:
   xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/PulseForge.vst3
 
 BEDIENUNG
-- Gate-Zeile: Klick schaltet Step an/aus, Ziehen malt. Shift+Ziehen = stufenlose Lautstärke.
+- Gate- und Granular-Zeile: Klick schaltet Step an/aus, Ziehen malt. Shift+Ziehen = stufenlos.
 - Filter-/Pan-Zeile: Balken mit der Maus ziehen. Doppelklick oder Alt+Klick setzt den Step zurück.
 - Rate: Notenwert pro Step (synchron zum Ableton-Tempo). Steps: Pattern-Länge 1-16. Swing.
-- Signalfluss: Drive -> Bitcrusher -> Step-Filter -> Step-Gate -> Step-Pan -> Delay -> Reverb -> Dry/Wet.
-- 6 Presets: Init, Trance Gate, Filter Walk, Stutter Pan, Dub Space, Lo-Fi Chop.
+- Granular: Size = Grain-Länge, Density = Grains pro Sekunde, Pitch in Halbtönen, Detune = zufällige
+  Verstimmung, Spray = zufällige Startposition, Position = wie weit zurück im Puffer, Reverse = Anteil
+  rückwärts, Spread = Stereobreite, Freeze = Puffer einfrieren, Mix = Anteil der Grains.
+- Signalfluss: Drive -> Bitcrusher -> Filter -> Gate -> Pan -> Granular -> Delay -> Reverb -> Dry/Wet.
+- 200 Presets in 10 Kategorien, Auswahl über die Liste oder < / >.

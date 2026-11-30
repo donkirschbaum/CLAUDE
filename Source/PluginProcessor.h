@@ -2,6 +2,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_dsp/juce_dsp.h>
+#include "Granular.h"
 #include <array>
 #include <atomic>
 
@@ -9,7 +10,8 @@ namespace pf
 {
     constexpr int kNumSteps = 16;
 
-    enum class Lane { Gate = 0, Filter, Pan, Count };
+    enum class Lane { Gate = 0, Filter, Pan, Grain, Count };
+    constexpr int kNumLanes = (int) Lane::Count;
 
     inline juce::String laneName (Lane l)
     {
@@ -18,6 +20,7 @@ namespace pf
             case Lane::Gate:   return "gate";
             case Lane::Filter: return "filt";
             case Lane::Pan:    return "pan";
+            case Lane::Grain:  return "grain";
             case Lane::Count:
             default:           return {};
         }
@@ -71,6 +74,7 @@ public:
     double getTailLengthSeconds() const override { return 4.0; }
 
     int getNumPrograms() override;
+    static juce::String getProgramCategory (int index);
     int getCurrentProgram() override { return currentPreset; }
     void setCurrentProgram (int index) override;
     const juce::String getProgramName (int index) override;
@@ -97,6 +101,10 @@ private:
     float gateEnv = 1.0f;
     float filtMod = 0.0f;
     float panMod  = 0.0f;
+    float grainMod = 1.0f;
+
+    pf::GranularEngine granular;
+    bool granularWasOn = false;
 
     std::array<pf::SVF, 2> filters;
 
@@ -116,7 +124,7 @@ private:
     int currentPreset = 0;
 
     // cached parameter pointers
-    std::array<std::array<std::atomic<float>*, pf::kNumSteps>, 3> steps {};
+    std::array<std::array<std::atomic<float>*, pf::kNumSteps>, pf::kNumLanes> steps {};
     std::atomic<float>* pRate = nullptr;
     std::atomic<float>* pLength = nullptr;
     std::atomic<float>* pSwing = nullptr;
@@ -135,6 +143,18 @@ private:
 
     std::atomic<float>* pPanOn = nullptr;
     std::atomic<float>* pPanDepth = nullptr;
+
+    std::atomic<float>* pGrainOn = nullptr;
+    std::atomic<float>* pGrainSize = nullptr;
+    std::atomic<float>* pGrainDensity = nullptr;
+    std::atomic<float>* pGrainPitch = nullptr;
+    std::atomic<float>* pGrainJitter = nullptr;
+    std::atomic<float>* pGrainSpray = nullptr;
+    std::atomic<float>* pGrainPos = nullptr;
+    std::atomic<float>* pGrainReverse = nullptr;
+    std::atomic<float>* pGrainSpread = nullptr;
+    std::atomic<float>* pGrainFreeze = nullptr;
+    std::atomic<float>* pGrainMix = nullptr;
 
     std::atomic<float>* pDrive = nullptr;
     std::atomic<float>* pBits = nullptr;

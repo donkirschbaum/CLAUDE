@@ -24,13 +24,23 @@ und veröffentlicht ein neues Release.
 | **Step-Gate** | 16 Steps, Depth, Gate-Länge, Smooth (Klickfreiheit) |
 | **Step-Filter** | LP / BP / HP (TPT-SVF), Cutoff, Resonanz, Sequencer-Tiefe ±6 Oktaven, Glide |
 | **Step-Pan** | 16 Steps Panorama, Depth |
+| **Granular** | 16 Steps Grain-Anteil, Grain-Größe, Dichte, Pitch (±24 Halbtöne), Detune, Spray, Position, Reverse, Stereo-Spread, Freeze, Mix |
 | **Character** | Drive (tanh-Sättigung), Bitcrusher, Downsampling |
 | **Delay** | Tempo-synchron (1/16 … 1/2, triolisch, punktiert), Feedback, Ping-Pong |
 | **Reverb** | Size, Damping, Mix |
 | **Master** | Dry/Wet, Output |
 | **Sequencer** | Rate 1/4 … 1/32 (inkl. Triolen), Länge 1–16, Swing, Random pro Zeile |
 
-Signalfluss: Drive → Crusher → Filter → Gate → Pan → Delay → Reverb → Dry/Wet.
+Signalfluss: Drive → Crusher → Filter → Gate → Pan → Granular → Delay → Reverb → Dry/Wet.
+
+## 200 Presets in 10 Kategorien
+
+Basics · Trance Gates · Filter Motion · Stutter & Chop · Stereo Motion · Dub & Echo · Lo-Fi & Crush ·
+Granular Clouds · Granular Glitch · Pitch Grains (je 20 Stück). Durchblättern mit **<** / **>** oder per Liste;
+in Ableton auch über die Programm-Auswahl des Plugins.
+
+Die Presets werden von `tools/gen_presets.py` erzeugt (deterministisch) und sind lautstärke-angeglichen,
+damit beim Durchblättern keine Pegelsprünge entstehen.
 
 Alle Parameter (inkl. jedes einzelnen Steps) sind in Ableton automatisierbar.
 Läuft das Transport, folgt der Sequencer der Song-Position; im Stopp läuft er frei im Projekttempo.
@@ -49,8 +59,9 @@ Die fertigen Plugins liegen danach in `build/PulseForge_artefacts/Release/`.
 
 ## Tests
 
-`tests/OfflineTest.cpp` rendert alle Presets mit simuliertem 120-BPM-Host-Transport und prüft
-NaN/Inf, Pegel und dass das Gate-Pattern exakt auf dem Raster schaltet. Läuft in jedem CI-Build.
+`tests/OfflineTest.cpp` rendert alle 200 Presets mit simuliertem 120-BPM-Host-Transport und prüft
+NaN/Inf, Pegel/Stille, dass das Gate-Pattern exakt auf dem Raster schaltet und dass die
+Granular-Engine bei +12 Halbtönen wirklich eine Oktave höher klingt. Läuft in jedem CI-Build.
 
 ## Hinweis
 

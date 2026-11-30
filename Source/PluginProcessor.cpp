@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "FactoryPresets.h"
 
 using namespace pf;
 
@@ -11,70 +12,6 @@ namespace
     const juce::StringArray delayNames { "1/16", "1/8T", "1/8", "1/4T", "1/8D", "1/4", "1/4D", "1/2" };
     const double delayQuarters[]       { 0.25, 1.0 / 3.0, 0.5, 2.0 / 3.0, 0.75, 1.0, 1.5, 2.0 };
 
-    struct Preset
-    {
-        const char* name;
-        std::array<float, kNumSteps> gate, filt, pan;
-        std::vector<std::pair<const char*, float>> values;
-    };
-
-    std::vector<Preset> makePresets()
-    {
-        std::vector<Preset> p;
-        const std::array<float, kNumSteps> ones  { 1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1 };
-        const std::array<float, kNumSteps> zeros { 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0 };
-        const std::array<float, kNumSteps> half  { .5f,.5f,.5f,.5f, .5f,.5f,.5f,.5f, .5f,.5f,.5f,.5f, .5f,.5f,.5f,.5f };
-
-        p.push_back ({ "Init", ones, half, half,
-                       { { "gateOn", 0 }, { "filtOn", 0 }, { "panOn", 0 }, { "delayOn", 0 }, { "revOn", 0 },
-                         { "drive", 0 }, { "bits", 16 }, { "downsample", 1 }, { "mix", 1 } } });
-
-        p.push_back ({ "Trance Gate",
-                       { 1,0,1,1, 0,1,1,0, 1,0,1,1, 0,1,0,1 }, half, half,
-                       { { "gateOn", 1 }, { "gateDepth", 1 }, { "gateLen", 0.75f }, { "gateSmooth", 3 }, { "rate", 3 },
-                         { "filtOn", 0 }, { "panOn", 0 }, { "delayOn", 1 }, { "delayTime", 4 }, { "delayFb", 0.35f },
-                         { "delayPing", 1 }, { "delayMix", 0.25f }, { "revOn", 1 }, { "revSize", 0.6f }, { "revMix", 0.15f },
-                         { "drive", 0 }, { "bits", 16 }, { "downsample", 1 }, { "mix", 1 } } });
-
-        p.push_back ({ "Filter Walk", ones,
-                       { 0.1f,0.3f,0.6f,0.9f, 0.2f,0.5f,0.8f,0.4f, 0.1f,0.7f,0.3f,1.0f, 0.5f,0.2f,0.9f,0.6f }, half,
-                       { { "gateOn", 0 }, { "filtOn", 1 }, { "filtType", 0 }, { "cutoff", 250 }, { "reso", 0.65f },
-                         { "filtDepth", 5 }, { "filtGlide", 15 }, { "rate", 3 }, { "panOn", 0 }, { "delayOn", 0 },
-                         { "revOn", 0 }, { "drive", 0.2f }, { "bits", 16 }, { "downsample", 1 }, { "mix", 1 } } });
-
-        p.push_back ({ "Stutter Pan",
-                       { 1,1,0,1, 1,0,1,1, 1,1,0,1, 0,1,1,1 }, half,
-                       { 0,1,0,1, 0.2f,0.8f,0.2f,0.8f, 0,1,0,1, 0.5f,0,1,0.5f },
-                       { { "gateOn", 1 }, { "gateDepth", 1 }, { "gateLen", 0.5f }, { "gateSmooth", 1 }, { "rate", 5 },
-                         { "filtOn", 0 }, { "panOn", 1 }, { "panDepth", 1 }, { "delayOn", 0 }, { "revOn", 0 },
-                         { "drive", 0 }, { "bits", 16 }, { "downsample", 1 }, { "mix", 1 } } });
-
-        p.push_back ({ "Dub Space",
-                       { 1,0,0,1, 0,0,1,0, 1,0,0,1, 0,0,1,0 },
-                       { 0.8f,0.6f,0.4f,0.2f, 0.8f,0.6f,0.4f,0.2f, 0.8f,0.6f,0.4f,0.2f, 0.8f,0.6f,0.4f,0.2f }, half,
-                       { { "gateOn", 1 }, { "gateDepth", 0.85f }, { "gateLen", 0.6f }, { "gateSmooth", 6 }, { "rate", 3 },
-                         { "filtOn", 1 }, { "filtType", 1 }, { "cutoff", 400 }, { "reso", 0.5f }, { "filtDepth", 3 },
-                         { "filtGlide", 40 }, { "panOn", 0 }, { "delayOn", 1 }, { "delayTime", 4 }, { "delayFb", 0.65f },
-                         { "delayPing", 1 }, { "delayMix", 0.5f }, { "revOn", 1 }, { "revSize", 0.85f }, { "revDamp", 0.6f },
-                         { "revMix", 0.3f }, { "drive", 0.1f }, { "bits", 16 }, { "downsample", 1 }, { "mix", 1 } } });
-
-        p.push_back ({ "Lo-Fi Chop",
-                       { 1,1,1,0, 1,1,0,1, 1,0,1,1, 1,1,1,0 },
-                       { 1,0.4f,0.7f,0.2f, 1,0.4f,0.7f,0.2f, 1,0.4f,0.7f,0.2f, 1,0.4f,0.7f,0.2f }, half,
-                       { { "gateOn", 1 }, { "gateDepth", 1 }, { "gateLen", 0.8f }, { "gateSmooth", 2 }, { "rate", 3 },
-                         { "filtOn", 1 }, { "filtType", 0 }, { "cutoff", 600 }, { "reso", 0.3f }, { "filtDepth", 4 },
-                         { "filtGlide", 5 }, { "panOn", 0 }, { "delayOn", 0 }, { "revOn", 1 }, { "revSize", 0.4f },
-                         { "revMix", 0.12f }, { "drive", 0.45f }, { "bits", 8 }, { "downsample", 6 }, { "mix", 1 } } });
-
-        juce::ignoreUnused (zeros);
-        return p;
-    }
-
-    const std::vector<Preset>& presets()
-    {
-        static const auto p = makePresets();
-        return p;
-    }
 }
 
 //==============================================================================
@@ -91,7 +28,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout PulseForgeProcessor::createL
         {
             if (label == "Hz" && v >= 1000.0f)
                 return String (v / 1000.0f, 2) + " kHz";
-            return String (v, decimals) + (label.isEmpty() ? String() : " " + label);
+            const auto num = decimals == 0 ? String (roundToInt (v)) : String (v, decimals);
+            return num + (label.isEmpty() ? String() : " " + label);
         };
         layout.add (std::make_unique<AudioParameterFloat> (ParameterID { id, 1 }, name, range, def,
                                                            AudioParameterFloatAttributes()
@@ -120,9 +58,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout PulseForgeProcessor::createL
         addFloat (stepId (Lane::Filter, i), "Filter Step " + String (i + 1), { 0.0f, 1.0f }, 0.5f);
     for (int i = 0; i < kNumSteps; ++i)
         addFloat (stepId (Lane::Pan, i), "Pan Step " + String (i + 1), { 0.0f, 1.0f }, 0.5f);
+    for (int i = 0; i < kNumSteps; ++i)
+        addFloat (stepId (Lane::Grain, i), "Grain Step " + String (i + 1), { 0.0f, 1.0f }, 1.0f);
 
     // Gate
-    addBool ("gateOn", "Gate On", true);
+    addBool ("gateOn", "Gate On", false);
     addFloat ("gateDepth", "Gate Depth", { 0.0f, 1.0f }, 1.0f);
     addFloat ("gateLen", "Gate Length", { 0.05f, 1.0f }, 0.75f);
     addFloat ("gateSmooth", "Gate Smooth", { 0.2f, 50.0f, 0.0f, 0.4f }, 3.0f, "ms");
@@ -138,6 +78,19 @@ juce::AudioProcessorValueTreeState::ParameterLayout PulseForgeProcessor::createL
     // Pan
     addBool ("panOn", "Pan On", false);
     addFloat ("panDepth", "Pan Depth", { 0.0f, 1.0f }, 1.0f);
+
+    // Granular
+    addBool ("grainOn", "Granular On", false);
+    addFloat ("grainSize", "Grain Size", { 10.0f, 500.0f, 0.0f, 0.4f }, 80.0f, "ms");
+    addFloat ("grainDensity", "Grain Density", { 1.0f, 60.0f, 0.0f, 0.45f }, 12.0f, "Hz");
+    addFloat ("grainPitch", "Grain Pitch", { -24.0f, 24.0f, 1.0f }, 0.0f, "st");
+    addFloat ("grainJitter", "Grain Detune", { 0.0f, 12.0f, 0.0f, 0.4f }, 0.0f, "st");
+    addFloat ("grainSpray", "Grain Spray", { 0.0f, 1.0f }, 0.2f);
+    addFloat ("grainPos", "Grain Position", { 0.0f, 2000.0f, 0.0f, 0.35f }, 50.0f, "ms");
+    addFloat ("grainReverse", "Grain Reverse", { 0.0f, 1.0f }, 0.0f);
+    addFloat ("grainSpread", "Grain Spread", { 0.0f, 1.0f }, 0.5f);
+    addBool ("grainFreeze", "Grain Freeze", false);
+    addFloat ("grainMix", "Grain Mix", { 0.0f, 1.0f }, 0.5f);
 
     // Character
     addFloat ("drive", "Drive", { 0.0f, 1.0f }, 0.0f);
@@ -171,7 +124,7 @@ PulseForgeProcessor::PulseForgeProcessor()
                           .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "PARAMS", createLayout())
 {
-    for (int l = 0; l < 3; ++l)
+    for (int l = 0; l < kNumLanes; ++l)
         for (int i = 0; i < kNumSteps; ++i)
             steps[(size_t) l][(size_t) i] = apvts.getRawParameterValue (stepId ((Lane) l, i));
 
@@ -182,12 +135,24 @@ PulseForgeProcessor::PulseForgeProcessor()
     pFiltOn = get ("filtOn");       pFiltType = get ("filtType");    pCutoff = get ("cutoff");
     pReso = get ("reso");           pFiltDepth = get ("filtDepth");  pFiltGlide = get ("filtGlide");
     pPanOn = get ("panOn");         pPanDepth = get ("panDepth");
+    pGrainOn = get ("grainOn");           pGrainSize = get ("grainSize");     pGrainDensity = get ("grainDensity");
+    pGrainPitch = get ("grainPitch");     pGrainJitter = get ("grainJitter"); pGrainSpray = get ("grainSpray");
+    pGrainPos = get ("grainPos");         pGrainReverse = get ("grainReverse");
+    pGrainSpread = get ("grainSpread");   pGrainFreeze = get ("grainFreeze"); pGrainMix = get ("grainMix");
     pDrive = get ("drive");         pBits = get ("bits");            pDownsample = get ("downsample");
     pDelayOn = get ("delayOn");     pDelayTime = get ("delayTime");  pDelayFb = get ("delayFb");
     pDelayPing = get ("delayPing"); pDelayMix = get ("delayMix");
     pRevOn = get ("revOn");         pRevSize = get ("revSize");      pRevDamp = get ("revDamp");
     pRevMix = get ("revMix");
     pMix = get ("mix");             pOut = get ("out");
+
+    // a fresh instance starts with an audible rhythm instead of a silent pass-through
+    for (int i = 0; i < kNumFactoryPresets; ++i)
+        if (juce::String (factoryPresets[i].name) == "Trance Gate")
+        {
+            applyPreset (i);
+            break;
+        }
 }
 
 bool PulseForgeProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -202,7 +167,9 @@ void PulseForgeProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     sr = sampleRate;
     for (auto& f : filters) f.reset();
-    gateEnv = 1.0f; filtMod = 0.5f; panMod = 0.5f;
+    gateEnv = 1.0f; filtMod = 0.5f; panMod = 0.5f; grainMod = 1.0f;
+    granular.prepare (sampleRate);
+    granularWasOn = false;
     crushHold = { 0.0f, 0.0f }; crushCounter = 0.0f;
 
     delayBuf.setSize (2, (int) (sampleRate * 4.5) + 4);
@@ -290,6 +257,26 @@ void PulseForgeProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     const float dsFactor  = pDownsample->load();
     const bool  dsOn      = dsFactor > 1.01f;
 
+    const bool  grainOn   = pGrainOn->load() > 0.5f;
+    const float grainMix  = pGrainMix->load();
+    const float grainCoef = 1.0f - std::exp (-1.0f / (0.005f * (float) sr));
+    if (grainOn)
+    {
+        if (! granularWasOn) granular.reset();
+        GranularEngine::Params gp;
+        gp.sizeMs     = pGrainSize->load();
+        gp.density    = pGrainDensity->load();
+        gp.pitch      = pGrainPitch->load();
+        gp.jitter     = pGrainJitter->load();
+        gp.spray      = pGrainSpray->load();
+        gp.positionMs = pGrainPos->load();
+        gp.reverse    = pGrainReverse->load();
+        gp.spread     = pGrainSpread->load();
+        gp.freeze     = pGrainFreeze->load() > 0.5f;
+        granular.setParams (gp);
+    }
+    granularWasOn = grainOn;
+
     auto* L = buffer.getWritePointer (0);
     auto* R = buffer.getWritePointer (1);
 
@@ -372,6 +359,18 @@ void PulseForgeProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
             const float nl = l * gl + (p < 0.0f ? r * (1.0f - gr) : 0.0f);
             const float nr = r * gr + (p > 0.0f ? l * (1.0f - gl) : 0.0f);
             l = nl; r = nr;
+        }
+
+        // ---- granular (per-step amount from the GRAIN lane) ----
+        if (grainOn)
+        {
+            const float target = steps[3][(size_t) stepIdx]->load();
+            grainMod += grainCoef * (target - grainMod);
+            float gl, gr;
+            granular.process (l, r, gl, gr);
+            const float m = grainMix * grainMod;
+            l = l * (1.0f - m) + gl * m;
+            r = r * (1.0f - m) + gr * m;
         }
 
         L[n] = l;
@@ -483,18 +482,25 @@ void PulseForgeProcessor::randomiseLane (Lane lane)
         if (auto* p = apvts.getParameter (stepId (lane, i)))
         {
             float v = rnd.nextFloat();
-            if (lane == Lane::Gate) v = v > 0.4f ? 1.0f : 0.0f;
+            if (lane == Lane::Gate || lane == Lane::Grain) v = v > 0.4f ? 1.0f : 0.0f;
             p->setValueNotifyingHost (v);
         }
     }
 }
 
-int PulseForgeProcessor::getNumPrograms() { return (int) presets().size(); }
+int PulseForgeProcessor::getNumPrograms() { return kNumFactoryPresets; }
 
 const juce::String PulseForgeProcessor::getProgramName (int index)
 {
-    if (juce::isPositiveAndBelow (index, (int) presets().size()))
-        return presets()[(size_t) index].name;
+    if (juce::isPositiveAndBelow (index, kNumFactoryPresets))
+        return factoryPresets[index].name;
+    return {};
+}
+
+juce::String PulseForgeProcessor::getProgramCategory (int index)
+{
+    if (juce::isPositiveAndBelow (index, kNumFactoryPresets))
+        return factoryPresets[index].category;
     return {};
 }
 
@@ -502,11 +508,11 @@ void PulseForgeProcessor::setCurrentProgram (int index) { applyPreset (index); }
 
 void PulseForgeProcessor::applyPreset (int index)
 {
-    if (! juce::isPositiveAndBelow (index, (int) presets().size()))
+    if (! juce::isPositiveAndBelow (index, kNumFactoryPresets))
         return;
 
     currentPreset = index;
-    const auto& pr = presets()[(size_t) index];
+    const auto& pr = factoryPresets[index];
 
     auto set = [this] (const juce::String& id, float plainValue)
     {
@@ -514,14 +520,20 @@ void PulseForgeProcessor::applyPreset (int index)
             p->setValueNotifyingHost (p->convertTo0to1 (plainValue));
     };
 
+    // start from defaults so every preset sounds the same no matter what came before
+    for (auto* p : getParameters())
+        if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p))
+            rp->setValueNotifyingHost (rp->getDefaultValue());
+
     for (int i = 0; i < kNumSteps; ++i)
     {
-        set (stepId (Lane::Gate, i),   pr.gate[(size_t) i]);
-        set (stepId (Lane::Filter, i), pr.filt[(size_t) i]);
-        set (stepId (Lane::Pan, i),    pr.pan[(size_t) i]);
+        set (stepId (Lane::Gate, i),   pr.gate[i]);
+        set (stepId (Lane::Filter, i), pr.filt[i]);
+        set (stepId (Lane::Pan, i),    pr.pan[i]);
+        set (stepId (Lane::Grain, i),  pr.grain[i]);
     }
-    for (const auto& [id, v] : pr.values)
-        set (id, v);
+    for (int i = 0; i < pr.numValues; ++i)
+        set (pr.values[i].id, pr.values[i].value);
 }
 
 //==============================================================================

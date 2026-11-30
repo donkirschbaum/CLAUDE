@@ -16,6 +16,7 @@ namespace pf
         static inline const juce::Colour filter  { 0xff4fd1c5 };
         static inline const juce::Colour pan     { 0xfff6c344 };
         static inline const juce::Colour fx      { 0xff9b8cff };
+        static inline const juce::Colour grain   { 0xff6fa8ff };
     };
 
     class LookAndFeel : public juce::LookAndFeel_V4
@@ -93,14 +94,18 @@ private:
 
     // Header
     juce::ComboBox presetBox, rateBox;
+    juce::TextButton prevBtn { "<" }, nextBtn { ">" };
+    juce::Label presetCategory;
+    void stepPreset (int delta);
+    void syncPresetBox();
     std::unique_ptr<CA> rateAtt;
     std::unique_ptr<pf::Knob> lengthKnob, swingKnob;
 
     // Lanes
-    std::array<std::unique_ptr<pf::StepLane>, 3> lanes;
-    std::array<juce::ToggleButton, 3> laneOn;
-    std::array<std::unique_ptr<BA>, 3> laneOnAtt;
-    std::array<juce::TextButton, 3> randomBtn;
+    std::array<std::unique_ptr<pf::StepLane>, pf::kNumLanes> lanes;
+    std::array<juce::ToggleButton, pf::kNumLanes> laneOn;
+    std::array<std::unique_ptr<BA>, pf::kNumLanes> laneOnAtt;
+    std::array<juce::TextButton, pf::kNumLanes> randomBtn;
 
     // Gate
     std::unique_ptr<pf::Knob> gateDepth, gateLen, gateSmooth;
@@ -110,6 +115,11 @@ private:
     std::unique_ptr<pf::Knob> cutoff, reso, filtDepth, filtGlide;
     // Pan
     std::unique_ptr<pf::Knob> panDepth;
+    // Granular
+    juce::ToggleButton grainFreeze { "Freeze" };
+    std::unique_ptr<BA> grainFreezeAtt;
+    std::unique_ptr<pf::Knob> grainSize, grainDensity, grainPitch, grainJitter, grainSpray,
+                              grainPos, grainReverse, grainSpread, grainMix;
     // Character
     std::unique_ptr<pf::Knob> drive, bits, downsample;
     // Delay

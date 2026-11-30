@@ -1,11 +1,18 @@
-## PulseForge – rhythmischer Multi-Effekt (AU + VST3 + Standalone, macOS 11+, Apple Silicon & Intel)
+## PulseForge 1.1 – jetzt mit Granular-Modul und 200 Presets
 
-**Installation (empfohlen):** `PulseForge-…-macOS.pkg` herunterladen → Rechtsklick → *Öffnen* → durchklicken.
-Installiert nach `/Library/Audio/Plug-Ins/` (AU + VST3). Danach Ableton Live neu starten.
+**Neu in 1.1**
+- **Granular-Modul** mit eigener 16-Step-Spur: Grain-Größe, Dichte, Pitch (±24 Halbtöne), Detune, Spray,
+  Position, Reverse, Stereo-Spread, Freeze und Mix
+- **200 Presets** in 10 Kategorien: Basics, Trance Gates, Filter Motion, Stutter & Chop, Stereo Motion,
+  Dub & Echo, Lo-Fi & Crush, Granular Clouds, Granular Glitch, Pitch Grains – lautstärke-angeglichen
+- Preset-Browser mit Kategorien und < / > zum Durchblättern
+- Fix: Gate war bei Presets ohne Gate unhörbar leicht aktiv
 
-**Alternativ:** `.zip` entpacken → Rechtsklick auf `Install.command` → *Öffnen*.
+**Installation (empfohlen):** `PulseForge-1.1.0-macOS.pkg` herunterladen → Rechtsklick → *Öffnen* → durchklicken.
+Installiert AU + VST3 nach `/Library/Audio/Plug-Ins/`. Danach Ableton Live neu starten.
+
+**Alternativ:** `.zip` entpacken → Rechtsklick auf `Install.command` → *Öffnen* (enthält auch die Standalone-App).
 
 In Ableton: Browser → Plug-ins → donkirschbaum → PulseForge.
 
-Module: Step-Gate · Step-Filter (LP/BP/HP) · Step-Pan · Drive · Bitcrusher · Sync-Delay (Ping-Pong) · Reverb · Dry/Wet.
-6 Presets: Init, Trance Gate, Filter Walk, Stutter Pan, Dub Space, Lo-Fi Chop.
+Hinweis: Live-Sets, die mit 1.0 gespeichert wurden, laden weiter; neue Parameter starten dort mit ihren Standardwerten.

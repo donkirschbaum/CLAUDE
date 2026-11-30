@@ -194,7 +194,8 @@ void StepLane::setStep (int step, float value)
 void StepLane::mouseDown (const juce::MouseEvent& e)
 {
     const int s = stepAt ((float) e.x);
-    if (lane == Lane::Gate && ! e.mods.isShiftDown())
+    const bool binaryLane = (lane == Lane::Gate || lane == Lane::Grain);
+    if (binaryLane && ! e.mods.isShiftDown())
     {
         // toggle on/off, then drag paints the same value
         paintValue = params[(size_t) s]->getValue() > 0.5f ? 0.0f : 1.0f;
@@ -202,7 +203,7 @@ void StepLane::mouseDown (const juce::MouseEvent& e)
     }
     else if (e.mods.isAltDown() || e.getNumberOfClicks() > 1)
     {
-        setStep (s, lane == Lane::Gate ? 1.0f : 0.5f); // reset
+        setStep (s, binaryLane ? 1.0f : 0.5f); // reset
     }
     else
     {
@@ -214,7 +215,7 @@ void StepLane::mouseDown (const juce::MouseEvent& e)
 void StepLane::mouseDrag (const juce::MouseEvent& e)
 {
     const int s = stepAt ((float) e.x);
-    if (lane == Lane::Gate && ! e.mods.isShiftDown())
+    if ((lane == Lane::Gate || lane == Lane::Grain) && ! e.mods.isShiftDown())
         setStep (s, paintValue);
     else
         setStep (s, valueAt ((float) e.y));
@@ -259,20 +260,46 @@ PulseForgeEditor::PulseForgeEditor (PulseForgeProcessor& p) : AudioProcessorEdit
     };
 
     // Header
-    for (int i = 0; i < proc.getNumPrograms(); ++i)
-        presetBox.addItem (proc.getProgramName (i), i + 1);
+    {
+        juce::String lastCat;
+        for (int i = 0; i < proc.getNumPrograms(); ++i)
+        {
+            const auto cat = PulseForgeProcessor::getProgramCategory (i);
+            if (cat != lastCat)
+            {
+                if (lastCat.isNotEmpty()) presetBox.addSeparator();
+                presetBox.addSectionHeading (cat);
+                lastCat = cat;
+            }
+            presetBox.addItem (juce::String (i + 1).paddedLeft ('0', 3) + "  " + proc.getProgramName (i), i + 1);
+        }
+    }
     presetBox.setSelectedId (proc.getCurrentProgram() + 1, juce::dontSendNotification);
-    presetBox.onChange = [this] { proc.applyPreset (presetBox.getSelectedId() - 1); };
+    presetBox.onChange = [this]
+    {
+        if (presetBox.getSelectedId() > 0)
+            proc.applyPreset (presetBox.getSelectedId() - 1);
+        syncPresetBox();
+    };
     addAndMakeVisible (presetBox);
+    prevBtn.onClick = [this] { stepPreset (-1); };
+    nextBtn.onClick = [this] { stepPreset (+1); };
+    addAndMakeVisible (prevBtn);
+    addAndMakeVisible (nextBtn);
+    presetCategory.setFont (juce::FontOptions (12.0f));
+    presetCategory.setColour (juce::Label::textColourId, Colours::dim);
+    presetCategory.setJustificationType (juce::Justification::centredLeft);
+    addAndMakeVisible (presetCategory);
+    syncPresetBox();
 
     combo (rateBox, "rate", rateAtt);
     lengthKnob = knob ("length", "Steps", Colours::text);
     swingKnob  = knob ("swing", "Swing", Colours::text);
 
     // Lanes
-    const juce::Colour laneCols[] { Colours::gate, Colours::filter, Colours::pan };
-    const char* onIds[] { "gateOn", "filtOn", "panOn" };
-    for (int i = 0; i < 3; ++i)
+    const juce::Colour laneCols[] { Colours::gate, Colours::filter, Colours::pan, Colours::grain };
+    const char* onIds[] { "gateOn", "filtOn", "panOn", "grainOn" };
+    for (int i = 0; i < kNumLanes; ++i)
     {
         lanes[(size_t) i] = std::make_unique<StepLane> (proc, (Lane) i, laneCols[i]);
         addAndMakeVisible (*lanes[(size_t) i]);
@@ -297,6 +324,17 @@ PulseForgeEditor::PulseForgeEditor (PulseForgeProcessor& p) : AudioProcessorEdit
 
     panDepth = knob ("panDepth", "Depth", Colours::pan);
 
+    toggle (grainFreeze, "grainFreeze", grainFreezeAtt, Colours::grain);
+    grainSize    = knob ("grainSize", "Size", Colours::grain);
+    grainDensity = knob ("grainDensity", "Density", Colours::grain);
+    grainPitch   = knob ("grainPitch", "Pitch", Colours::grain);
+    grainJitter  = knob ("grainJitter", "Detune", Colours::grain);
+    grainSpray   = knob ("grainSpray", "Spray", Colours::grain);
+    grainPos     = knob ("grainPos", "Position", Colours::grain);
+    grainReverse = knob ("grainReverse", "Reverse", Colours::grain);
+    grainSpread  = knob ("grainSpread", "Spread", Colours::grain);
+    grainMix     = knob ("grainMix", "Mix", Colours::grain);
+
     drive      = knob ("drive", "Drive", Colours::fx);
     bits       = knob ("bits", "Bits", Colours::fx);
     downsample = knob ("downsample", "Downsample", Colours::fx);
@@ -315,7 +353,7 @@ PulseForgeEditor::PulseForgeEditor (PulseForgeProcessor& p) : AudioProcessorEdit
     mix = knob ("mix", "Dry/Wet", Colours::text);
     out = knob ("out", "Output", Colours::text);
 
-    setSize (960, 650);
+    setSize (1180, 790);
     startTimerHz (30);
 }
 
@@ -328,6 +366,24 @@ PulseForgeEditor::~PulseForgeEditor()
 void PulseForgeEditor::timerCallback()
 {
     for (auto& l : lanes) l->refresh();
+    if (presetBox.getSelectedId() != proc.getCurrentProgram() + 1 && ! presetBox.isPopupActive())
+        syncPresetBox();
+}
+
+void PulseForgeEditor::stepPreset (int delta)
+{
+    const int n = proc.getNumPrograms();
+    proc.applyPreset ((proc.getCurrentProgram() + delta + n) % n);
+    syncPresetBox();
+}
+
+void PulseForgeEditor::syncPresetBox()
+{
+    const int idx = proc.getCurrentProgram();
+    presetBox.setSelectedId (idx + 1, juce::dontSendNotification);
+    presetCategory.setText (PulseForgeProcessor::getProgramCategory (idx) + "  -  "
+                                + juce::String (idx + 1) + " / " + juce::String (proc.getNumPrograms()),
+                            juce::dontSendNotification);
 }
 
 void PulseForgeEditor::paint (juce::Graphics& g)
@@ -343,8 +399,7 @@ void PulseForgeEditor::paint (juce::Graphics& g)
     g.drawText ("rhythmic multi-fx", 190, 18, 140, 20, juce::Justification::centredLeft);
 
     g.setFont (juce::FontOptions (12.0f));
-    g.drawText ("Preset", 360, 4, 60, 14, juce::Justification::centredLeft);
-    g.drawText ("Rate", 600, 4, 60, 14, juce::Justification::centredLeft);
+    g.drawText ("Rate", 760, 4, 60, 14, juce::Justification::centredLeft);
 
     for (auto& s : sections)
     {
@@ -364,21 +419,25 @@ void PulseForgeEditor::resized()
     sections.clear();
 
     // Header
-    presetBox.setBounds (360, 20, 220, 26);
-    rateBox.setBounds (600, 20, 90, 26);
-    lengthKnob->setBounds (720, 2, 100, 60);
-    swingKnob->setBounds (830, 2, 110, 60);
+    prevBtn.setBounds (360, 20, 28, 26);
+    presetBox.setBounds (392, 20, 300, 26);
+    nextBtn.setBounds (696, 20, 28, 26);
+    presetCategory.setBounds (392, 2, 300, 18);
+    rateBox.setBounds (760, 20, 90, 26);
+    lengthKnob->setBounds (880, 2, 120, 60);
+    swingKnob->setBounds (1010, 2, 150, 60);
     lengthKnob->slider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 40, 16);
     swingKnob->slider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 50, 16);
 
     // Lanes
-    const juce::String titles[] { "GATE", "FILTER", "PAN" };
-    const juce::Colour cols[] { Colours::gate, Colours::filter, Colours::pan };
+    const juce::String titles[] { "GATE", "FILTER", "PAN", "GRANULAR" };
+    const juce::Colour cols[] { Colours::gate, Colours::filter, Colours::pan, Colours::grain };
+    const int W = getWidth() - 24;
     int y = 70;
     const int laneH = 128;
-    for (int i = 0; i < 3; ++i)
+    for (int i = 0; i < kNumLanes; ++i)
     {
-        juce::Rectangle<int> row (12, y, 936, laneH);
+        juce::Rectangle<int> row (12, y, W, laneH);
         sections.push_back ({ titles[i], cols[i], row });
 
         auto inner = row.reduced (10);
@@ -392,22 +451,37 @@ void PulseForgeEditor::resized()
             left.removeFromTop (6);
             filtType.setBounds (left.removeFromTop (24).withWidth (88));
         }
+        if (i == 3)
+        {
+            left.removeFromTop (6);
+            grainFreeze.setBounds (left.removeFromTop (24).withWidth (88));
+        }
 
         inner.removeFromLeft (8);
-        auto knobs = inner.removeFromRight (330);
+        auto knobs = inner.removeFromRight (560);
         lanes[(size_t) i]->setBounds (inner.withTrimmedRight (10));
 
-        const int kw = 80;
-        auto place = [&] (pf::Knob& k) { k.setBounds (knobs.removeFromLeft (kw).withSizeKeepingCentre (kw, 100)); knobs.removeFromLeft (3); };
+        const int kw = (i == 3) ? 62 : 80;
+        auto place = [&] (pf::Knob& k)
+        {
+            k.setBounds (knobs.removeFromLeft (kw).withSizeKeepingCentre (kw, 100));
+            k.slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, kw, 16);
+            knobs.removeFromLeft (i == 3 ? 0 : 3);
+        };
         if (i == 0) { place (*gateDepth); place (*gateLen); place (*gateSmooth); }
         if (i == 1) { place (*cutoff); place (*reso); place (*filtDepth); place (*filtGlide); }
         if (i == 2) { place (*panDepth); }
+        if (i == 3)
+        {
+            place (*grainSize); place (*grainDensity); place (*grainPitch); place (*grainJitter); place (*grainSpray);
+            place (*grainPos); place (*grainReverse); place (*grainSpread); place (*grainMix);
+        }
 
         y += laneH + 8;
     }
 
     // Bottom FX row
-    juce::Rectangle<int> bottom (12, y, 936, getHeight() - y - 12);
+    juce::Rectangle<int> bottom (12, y, W, getHeight() - y - 12);
     auto take = [&] (int w, const juce::String& title, juce::Colour c)
     {
         auto r = bottom.removeFromLeft (w);
@@ -423,11 +497,11 @@ void PulseForgeEditor::resized()
     };
 
     {
-        auto a = take (240, "CHARACTER", Colours::fx);
-        placeK (a, *drive); placeK (a, *bits); placeK (a, *downsample);
+        auto a = take (270, "CHARACTER", Colours::fx);
+        placeK (a, *drive, 82); placeK (a, *bits, 82); placeK (a, *downsample, 82);
     }
     {
-        auto a = take (270, "DELAY", Colours::fx);
+        auto a = take (320, "DELAY", Colours::fx);
         auto col = a.removeFromLeft (100);
         col.removeFromTop (6);
         delayOn.setBounds (col.removeFromTop (24));
@@ -436,17 +510,18 @@ void PulseForgeEditor::resized()
         col.removeFromTop (6);
         delayTime.setBounds (col.removeFromTop (24));
         a.removeFromLeft (6);
-        placeK (a, *delayFb); placeK (a, *delayMix);
+        placeK (a, *delayFb, 90); placeK (a, *delayMix, 90);
     }
     {
-        auto a = take (258, "REVERB", Colours::fx);
+        auto a = take (320, "REVERB", Colours::fx);
         auto col = a.removeFromLeft (56);
         col.removeFromTop (6);
         revOn.setBounds (col.removeFromTop (24));
-        placeK (a, *revSize, 64); placeK (a, *revDamp, 64); placeK (a, *revMix, 64);
+        a.removeFromLeft (10);
+        placeK (a, *revSize, 76); placeK (a, *revDamp, 76); placeK (a, *revMix, 76);
     }
     {
         auto a = take (bottom.getWidth(), "MASTER", Colours::text);
-        placeK (a, *mix, 60); placeK (a, *out, 60);
+        placeK (a, *mix, 90); placeK (a, *out, 90);
     }
 }
