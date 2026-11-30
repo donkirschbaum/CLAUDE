@@ -134,6 +134,31 @@ int main()
         if (bad || e440 < 4.0 * e220 || e440 < 0.02) { std::printf ("  granular pitch test FAILED\n"); ++failures; }
     }
 
+    // ---- state restoration (same procedure as pluginval): random values -> save -> scramble -> load
+    {
+        PulseForgeProcessor p;
+        p.prepareToPlay (sr, bs);
+        juce::Random r (42);
+        auto params = p.getParameters();
+        for (auto* prm : params) prm->setValueNotifyingHost (r.nextFloat());
+        std::vector<float> expected;
+        for (auto* prm : params) expected.push_back (prm->getValue());
+        juce::MemoryBlock state;
+        p.getStateInformation (state);
+        for (auto* prm : params) prm->setValueNotifyingHost (r.nextFloat());
+        p.setStateInformation (state.getData(), (int) state.getSize());
+        int bad = 0;
+        for (size_t i = 0; i < params.size(); ++i)
+            if (std::abs (params[i]->getValue() - expected[i]) > 0.1f)
+            {
+                std::printf ("  %s not restored: expected %.3f got %.3f\n", params[i]->getName (64).toRawUTF8(),
+                             expected[i], params[i]->getValue());
+                ++bad;
+            }
+        std::printf ("state restoration: %d of %d parameters wrong\n", bad, (int) params.size());
+        failures += bad;
+    }
+
     std::printf ("render time: %.1f s for %d presets x 4 s audio\n",
                  (juce::Time::getMillisecondCounterHiRes() - t0) / 1000.0, numPresets);
     std::printf (failures == 0 ? "ALL TESTS PASSED\n" : "%d FAILURE(S)\n", failures);

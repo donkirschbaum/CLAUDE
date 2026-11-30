@@ -36,9 +36,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout PulseForgeProcessor::createL
                                                                .withLabel (label)
                                                                .withStringFromValueFunction (toText)));
     };
+    // On/off switches as two-state choices: unlike AudioParameterBool their normalised value is
+    // always exactly 0 or 1, so hosts and state save/restore round-trip without drift.
     auto addBool = [&] (const String& id, const String& name, bool def)
     {
-        layout.add (std::make_unique<AudioParameterBool> (ParameterID { id, 1 }, name, def));
+        layout.add (std::make_unique<AudioParameterChoice> (ParameterID { id, 1 }, name,
+                                                            StringArray { "Off", "On" }, def ? 1 : 0));
     };
     auto addChoice = [&] (const String& id, const String& name, const StringArray& choices, int def)
     {
