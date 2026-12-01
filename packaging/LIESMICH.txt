@@ -17,7 +17,8 @@ BEDIENUNG
 - Filter-/Pan-Zeile: Balken mit der Maus ziehen. Doppelklick oder Alt+Klick setzt den Step zurück.
 - Pro Spur: "Step" = Notenwert eines Steps (1/1 ... 1/64), "Steps" = Pattern-Länge 1-16.
   Unterschiedliche Längen pro Spur ergeben polymetrische Muster. Swing gilt für alle Spuren.
-- Sync: "Host" folgt Ableton (Tempo + Song-Position, Step 1 = Taktanfang), "Free" nutzt "Free BPM".
+- Sync: "Host" folgt Ableton (Tempo + Song-Position, Step 1 = Taktanfang) und läuft nur,
+  solange Ableton spielt. "Free" läuft immer, mit eigenem Tempo "Free BPM".
   Oben links zeigt PulseForge den Sync-Status (PLAY/STOP, BPM, Takt).
 - RANDOM würfelt alles neu. "< Zurück" / "Vor >" springen durch alle Änderungen.
 - Granular: Size = Grain-Länge, Density = Grains pro Sekunde, Pitch in Halbtönen, Detune = zufällige

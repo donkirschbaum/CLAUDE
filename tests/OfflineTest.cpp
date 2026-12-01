@@ -214,12 +214,50 @@ int main()
         std::printf ("host sync (4 lanes, 40 random locates/tempi): %d mismatches\n", bad);
         failures += bad;
 
-        // host stopped: keeps running at host tempo from the last position (no jump)
+        // host stopped: the sequencer must NOT run, it waits on the step under the cursor
         head.playing = false;
-        const int before = p.laneStep[0].load();
-        runBlock (p, head, (int) (sr * 0.125 * 60.0 / head.bpm * 4.0), sr);   // ~ two 1/16 steps
-        const int after = p.laneStep[0].load();
-        if (before == after) { std::printf ("  stopped host: sequencer did not advance\n"); ++failures; }
+        head.ppq = 8.0 + 0.25 * 5 + 0.01;                       // cursor in step 6 of the gate lane
+        int moved = 0;
+        for (int blk = 0; blk < 40; ++blk)                      // ~ 0.4 s at 48 kHz
+        {
+            runBlock (p, head, bs, sr);
+            if (p.laneStep[0].load() != 5) ++moved;
+        }
+        if (moved != 0 || p.uiHostPlaying.load())
+        {
+            std::printf ("  stopped host: sequencer moved in %d blocks (should stand still)\n", moved);
+            ++failures;
+        }
+        // ... and starts exactly at the host position when Play is pressed
+        head.playing = true;
+        head.ppq = 4.0;                                         // bar 2, beat 1
+        runBlock (p, head, 64, sr);
+        if (p.laneStep[0].load() != 0) { std::printf ("  play: gate lane should start on step 1\n"); ++failures; }
+
+        // delay / reverb tails keep ringing after the DAW stops
+        {
+            PulseForgeProcessor q;
+            FakePlayHead h2;
+            q.setPlayHead (&h2);
+            q.setPlayConfigDetails (2, 2, sr, bs);
+            q.prepareToPlay (sr, bs);
+            q.applyPreset (0);
+            setPlain (q, "delayOn", 1); setPlain (q, "delayFb", 0.6f); setPlain (q, "delayMix", 0.5f);
+            for (int blk = 0; blk < 40; ++blk) runBlock (q, h2, bs, sr);    // play with signal
+            h2.playing = false;
+            float tail = 0.0f;
+            for (int blk = 0; blk < 40; ++blk)                              // stopped, silent input
+            {
+                juce::AudioBuffer<float> b (2, bs);
+                b.clear();
+                juce::MidiBuffer m;
+                q.processBlock (b, m);
+                tail = std::max (tail, b.getMagnitude (0, bs));
+            }
+            if (tail < 0.01f) { std::printf ("  delay tail cut off after stop\n"); ++failures; }
+            std::printf ("stop behaviour: tail peak after stop %.3f\n", tail);
+            q.setPlayHead (nullptr);
+        }
 
         // Free mode ignores the host completely
         setPlain (p, "syncMode", 1);

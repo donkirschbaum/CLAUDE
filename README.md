@@ -30,7 +30,7 @@ und veröffentlicht ein neues Release.
 | **Reverb** | Size, Damping, Mix |
 | **Master** | Dry/Wet, Output |
 | **Sequencer** | Pro Spur eigene Step-Länge (1/1 … 1/64, punktiert, triolisch) und Step-Anzahl 1–16 → Polymetrik; Swing; Random pro Spur |
-| **Sync** | *Host*: folgt Tempo und Song-Position der DAW (Step 1 = Taktanfang), läuft im Stopp im Host-Tempo weiter. *Free*: eigenes Tempo (Free BPM). Statusanzeige: PLAY/STOP, BPM, Takt.Schlag |
+| **Sync** | *Host*: folgt Tempo und Song-Position der DAW (Step 1 = Taktanfang) und läuft nur, solange die DAW spielt. *Free*: eigenes Tempo (Free BPM). Statusanzeige: PLAY/STOP, BPM, Takt.Schlag |
 | **Master** | RANDOM würfelt alle Spuren und Module musikalisch; **Zurück / Vor** springt durch alle Änderungen (Random, Presets, Regler, Steps) |
 
 Signalfluss: Drive → Crusher → Filter → Gate → Pan → Granular → Delay → Reverb → Dry/Wet.
@@ -45,7 +45,8 @@ Die Presets werden von `tools/gen_presets.py` erzeugt (deterministisch) und sind
 damit beim Durchblättern keine Pegelsprünge entstehen.
 
 Alle Parameter (inkl. jedes einzelnen Steps) sind in Ableton automatisierbar.
-Im Sync-Modus *Host* folgt jeder Spur-Sequencer der Song-Position der DAW; im Stopp läuft er im Projekttempo weiter.
+Im Sync-Modus *Host* folgt jeder Spur-Sequencer der Song-Position der DAW und steht still, solange die DAW gestoppt ist
+(Delay- und Hall-Fahnen klingen dabei normal aus).
 Im Modus *Free* (oder in der Standalone-App ohne DAW) gilt der Regler *Free BPM*.
 
 ## Selbst bauen

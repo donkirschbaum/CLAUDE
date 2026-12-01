@@ -280,14 +280,16 @@ void PulseForgeProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
             if (auto ts = pos->getTimeSignature())
                 timeSigNum = juce::jmax (1, ts->numerator);
             hostPlaying = pos->getIsPlaying();
-            if (hostPlaying)
-                if (auto q = pos->getPpqPosition())
-                {
-                    ppq = *q;
-                    hasHost = true;
-                }
+            if (auto q = pos->getPpqPosition())
+            {
+                // playing: follow the song position; stopped: sit on the step under the cursor
+                ppq = *q;
+                hasHost = true;
+            }
         }
     }
+    // Host mode with a DAW clock: the sequencer only moves while the DAW plays.
+    const bool waitingForHost = ! freeMode && hasHost && ! hostPlaying;
     if (! freeMode && ! hasHost)
         bpm = pFreeBpm->load();      // e.g. standalone app: no host clock -> use the Free BPM value
     lastBpm = bpm;
@@ -299,7 +301,7 @@ void PulseForgeProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     uiFreeMode = freeMode;
     uiTimeSigNum = timeSigNum;
 
-    const double ppqPerSample = bpm / 60.0 / sr;
+    const double ppqPerSample = waitingForHost ? 0.0 : bpm / 60.0 / sr;
     const double swing = pSwing->load();
     std::array<double, kNumLanes> laneLen {};
     std::array<int, kNumLanes>    laneN {};

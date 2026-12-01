@@ -425,6 +425,7 @@ void PulseForgeEditor::updateSyncStatus()
         const int beat = (int) std::fmod (beats, (double) num) + 1;
         text = juce::String (playing ? "SYNC  PLAY  " : "SYNC  STOP  ") + juce::String (bpm, 1) + " BPM";
         if (playing) text << "   " << bar << "." << beat;
+        else         text << juce::String::fromUTF8 ("  \xe2\x80\x93 wartet auf Play");
         colour = playing ? Colours::filter : Colours::dim;
     }
     if (syncStatus.getText() != text) syncStatus.setText (text, juce::dontSendNotification);
