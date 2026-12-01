@@ -444,7 +444,7 @@ function restore(u,sa,h){uiReady=true;
  renderBanks();renderKits();renderMix();syncPat();setXY(u.jam??jam,u.inten??inten);renderHost()}
 renderBanks();renderKits();renderPads();renderMix();syncPat();setXY(jam,inten);renderHost();requestAnimationFrame(frame);
 if(PLUG){
- $('#note').textContent='Plugin-Modus: Mit „Host“ starten und stoppen Ritmo und das Tempo mit deiner DAW. Host aus = eigener Start-Knopf und eigenes Tempo. ‹ › oder Pfeiltasten = vorheriger/nächster Rhythmus. MIDI-Noten ab C1 spielen die Instrumente.';
+ $('#note').textContent='Plugin-Modus: Mit „Host“ starten und stoppen Ritmo und das Tempo mit deiner DAW. Host aus = eigener Start-Knopf und eigenes Tempo. ‹ › oder Pfeiltasten = vorheriger/nächster Rhythmus. MIDI-Noten ab C1 spielen die Instrumente. Audio-Export: unten Takte wählen und die Fläche „Groove in die DAW ziehen“ auf eine Spur ziehen.';
  JB.addEventListener('native',m=>{
   if(m.t==='restore'){restore(m.u,m.standalone,m.host);return}
   if(m.t!=='tick')return;

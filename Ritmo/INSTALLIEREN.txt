@@ -39,6 +39,18 @@ Bedienung
 - Kits, Stile, Random, Fill, Intensität/Jam, Editor und Mixer wie in der Web-Version.
 - Alle Einstellungen und eigene Rhythmen werden mit dem DAW-Projekt gespeichert.
 
+Audio-Export in die DAW
+-----------------------
+Unten im Plugin-Fenster:
+- Takte wählen (1–32), optional "Fill am Ende" und "Einzelspuren".
+- Die Fläche "Groove in die DAW ziehen" auf eine Audiospur oder in die Arrangement-
+  Ansicht ziehen. Ritmo rendert dabei den aktuellen Groove mit Kit, Mixer, Swing,
+  Intensität/Jam und Hall im Projekttempo (bzw. eigenem Tempo bei Host aus).
+- Die Dateien sind nahtlos loopbar (der Hall-Ausklang ist an den Anfang gefaltet).
+- Einzelspuren: jedes laufende Instrument als eigene WAV plus eine Hall-Spur –
+  zusammen ergeben sie den Mix. Beim Ziehen entstehen mehrere Spuren.
+- Die Dateien liegen in ~/Music/Ritmo Exports ("Im Finder zeigen").
+
 MIDI-Noten (zum Einspielen per Pad/Keyboard)
 --------------------------------------------
 C1 (36) Clave · C#1 Campana · D1 Güiro · D#1 Maracas · E1 Bongó · F1 Conga ·

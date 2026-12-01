@@ -111,7 +111,8 @@ void Engine::setSettings (const Settings& s)
     for (int i = 0; i < NI; ++i) anySolo |= S.solo[i];
     for (int i = 0; i < NI; ++i) tg[i] = (S.mute[i] || (anySolo && ! S.solo[i])) ? 0.f : std::clamp (S.vol[i], 0.f, 1.f);
     revAmt = S.rev ? K.rev : 0.f;
-    if (std::abs (lpFreq - K.lp) > 1.f) { lpFreq = K.lp; lpL.set (Biquad::LP, K.lp, .707f, (float) sr); lpR.set (Biquad::LP, K.lp, .707f, (float) sr); }
+    if (std::abs (lpFreq - K.lp) > 1.f) { lpFreq = K.lp; lpL.set (Biquad::LP, K.lp, .707f, (float) sr); lpR.set (Biquad::LP, K.lp, .707f, (float) sr);
+        for (int i = 0; i <= NI; ++i) { stL[i].set (Biquad::LP, K.lp, .707f, (float) sr); stR[i].set (Biquad::LP, K.lp, .707f, (float) sr); } }
 }
 
 void Engine::setPattern (const Pattern& p) { pat = p; hasQ = false; }
@@ -373,7 +374,7 @@ void Engine::hit (int i, char c, float v)
 }
 
 /* ---------- Ausgabe ---------- */
-void Engine::render (float* L, float* R, int n)
+void Engine::render (float* L, float* R, int n, float* const* stemL, float* const* stemR)
 {
     const float dt = 1.f / (float) sr;
     float acc[NI];
@@ -441,9 +442,21 @@ void Engine::render (float* L, float* R, int n)
             cg[i] += (tg[i] - cg[i]) * .002f;
             const float y = acc[i] * cg[i];
             l += y * panL[i]; r += y * panR[i]; send += y;
+            if (stemL)
+            {
+                float a = y * panL[i], b = y * panR[i];
+                if (lpFreq < 17000) { a = stL[i].proc (a); b = stR[i].proc (b); }
+                stemL[i][k] = a; stemR[i][k] = b;
+            }
         }
         revCur += (revAmt - revCur) * .001f;
         float wl, wr; verb.process (send * revCur, wl, wr);
+        if (stemL)
+        {
+            float a = wl, b = wr;
+            if (lpFreq < 17000) { a = stL[NI].proc (a); b = stR[NI].proc (b); }
+            stemL[NI][k] = a; stemR[NI][k] = b;
+        }
         l += wl; r += wr;
         if (lpFreq < 17000) { l = lpL.proc (l); r = lpR.proc (r); }
         L[k] = std::tanh (l * .7f);

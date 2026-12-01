@@ -91,7 +91,8 @@ public:
     void triggerFill (bool playing);
     void doStep (int pos, bool swapFirst);
     void hit (int inst, char c, float vel);
-    void render (float* L, float* R, int n);
+    // stemL/stemR (optional): NI+1 Zeiger je Kanal – ein trockener Kanal pro Instrument, der letzte ist der Hall.
+    void render (float* L, float* R, int n, float* const* stemL = nullptr, float* const* stemR = nullptr);
 
     std::atomic<int> curStep { -1 };
     std::atomic<uint32_t> litMask { 0 };
@@ -125,6 +126,7 @@ private:
     float cg[NI] {}, tg[NI] {}, panL[NI] {}, panR[NI] {};
     float revAmt = .22f, revCur = .22f;
     Biquad lpL, lpR; float lpFreq = -1;
+    Biquad stL[NI + 1], stR[NI + 1];
     Reverb verb;
 };
 } // namespace ritmo

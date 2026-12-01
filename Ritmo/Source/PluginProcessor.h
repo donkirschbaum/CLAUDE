@@ -47,8 +47,15 @@ public:
     std::atomic<double> hostBpm { 0.0 };
     std::atomic<bool> host { true };
 
+    // Audio-Export (Nachrichten-Thread)
+    struct ExportOptions { int bars = 4; bool fill = false; bool stems = false; };
+    juce::Array<juce::File> renderExport (const ExportOptions& o, juce::String& info);
+    juce::String exportKey (const ExportOptions& o);
+    double exportBpm() const;
+
 private:
     void applyUi (const juce::var& u);
+    static ritmo::Settings makeSettings (const juce::var& u);
     static ritmo::Pattern parsePattern (const juce::var& p);
     void effectivePattern();
 
