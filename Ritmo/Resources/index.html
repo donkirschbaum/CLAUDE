@@ -368,10 +368,10 @@ function renderTiles(){const ps=allP().filter(p=>p.b===bank);$('#tname').textCon
  $('#tiles').innerHTML=ps.length?ps.map(p=>`<div class="tile${p.key===pat.key?' act':''}${queued&&p.key===queued.key?' q':''}" style="--c:${BANKS[p.b][1]}"><button class="tb" data-k="${p.key}"><b>${esc(p.n)}</b><span><i></i>${p.bpm} BPM · ${p.st===12?'6/8':'4/4'}</span></button>${p.b===EIG?`<button class="del" data-d="${p.key}" aria-label="Löschen">×</button>`:''}</div>`).join('')
  :'<div class="empty">Noch keine eigenen Rhythmen. Bau einen im Editor und tippe auf „Speichern“.</div>'}
 function renderPads(){$('#padg').innerHTML=INST.map(i=>{const k=Object.keys(i.v);return `<div class="pad"><button class="hit" id="pad-${i.id}" data-id="${i.id}" data-c="${k[0]}" aria-label="${i.n}">${ic(i.id)}</button><div class="nm">${i.n}</div>${k.length>1?`<div class="chips">${k.map(c=>`<button data-id="${i.id}" data-c="${c}">${i.v[c]}</button>`).join('')}</div>`:''}</div>`}).join('')}
-function renderGrid(){const n=pat.st,g=sub(),r=[...Array(n).keys()];
+function renderGrid(){renderMix();const n=pat.st,g=sub(),r=[...Array(n).keys()];
  $('#grid').innerHTML=`<thead><tr><th></th>${r.map(s=>`<th data-s="${s}">${s%g===0?s/g+1:'·'}</th>`).join('')}</tr></thead><tbody>`+INST.map(i=>`<tr><th>${i.n}</th>${r.map(s=>{const c=pat.t[i.id][s];return `<td class="${s%g===0&&s?'g':''}"><button class="c v-${c==='.'?'e':c}" data-id="${i.id}" data-s="${s}" aria-label="${i.n} ${s+1}">${c==='.'?'':c.toUpperCase()}</button></td>`}).join('')}</tr>`).join('')+'</tbody>';
  lastS=-2}
-function renderMix(){$('#mixg').innerHTML=INST.map(i=>{const m=mix[i.id];return `<div class="mrow"><b>${i.n}</b><input type="range" min="0" max="100" value="${Math.round(m.v*100)}" data-v="${i.id}" aria-label="Lautstärke ${i.n}"><button class="m${m.m?' on':''}" data-m="${i.id}">M</button><button class="so${m.s?' on':''}" data-so="${i.id}">S</button></div>`}).join('')}
+function renderMix(){const used=INST.filter(i=>pat.t[i.id].some(c=>c!=='.'));$('#mixg').innerHTML=used.length?used.map(i=>{const m=mix[i.id];return `<div class="mrow"><b>${i.n}</b><input type="range" min="0" max="100" value="${Math.round(m.v*100)}" data-v="${i.id}" aria-label="Lautstärke ${i.n}"><button class="m${m.m?' on':''}" data-m="${i.id}">M</button><button class="so${m.s?' on':''}" data-so="${i.id}">S</button></div>`}).join(''):'<div class="empty">In diesem Rhythmus läuft gerade kein Instrument. Im Editor Schläge setzen.</div>'}
 function renderTempo(){sendUi();$('#bpm').textContent=host&&hostBpm?Math.round(hostBpm*10)/10:pat.bpm;$('#nowM')&&updNow();$('#bpmr').value=pat.bpm;$('#meter').textContent=(pat.st===12?'6/8 · 12':'4/4 · 16')+' Schritte';
  $('#leds').innerHTML=[...Array(pat.st).keys()].map(i=>`<i class="${i%sub()===0?'b':''}"></i>`).join('');lastS=-2}
 function syncPat(){renderTempo();renderGrid();renderTiles();updNow()}
@@ -423,7 +423,7 @@ $('#tiles').onclick=e=>{
  apply(mk(p))};
 $('#padg').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-c]');if(!b)return;if(PLUG){send({t:'hit',id:b.dataset.id,c:b.dataset.c});flash(b.dataset.id);return}initAudio();ctx.resume();hit(b.dataset.id,b.dataset.c,ctx.currentTime+.005,.95)});
 $('#grid').onclick=e=>{const b=e.target.closest('.c');if(!b)return;const id=b.dataset.id,s=+b.dataset.s,ks=['.',...Object.keys(IM[id].v)],c=ks[(ks.indexOf(pat.t[id][s])+1)%ks.length];
- pat.t[id][s]=c;b.className='c v-'+(c==='.'?'e':c);b.textContent=c==='.'?'':c.toUpperCase();if(PLUG){sendPat();if(c!=='.')send({t:'hit',id,c})}else if(c!=='.'){initAudio();ctx.resume();hit(id,c,ctx.currentTime+.005,.8)}};
+ pat.t[id][s]=c;b.className='c v-'+(c==='.'?'e':c);renderMix();b.textContent=c==='.'?'':c.toUpperCase();if(PLUG){sendPat();if(c!=='.')send({t:'hit',id,c})}else if(c!=='.'){initAudio();ctx.resume();hit(id,c,ctx.currentTime+.005,.8)}};
 $('#save').onclick=()=>{const n=$('#nm').value.trim()||('Mein Rhythmus '+(user.length+1));user.push({n,bpm:pat.bpm,st:pat.st,t:Object.fromEntries(IDS.map(id=>[id,pat.t[id].join('')]))});saveUser();pat.key='u'+(user.length-1);pat.n=n;$('#nm').value='';bank=EIG;renderBanks();renderTiles();sendPat()};
 $('#clr').onclick=()=>{IDS.forEach(id=>pat.t[id]=pat.t[id].map(()=>'.'));renderGrid();sendPat()};
 $('#mixg').oninput=e=>{const id=e.target.dataset.v;if(id){mix[id].v=e.target.value/100;gains()}};
