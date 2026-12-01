@@ -1,0 +1,64 @@
+name: Build Ritmo macOS (AU + VST3)
+
+on:
+  push:
+    paths:
+      - 'Ritmo/**'
+      - '.github/workflows/build-ritmo.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: Ritmo
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Engine test
+        run: |
+          clang++ -std=c++17 -O2 -ISource Tests/EngineTest.cpp Source/RitmoEngine.cpp -o engine-test
+          ./engine-test
+
+      - name: "Configure (universal arm64 + x86_64)"
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+
+      - name: Build
+        run: cmake --build build --config Release -j 4
+
+      - name: Package (ad-hoc signed)
+        run: |
+          A="build/Ritmo_artefacts/Release"
+          mkdir -p dist/Ritmo-macOS
+          cp -R "$A/AU/Ritmo.component" "$A/VST3/Ritmo.vst3" "$A/Standalone/Ritmo.app" dist/Ritmo-macOS/
+          codesign --force --deep -s - dist/Ritmo-macOS/Ritmo.component dist/Ritmo-macOS/Ritmo.vst3 dist/Ritmo-macOS/Ritmo.app
+          cp packaging/Install.command INSTALLIEREN.txt dist/Ritmo-macOS/
+          chmod +x dist/Ritmo-macOS/Install.command
+          lipo -info dist/Ritmo-macOS/Ritmo.vst3/Contents/MacOS/Ritmo
+          cd dist && ditto -c -k --keepParent Ritmo-macOS ../Ritmo-macOS.zip
+
+      - name: Validate Audio Unit (auval)
+        continue-on-error: true
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R dist/Ritmo-macOS/Ritmo.component ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 2
+          auval -v aumu Rtmo Dnkb
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ritmo-macOS
+          path: Ritmo/Ritmo-macOS.zip
+
+      - name: Publish as release "ritmo-latest"
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ritmo-latest --yes --cleanup-tag || true
+          gh release create ritmo-latest Ritmo-macOS.zip --latest=false --title "Ritmo – neuester Build" --notes "Ritmo Percussion Machine (AU + VST3 + Standalone, Apple Silicon und Intel). Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: ZIP entpacken, Rechtsklick auf Install.command > Öffnen (siehe INSTALLIEREN.txt)." --target "$GITHUB_SHA"

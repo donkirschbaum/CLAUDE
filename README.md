@@ -32,3 +32,4 @@ GPL v3.0 – siehe `LICENSE`. Werksdaten aus der Shruthi-1-Firmware von Émilie 
 
 ## Weitere Projekte in diesem Repo
 - [`Volta4/`](Volta4/) – **VOLTA·4**, semimodularer Patch-Drumsynth (AU/VST3, eigener Build „Build VOLTA-4 macOS“, Release `volta4-latest`)
+- [`Ritmo/`](Ritmo/) – **Ritmo**, Afro-Latin-Percussion-Machine mit 47 Rhythmen, 17 Instrumenten und DAW-Sync (AU/VST3, Release `ritmo-latest`)

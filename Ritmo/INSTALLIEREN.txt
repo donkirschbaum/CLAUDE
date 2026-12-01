@@ -1,0 +1,46 @@
+Ritmo – Installation auf dem Mac
+================================
+
+1. ZIP entpacken.
+2. Rechtsklick auf "Install.command" > Öffnen > Öffnen.
+   Das Skript kopiert Ritmo.component (AU) und Ritmo.vst3 in
+   ~/Library/Audio/Plug-Ins/ und die Standalone-App in Programme
+   und entfernt die macOS-Sperre (das Plugin ist nicht bei Apple notarisiert).
+
+   Von Hand geht es auch:
+   - "Ritmo.component" -> ~/Library/Audio/Plug-Ins/Components/
+   - "Ritmo.vst3"      -> ~/Library/Audio/Plug-Ins/VST3/
+   - danach im Terminal:
+     xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/Ritmo.component
+     xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/Ritmo.vst3
+
+3. DAW neu starten und Plug-Ins neu scannen.
+   Ableton Live: Einstellungen > Plug-Ins > "Audio Units v2" bzw.
+   "VST3-Plug-In-Systemordner verwenden" einschalten > Neu scannen.
+   Logic: lädt AUs automatisch (Instrument > AU-Instrumente > donkirschbaum > Ritmo).
+
+4. Ritmo als Instrument auf eine eigene Spur legen.
+
+
+Host-Sync
+---------
+- "Host" (grün, neben Tap) ist im Plugin standardmäßig an:
+  Ritmo startet, wenn die DAW startet, stoppt mit ihr und übernimmt ihr Tempo.
+  Der Rhythmus läuft taktgenau mit der Song-Position (auch bei Loops und Sprüngen).
+- Host aus: eigener Start-Knopf und eigenes Tempo (−/+, Regler, Tap).
+- Drückst du im Host-Modus auf Start, schaltet Ritmo auf die eigene Clock um.
+- In der Standalone-App ist Host aus.
+
+Bedienung
+---------
+- ‹ und › neben dem Start-Knopf (oder Pfeiltasten): vorheriger/nächster Rhythmus
+  über alle Stile hinweg. Während die DAW läuft, wechselt der Rhythmus am Taktende,
+  mit "Fill bei Wechsel" auch mit Fill.
+- Kits, Stile, Random, Fill, Intensität/Jam, Editor und Mixer wie in der Web-Version.
+- Alle Einstellungen und eigene Rhythmen werden mit dem DAW-Projekt gespeichert.
+
+MIDI-Noten (zum Einspielen per Pad/Keyboard)
+--------------------------------------------
+C1 (36) Clave · C#1 Campana · D1 Güiro · D#1 Maracas · E1 Bongó · F1 Conga ·
+F#1 Tumba · G1 Timbales · G#1 Cajón · A1 Djembe · A#1 Agogô · H1 Shekere ·
+C2 Tambora · C#2 Surdo · D2 Triangel · D#2 Palmas · E2 Becken

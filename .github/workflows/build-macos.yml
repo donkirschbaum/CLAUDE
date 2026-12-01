@@ -9,6 +9,8 @@ on:
       - '.github/workflows/build-octo8.yml'
       - 'Fundstück iPhone/**'
       - '.github/workflows/build-fundstueck-iphone.yml'
+      - 'Ritmo/**'
+      - '.github/workflows/build-ritmo.yml'
   workflow_dispatch:
 
 permissions:
