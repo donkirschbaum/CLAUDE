@@ -62,6 +62,7 @@ bool ShruthiProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 
 void ShruthiProcessor::prepareToPlay (double sampleRate, int)
 {
+    sampleRateNow = sampleRate;
     if (! engine) engine = std::make_unique<Engine> (sampleRate);
     else engine->setSampleRate (sampleRate);
     const juce::SpinLock::ScopedLockType sl (lock);
@@ -90,12 +91,16 @@ void ShruthiProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     engine->setPatch (audioPatch);
     engine->setVolume (volPtr->load());
 
-    double bpm = 0;
-    if (sync)
-        if (auto* ph = getPlayHead())
-            if (auto pos = ph->getPosition())
-                if (auto b = pos->getBpm()) bpm = *b;
-    engine->setHostTempo (bpm);
+    double bpm = 0, ppq = 0; bool playing = false, havePpq = false;
+    if (auto* ph = getPlayHead())
+        if (auto pos = ph->getPosition())
+        {
+            if (auto b = pos->getBpm()) { bpm = *b; lastHostBpm.store (bpm); }
+            if (auto q = pos->getPpqPosition()) { ppq = *q; havePpq = true; }
+            playing = pos->getIsPlaying();
+        }
+    engine->setHostTempo (sync ? bpm : 0);
+    engine->setHostPosition (ppq, playing && havePpq, sync != 0);
 
     const bool jamNow = jamPtr->load() > 0.5f;
     if (jamNow != lastJam) { engine->setJam (jamNow); lastJam = jamNow; }
@@ -156,6 +161,11 @@ void ShruthiProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     if (pos < n) engine->process (L + pos, R ? R + pos : nullptr, n - pos);
     for (int ch = 2; ch < buffer.getNumChannels(); ++ch) buffer.clear (ch, 0, n);
     lastStep.store (engine->currentStep());
+    {
+        int nn[8], vv[8]; const int k = engine->heldNotes (nn, vv, 8);
+        for (int i = 0; i < k; ++i) { heldN[(size_t) i].store (nn[i]); heldV[(size_t) i].store (vv[i]); }
+        heldCount.store (k);
+    }
     midi.clear();
 }
 
@@ -245,6 +255,7 @@ juce::var ShruthiProcessor::stateAsVar()
     g->setProperty ("brd", sys.brd); g->setProperty ("oct", sys.oct); g->setProperty ("raga", sys.raga);
     g->setProperty ("tune", sys.tune); g->setProperty ("lofi", sys.lofi); g->setProperty ("chn", chn);
     g->setProperty ("lcdc", lcdc); g->setProperty ("sync", sync); g->setProperty ("vol", volPtr->load());
+    g->setProperty ("root", seqRoot); g->setProperty ("scale", seqScale);
     o->setProperty ("g", juce::var (g));
     o->setProperty ("cur", currentProgram);
     o->setProperty ("jam", jamState());
@@ -273,6 +284,7 @@ void ShruthiProcessor::applySysFromUI (const juce::var& g)
     sys.raga = juce::jlimit (0, 32, get ("raga", sys.raga)); sys.tune = juce::jlimit (-127, 127, get ("tune", sys.tune));
     sys.lofi = get ("lofi", sys.lofi) ? 1 : 0; chn = juce::jlimit (0, 16, get ("chn", chn));
     lcdc = get ("lcdc", lcdc); sync = get ("sync", sync) ? 1 : 0;
+    seqRoot = juce::jlimit (0, 11, get ("root", seqRoot)); seqScale = juce::jlimit (0, 14, get ("scale", seqScale));
     pushPatchToAudio();
 }
 
@@ -321,6 +333,7 @@ void ShruthiProcessor::getStateInformation (juce::MemoryBlock& dest)
     o->setProperty ("brd", sys.brd); o->setProperty ("oct", sys.oct); o->setProperty ("raga", sys.raga);
     o->setProperty ("tune", sys.tune); o->setProperty ("lofi", sys.lofi); o->setProperty ("chn", chn);
     o->setProperty ("lcdc", lcdc); o->setProperty ("sync", sync); o->setProperty ("cur", currentProgram);
+    o->setProperty ("root", seqRoot); o->setProperty ("scale", seqScale);
     o->setProperty ("ccmap", mapAsVar());
     ex->setAttribute ("json", juce::JSON::toString (juce::var (o), true));
     copyXmlToBinary (*xml, dest);
@@ -339,6 +352,7 @@ void ShruthiProcessor::setStateInformation (const void* data, int size)
         sys.brd = (int) j["brd"]; sys.oct = (int) j["oct"]; sys.raga = (int) j["raga"]; sys.tune = (int) j["tune"];
         sys.lofi = (int) j["lofi"]; chn = (int) j["chn"]; lcdc = (int) j["lcdc"]; sync = j.hasProperty ("sync") ? (int) j["sync"] : 1;
         currentProgram = (int) j["cur"];
+        seqRoot = (int) j["root"]; seqScale = j.hasProperty ("scale") ? (int) j["scale"] : 1;
         if (j.hasProperty ("ccmap")) loadMapFromVar (j["ccmap"]);
     }
     pushPatchToAudio();
@@ -456,6 +470,81 @@ void ShruthiProcessor::resetMap (bool shruthiDefaults)
     }
     ++mapVersion;
     if (juce::MessageManager::getInstanceWithoutCreating() != nullptr) saveMapGlobal();
+}
+
+/* ---------- audio export ---------- */
+double ShruthiProcessor::exportBpm() const
+{
+    const double hb = lastHostBpm.load();
+    if (sync && hb > 0) return hb;
+    const int b = (int) std::lround (paramPtr[(size_t) k_bpm]->load());
+    return b < 40 ? 120.0 : (double) b;
+}
+
+juce::String ShruthiProcessor::exportKey (int bars) const
+{
+    juce::String k (bars); k << "|" << exportBpm() << "|" << sys.brd << sys.oct << sys.raga << sys.lofi;
+    for (int i = 0; i < kNumParams; ++i) k << "," << (int) std::lround (paramPtr[(size_t) i]->load());
+    for (int i = 0; i < 12; ++i) for (int j = 0; j < 3; ++j) k << "," << (int) std::lround (mtxPtr[(size_t) i][(size_t) j]->load());
+    for (int i = 0; i < 16; ++i) k << ";" << extra.steps[i].g << extra.steps[i].n << extra.steps[i].v << extra.steps[i].c;
+    const int hc = heldCount.load(); for (int i = 0; i < hc; ++i) k << "/" << heldN[(size_t) i].load();
+    return k;
+}
+
+static bool writeWav (const juce::File& f, const float* const* ch, int n, double rate)
+{
+    f.deleteFile();
+    std::unique_ptr<juce::FileOutputStream> os (f.createOutputStream());
+    if (! os) return false;
+    juce::WavAudioFormat wav;
+    std::unique_ptr<juce::AudioFormatWriter> w (wav.createWriterFor (os.get(), rate, 2, 24, {}, 0));
+    if (! w) return false;
+    os.release();
+    return w->writeFromFloatArrays (ch, 2, n);
+}
+
+juce::Array<juce::File> ShruthiProcessor::renderExport (int bars, juce::String& info)
+{
+    const double rate = sampleRateNow > 0 ? sampleRateNow : 48000.0;
+    const double bpm = juce::jlimit (30.0, 300.0, exportBpm());
+    bars = juce::jlimit (1, 64, bars);
+    const int loopLen = (int) std::llround (bars * 4 * rate * 60.0 / bpm), tail = (int) (rate * 3.0), total = loopLen + tail;
+
+    Engine eng (rate);
+    eng.setSys (sys);
+    eng.setPatch (patchFromParams());
+    eng.setVolume (volPtr->load());
+    eng.setHostTempo (bpm);
+    // same notes as the live jam (or the last played note / chord if nothing is held)
+    const int hc = heldCount.load();
+    if (hc > 0) for (int i = 0; i < hc; ++i) eng.noteOn (heldN[(size_t) i].load(), juce::jmax (1, heldV[(size_t) i].load()));
+    eng.setJam (true);
+    if (hc > 0) for (int i = 0; i < hc; ++i) eng.noteOff (heldN[(size_t) i].load());
+
+    juce::AudioBuffer<float> buf (2, total); buf.clear();
+    for (int at = 0; at < total; at += 512)
+    {
+        const int n = juce::jmin (512, total - at);
+        if (at >= loopLen && at - 512 < loopLen) eng.panic();   // stop at the loop end, let the tail ring out
+        eng.process (buf.getWritePointer (0) + at, buf.getWritePointer (1) + at, n);
+    }
+    for (int c = 0; c < 2; ++c)   // fold the tail onto the start: seamless loop
+    {
+        float* d = buf.getWritePointer (c);
+        for (int i = 0; i < tail; ++i) d[i % loopLen] += d[loopLen + i];
+    }
+
+    auto dir = juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("Shruthi XT Exports");
+    if (! dir.createDirectory()) dir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("Shruthi XT Exports");
+    dir.createDirectory();
+    const juce::String bpmStr = juce::String (bpm, std::abs (bpm - std::round (bpm)) < 0.05 ? 0 : 1);
+    const juce::String name = juce::File::createLegalFileName (extra.name.empty() ? juce::String ("Jam") : juce::String (extra.name));
+    const auto f = dir.getChildFile ("Shruthi " + name + " " + bpmStr + " BPM " + juce::String (bars) + (bars == 1 ? " Takt" : " Takte") + ".wav");
+    const float* ch[2] = { buf.getReadPointer (0), buf.getReadPointer (1) };
+    juce::Array<juce::File> files;
+    if (writeWav (f, ch, loopLen, rate)) files.add (f);
+    info = juce::String (bars) + (bars == 1 ? " Takt" : " Takte") + " · " + bpmStr + " BPM · " + name;
+    return files;
 }
 
 juce::AudioProcessorEditor* ShruthiProcessor::createEditor() { return new ShruthiEditor (*this); }

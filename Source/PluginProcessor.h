@@ -55,6 +55,12 @@ public:
     void resetMap (bool shruthiDefaults);
     std::atomic<int> mapVersion { 0 };
 
+    // --- audio export (offline render of the current jam loop) ---
+    juce::Array<juce::File> renderExport (int bars, juce::String& info);
+    double exportBpm() const;
+    juce::String exportKey (int bars) const;
+    bool syncOn() const { return sync != 0; }
+
     juce::AudioProcessorValueTreeState apvts;
 
 private:
@@ -82,7 +88,7 @@ private:
     // non-automatable patch parts + system settings (message thread copies)
     shruthi::Patch extra;     // mtx, steps, name live here
     shruthi::Sys sys;
-    int chn = 0, lcdc = 0, sync = 1, currentProgram = 0;
+    int chn = 0, lcdc = 0, sync = 1, currentProgram = 0, seqRoot = 0, seqScale = 1;
 
     // hand-over to the audio thread
     juce::SpinLock lock;
@@ -97,6 +103,9 @@ private:
     bool lastJam = false;
     std::atomic<int> lastStep { -1 };
     double hostBpmCache = 0;
+    std::atomic<double> lastHostBpm { 0.0 };
+    std::array<std::atomic<int>, 8> heldN, heldV; std::atomic<int> heldCount { 0 };
+    double sampleRateNow = 48000;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ShruthiProcessor)
 };

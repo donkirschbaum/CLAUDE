@@ -27,7 +27,7 @@ bool decodePatch(const std::vector<uint8_t>& in, const std::vector<uint8_t>* seq
   v[k_o1s] = cl(b[0],0,34); v[k_o1p] = cl(b[1],0,127); v[k_o1r] = cl(s8(b[2]),-24,24); v[k_op] = cl(b[3],0,13);
   v[k_o2s] = cl(b[4],0,34); v[k_o2p] = cl(b[5],0,127); v[k_o2r] = cl(s8(b[6]),-24,24); v[k_o2d] = cl(b[7],0,127);
   v[k_bal] = cl(b[8],0,63); v[k_subl] = cl(b[9],0,63); v[k_nse] = cl(b[10],0,63); v[k_sub] = cl(b[11],0,10);
-  v[k_cut] = cl(b[12],0,127); v[k_res] = cl(b[13],0,63); v[k_fenv] = cl(s8(b[14]),-63,63); v[k_flfo] = cl(s8(b[15]),-63,63);
+  v[k_cut] = cl(b[12],0,127); v[k_res] = cl(b[13],0,63); v[k_fenv] = cl(s8(b[14]),0,63); v[k_flfo] = cl(s8(b[15]),0,63);
   const int envK[8] = {k_e1a,k_e1d,k_e1s,k_e1r,k_e2a,k_e2d,k_e2s,k_e2r};
   for (int i = 0; i < 8; ++i) v[envK[i]] = cl(b[16 + i], 0, 127);
   const int lK[2][4] = {{k_l1w,k_l1r,k_l1a,k_l1m},{k_l2w,k_l2r,k_l2a,k_l2m}};

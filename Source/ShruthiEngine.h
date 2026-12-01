@@ -16,7 +16,7 @@ namespace shruthi {
  X(o1s,0,34,1) X(o1p,0,127,0) X(o1r,-24,24,0) X(op,0,13,0) \
  X(o2s,0,34,2) X(o2p,0,127,16) X(o2r,-24,24,-12) X(o2d,0,127,12) \
  X(bal,0,63,32) X(subl,0,63,0) X(nse,0,63,0) X(sub,0,10,0) \
- X(cut,0,127,100) X(res,0,63,20) X(fenv,-63,63,0) X(flfo,-63,63,0) \
+ X(cut,0,127,100) X(res,0,63,20) X(fenv,0,63,0) X(flfo,0,63,0) \
  X(e1a,0,127,0) X(e1d,0,127,50) X(e1s,0,127,20) X(e1r,0,127,60) \
  X(e2a,0,127,0) X(e2d,0,127,40) X(e2s,0,127,80) X(e2r,0,127,40) \
  X(l1w,0,20,0) X(l1r,0,143,96) X(l1a,0,127,0) X(l1m,0,3,0) \
@@ -57,6 +57,9 @@ public:
   void setSys(const Sys& s) { G = s; }
   void setVolume(float v) { vol = v; }
   void setHostTempo(double bpm) { hostBpm = bpm; }
+  // Host transport: when sync is on and the host plays, the sequencer locks to the host grid.
+  void setHostPosition(double ppq, bool playing, bool syncOn) { hostPpq = ppq; hostPlaying = playing; hostSync = syncOn; ppqValid = true; }
+  int heldNotes(int* n, int* v, int max) const { int k = 0; for (auto& p : pressed) { if (k >= max) break; n[k] = p.n; v[k] = p.v; ++k; } return k; }
   void noteOn(int n, int v);
   void noteOff(int n);
   void setJam(bool on);
@@ -77,7 +80,7 @@ private:
 
   Patch P; Sys G; bool hasPatch = false;
   double sr, DSR = 39062.5, CR = 39062.5 / 40.0, dAcc = 1, dInc, cAcc = 1, cInc;
-  float vol = 0.8f; double hostBpm = 0;
+  float vol = 0.8f; double hostBpm = 0, hostPpq = 0; bool hostPlaying = false, hostSync = false, ppqValid = false; long long lastHostTick = -1;
   int lastStep = -1;
   // part
   std::vector<Key> pressed; bool jam = false, relNext = false; int lastNote = 60;
@@ -106,7 +109,7 @@ private:
   int rnd8() { rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5; return (int)(rng >> 24); }
   double rndf() { rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5; return (rng >> 8) / 16777216.0; }
 
-  void start(); void stop(); int sdur() const; void clock(); void nextStep(); void clockArp(); void clockSeq(); void stopGen();
+  void start(); void stop(); int sdur() const; void clock(long long hostTick = -1); void nextStep(); void clockArp(); void clockSeq(); void stopGen();
   int tune(int n) const; void iOn(int n, int v); void iOff(int n);
   void vOn(int pitch, int vel, int port, bool trig); void vOff();
   void eTrig(int i, int st); int eRender(int i); void eUpdate(int i, int a, int d, int s, int r);

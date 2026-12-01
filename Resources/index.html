@@ -171,6 +171,8 @@ h2.legend.coll.open .chev{transform:rotate(90deg)}
 .cbody[hidden]{display:none}
 #brdk .kl{max-width:72px;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:520px){.pwr{gap:4px;flex-wrap:nowrap}.pwr .knob{width:56px}.pbtn{padding:6px 8px;font-size:11px;letter-spacing:.04em}#prevBtn,#nextBtn{padding:6px 9px}}
+
+.sel{background:#232427;color:#eee;border:1px solid #444;border-radius:5px;height:28px;font-size:12px;padding:0 4px;max-width:170px}
 </style>
 </head>
 <body>
@@ -180,6 +182,7 @@ h2.legend.coll.open .chev{transform:rotate(90deg)}
     <div class="pwr">
       <div class="knob" id="brdk"></div>
       <div class="knob" id="volk"></div>
+      <button class="pbtn" id="syncBtn" style="display:none" title="Sequencer folgt Tempo und Taktraster von Ableton">host sync</button>
       <button class="pbtn" id="prevBtn" title="vorheriges Preset">◀</button>
       <button class="pbtn" id="nextBtn" title="nächstes Preset">▶</button>
       <button class="pbtn" id="randBtn" title="alle Klang-Parameter zufällig (Filterboard bleibt)">random</button>
@@ -217,6 +220,7 @@ h2.legend.coll.open .chev{transform:rotate(90deg)}
       <div class="brwh">
         <select id="bcat"></select>
         <input id="bq" type="search" placeholder="Name suchen …">
+        <button class="chip" id="prgRand" title="zufälliges Preset aus der aktuellen Liste">random</button>
       </div>
       <div class="plist" id="plist"></div>
       <div class="brwh">
@@ -236,6 +240,11 @@ h2.legend.coll.open .chev{transform:rotate(90deg)}
       <button class="mini" id="bpmM">−</button><span class="val" id="bpmV">120</span><button class="mini" id="bpmP">+</button>
       <span class="legend">len</span><button class="mini" id="lenM">−</button><span class="val" id="lenV">16</span><button class="mini" id="lenP">+</button>
     </div>
+    <div class="seqh">
+      <span class="legend">grundton</span><select class="sel" id="seqRoot"></select>
+      <span class="legend">skala</span><select class="sel" id="seqScale"></select>
+      <button class="chip" id="seqRand">random</button>
+    </div>
     <div class="slist" id="steps"><div class="sr sh"><span></span><span>#</span><span>gate</span><span>note</span><span>vel</span><span>value (stpseq)</span><span></span></div></div>
     <div class="hint">gate: rest → note → tie (legato, gebunden an den nächsten Step) · vel 0–7 · value 0–15 ist die Modulationsquelle „stpseq“</div>
   </div>
@@ -245,6 +254,7 @@ h2.legend.coll.open .chev{transform:rotate(90deg)}
     <h2 class="legend coll" data-target="mtxBody"><span class="chev">▸</span> modulation matrix · operatoren</h2>
     <div id="mtxBody" class="cbody" hidden>
     <div class="hint" style="margin:0 4px 6px">12 Slots · Slot 12 wird über das Modwheel skaliert</div>
+    <div class="seqh"><button class="chip" id="mtxRand">random matrix + operatoren</button></div>
     <div class="mtx" id="mtx"></div>
     <h2 class="legend" style="margin-top:14px">operatoren</h2>
     <div class="ops" id="ops"></div>
@@ -808,7 +818,7 @@ function decodePatch(bytes,seqBytes,name){
  P.o1s=clampI(b[0],0,34);P.o1p=clampI(b[1],0,127);P.o1r=clampI(s8(b[2]),-24,24);P.op=clampI(b[3],0,13);
  P.o2s=clampI(b[4],0,34);P.o2p=clampI(b[5],0,127);P.o2r=clampI(s8(b[6]),-24,24);P.o2d=clampI(b[7],0,127);
  P.bal=clampI(b[8],0,63);P.subl=clampI(b[9],0,63);P.nse=clampI(b[10],0,63);P.sub=clampI(b[11],0,10);
- P.cut=clampI(b[12],0,127);P.res=clampI(b[13],0,63);P.fenv=clampI(s8(b[14]),-63,63);P.flfo=clampI(s8(b[15]),-63,63);
+ P.cut=clampI(b[12],0,127);P.res=clampI(b[13],0,63);P.fenv=clampI(s8(b[14]),0,63);P.flfo=clampI(s8(b[15]),0,63);
  ['e1a','e1d','e1s','e1r','e2a','e2d','e2s','e2r'].forEach((k,i)=>P[k]=clampI(b[16+i],0,127));
  for(let j=0;j<2;j++){const o=24+j*4,p=j?'l2':'l1';P[p+'w']=clampI(b[o],0,20);P[p+'r']=clampI(b[o+1],0,143);P[p+'a']=clampI(b[o+2],0,127);P[p+'m']=clampI(b[o+3],0,3);}
  for(let i=0;i<12;i++)P.mtx[i]=[clampI(b[32+i*3],0,31),clampI(b[33+i*3],0,26),clampI(s8(b[34+i*3]),-63,63)];
@@ -820,7 +830,8 @@ function decodePatch(bytes,seqBytes,name){
   P.lgt=(b[76]&0x40)?1:0;P.port=clampI(b[76]&0x3f,0,63);P.mode=clampI(b[77],0,2);P.bpm=b[78]<40?120:clampI(b[78],40,240);
   P.grv=clampI(b[79],0,5);P.gam=clampI(b[80],0,127);P.adir=clampI(b[81]>>4,0,4);P.arng=clampI(b[81]&15,1,4);P.apat=clampI(b[82],0,15);P.div=clampI(b[83],0,11);
  }
- if(seqBytes){for(let i=0;i<16;i++){const a=seqBytes[i*2],c=seqBytes[i*2+1];P.steps[i]={g:(a&0x80)?((c&0x80)?2:1):0,n:a&0x7f,v:(c&0x70)>>4,c:c&15};}}
+ P.hasSteps=!!(seqBytes&&seqBytes.length>=32);
+ if(P.hasSteps){for(let i=0;i<16;i++){const a=seqBytes[i*2],c=seqBytes[i*2+1];P.steps[i]={g:(a&0x80)?((c&0x80)?2:1):0,n:a&0x7f,v:(c&0x70)>>4,c:c&15};}}
  return P;
 }
 function validPatch(b){for(let i=8;i<24;i++)if(b[i]>=128)return false;return b[91]===0x21||b[91]===0x25;}
@@ -847,7 +858,7 @@ function progPatch(i){
  i-=IMPORT.length;return USER[i]?Object.assign(initPatch(),clone(USER[i])):null;
 }
 
-const G={vol:.75,lofi:1,chn:0,lcdc:0,brd:0,oct:0,raga:0,tune:0,sync:1};
+const G={vol:.75,lofi:1,chn:0,lcdc:0,brd:0,oct:0,raga:0,tune:0,sync:1,root:0,scale:1};
 try{const g=JSON.parse(localStorage.getItem('shruthixt.g2'));if(g)Object.assign(G,g);}catch(e){}
 function saveG(){try{localStorage.setItem('shruthixt.g2',JSON.stringify(G));}catch(e){}}
 let P=progPatch(0);
@@ -953,7 +964,7 @@ function boardLabels(){
 /* engine link */
 let send=()=>{},patchDirty=true,sysDirty=true,dirty=true;
 function sendPatch(){send({t:'patch',p:P});patchDirty=false;}
-function sendSys(){send({t:'sys',g:{brd:G.brd,oct:G.oct,raga:G.raga,tune:G.tune,lofi:G.lofi,chn:G.chn,lcdc:G.lcdc,sync:G.sync}});sysDirty=false;}
+function sendSys(){send({t:'sys',g:{brd:G.brd,oct:G.oct,raga:G.raga,tune:G.tune,lofi:G.lofi,chn:G.chn,lcdc:G.lcdc,sync:G.sync,root:G.root,scale:G.scale}});sysDirty=false;}
 function setParam(id,v,quiet){
  const d=PARAMS[id];v=Math.max(d.min,Math.min(d.max,Math.round(v)));
  if(v!==d.get()){d.set(v);if(!UIONLY.has(id))patchDirty=true;dirty=true;if(id==='brd')boardLabels();}
@@ -1090,7 +1101,7 @@ function loadProgram(i,what){
  const np=progPatch(i);if(!np)return;
  const keep=['mode','bpm','grv','gam','adir','arng','apat','div','port','lgt'],cur={};keep.forEach(k=>cur[k]=P[k]);
  if(what==='seq'){P.steps=np.steps;P.len=np.len;patchDirty=dirty=true;}
- else{const st=P.steps,len=P.len;loadPatchObj(np);if(what==='patch'){P.steps=st;P.len=len;}if(np.hasSeq===false)keep.forEach(k=>P[k]=cur[k]);}
+ else{const st=P.steps,len=P.len;loadPatchObj(np);if(what==='patch'||np.hasSteps===false){P.steps=st;P.len=len;}if(np.hasSeq===false)keep.forEach(k=>P[k]=cur[k]);}
  ui.cur=i;ui.prg=i;markList();if(PLUGIN)send({t:'cur',i});
 }
 function randomizeAll(){
@@ -1099,7 +1110,7 @@ function randomizeAll(){
  set('o1s',1,34);set('o2s',0,34);set('o1p',0,127);set('o2p',0,127);
  P.o1r=pick([-12,0,0,0,12,7,-5]);P.o2r=pick([-24,-12,-12,0,0,7,12,5,19]);set('o2d',0,40);
  set('op',0,13);if(P.op===9&&ch(.7))P.op=0;set('bal',0,63);set('subl',0,50);set('sub',0,10);set('nse',0,ch(.25)?30:6);
- set('cut',25,115);set('res',0,58);set('fenv',-30,63);set('flfo',ch(.4)?ri(0,40):0);
+ set('cut',25,115);set('res',0,58);set('fenv',0,63);set('flfo',ch(.4)?ri(0,40):0);
  /* filter board + board settings (cut2,res2,fm1,fm2) intentionally untouched */
  set('e1a',0,90);set('e1d',10,110);set('e1s',0,127);set('e1r',5,100);
  set('e2a',0,ch(.6)?20:90);set('e2d',10,110);set('e2s',30,127);set('e2r',5,100);
@@ -1386,6 +1397,48 @@ if(PLUGIN){
  mrows.forEach((r,i)=>r.a.addEventListener('pointerdown',e=>{if(ui.learn){e.preventDefault();e.stopPropagation();ui.slot=i;learnPick('mam',null);}},true));
 }
 
+/* scales, sequence / matrix / program randomizers */
+const SCALES=[['Dur (Ionisch)',[0,2,4,5,7,9,11]],['Moll (Äolisch)',[0,2,3,5,7,8,10]],['Dorisch',[0,2,3,5,7,9,10]],['Phrygisch',[0,1,3,5,7,8,10]],
+ ['Lydisch',[0,2,4,6,7,9,11]],['Mixolydisch',[0,2,4,5,7,9,10]],['Lokrisch',[0,1,3,5,6,8,10]],['Harmonisch Moll',[0,2,3,5,7,8,11]],
+ ['Melodisch Moll',[0,2,3,5,7,9,11]],['Pentatonik Dur',[0,2,4,7,9]],['Pentatonik Moll',[0,3,5,7,10]],['Blues',[0,3,5,6,7,10]],
+ ['Phrygisch Dominant',[0,1,4,5,7,8,10]],['Ganzton',[0,2,4,6,8,10]],['Chromatisch',[0,1,2,3,4,5,6,7,8,9,10,11]]];
+const rootSel=document.getElementById('seqRoot'),scaleSel=document.getElementById('seqScale');
+NN.forEach((n,i)=>rootSel.add(new Option(n,i)));SCALES.forEach((s,i)=>scaleSel.add(new Option(s[0],i)));
+rootSel.value=G.root;scaleSel.value=G.scale;
+rootSel.onchange=()=>{G.root=+rootSel.value;saveG();sysDirty=true;};scaleSel.onchange=()=>{G.scale=+scaleSel.value;saveG();sysDirty=true;};
+function randomSequence(){
+ const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),sc=SCALES[G.scale][1],base=48+G.root;
+ const deg=()=>{const r=Math.random();const d=r<.3?0:ri(0,sc.length-1);const o=r<.3?0:(Math.random()<.25?1:Math.random()<.15?-1:0);return base+sc[d]+12*o;};
+ for(let s=0;s<16;s++){
+  const st=P.steps[s];const r=Math.random();
+  st.g=s===0?1:(r<.7?1:r<.82&&P.steps[s-1].g?2:0);
+  st.n=s===0?base:deg();
+  st.v=(s%4===0)?ri(5,7):ri(2,6);
+  st.c=ri(0,15);
+ }
+ patchDirty=dirty=true;showMsg('sequence','  '+NN[G.root]+' '+SCALES[G.scale][0].slice(0,12),1100);
+}
+function randomMatrix(){
+ const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+ for(let i=0;i<12;i++){if(i===7){P.mtx[7]=[20,1,63];continue;}
+  let d=ri(0,26);if(d===1)d=0;P.mtx[i]=Math.random()<.6?[ri(0,27),d,ri(-63,63)]:[ri(0,27),d,0];}
+ for(const q of ['q1','q2']){P[q+'a']=ri(0,27);P[q+'b']=ri(0,27);P[q+'o']=Math.random()<.5?ri(1,9):0;}
+ patchDirty=dirty=true;buildMatrixValues();showMsg('mod matrix','   randomized',900);
+}
+function randomProgram(){
+ const items=[...plist.querySelectorAll('.pi')].map(x=>+x.dataset.i);if(!items.length)return;
+ const i=items[Math.floor(Math.random()*items.length)],inf=progInfo(i);loadProgram(i,'both');showMsg(inf.label+' '+inf.name,' '+inf.cat,1100);
+ const el=plist.querySelector('[data-i="'+i+'"]');if(el)el.scrollIntoView({block:'nearest'});
+}
+document.getElementById('seqRand').onclick=e=>{e.stopPropagation();randomSequence();};
+document.getElementById('mtxRand').onclick=e=>{e.stopPropagation();randomMatrix();};
+document.getElementById('prgRand').onclick=e=>{e.stopPropagation();randomProgram();};
+/* host sync button (plugin) */
+const syncBtn=document.getElementById('syncBtn');
+function updSync(){syncBtn.classList.toggle('on',!!G.sync);syncBtn.textContent=G.sync?'host sync ●':'host sync';}
+syncBtn.addEventListener('click',e=>{e.stopPropagation();G.sync=G.sync?0:1;saveG();sysDirty=true;updSync();showMsg('host sync',G.sync?'  on: ableton':'  off: intern',900);});
+if(PLUGIN){syncBtn.style.display='';updSync();}
+
 /* collapsible panels (start collapsed) */
 document.querySelectorAll('h2.coll').forEach(h=>h.addEventListener('click',()=>{const t=document.getElementById(h.dataset.target);t.hidden=!t.hidden;h.classList.toggle('open',!t.hidden);}));
 function openPanel(id){const t=document.getElementById(id);if(t&&t.hidden){t.hidden=false;const h=document.querySelector('h2.coll[data-target="'+id+'"]');if(h)h.classList.add('open');}}
@@ -1414,7 +1467,7 @@ if(PLUGIN){
    P=Object.assign(initPatch(),m.p);if(m.g){Object.assign(G,m.g);}ui.cur=m.cur|0;ui.prg=ui.cur;
    if(m.store){if(Array.isArray(m.store.import))IMPORT=m.store.import;if(Array.isArray(m.store.user)&&m.store.user.length===64)USER=m.store.user;}
    ui.jam=!!m.jam;jamBtns.forEach(b=>b.classList.toggle('on',ui.jam));
-   boardLabels();buildCats();buildList();buildMatrixValues();applyLcd();
+   boardLabels();buildCats();buildList();buildMatrixValues();applyLcd();if(typeof updSync==='function')updSync();rootSel.value=G.root|0;scaleSel.value=G.scale|0;
    patchDirty=false;sysDirty=false;dirty=true;
    if(!pluginReady){pluginReady=true;const pi=progInfo(ui.cur);ui.tmpQ.push(['mutable','instruments',900],['shruthi xt','(plugin)',900],[pi.label+' '+P.name,'',800]);}
   }else if(m.t==='params'){for(const k in m.v){const mm=/^m(\d+)([sda])$/.exec(k);if(mm)P.mtx[+mm[1]-1]['sda'.indexOf(mm[2])]=m.v[k];else P[k]=m.v[k];}dirty=true;}

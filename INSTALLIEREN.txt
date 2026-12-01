@@ -37,6 +37,12 @@ Alle Parameter in Ableton sichtbar / per Cmd+M MIDI-mappbar machen
 - Variante B: Am Gerät auf das Dreieck (Ausklappen) und "Configure" klicken, dann im Plugin-Fenster
   die gewünschten Regler bewegen; Rechtsklick auf die Titelleiste -> "Als Standard-Konfiguration speichern".
 
+Host-Sync und Jam als Audio
+- "host sync" (oben): Sequencer/Arp folgen Abletons Tempo und rasten auf dessen Taktraster ein, sobald Ableton läuft.
+- Während JAM läuft, erscheint unten die Leiste "Jam als Audio": Taktanzahl wählen und die Fläche
+  "Jam in Ableton ziehen" auf eine Audiospur ziehen. Die WAV wird im Projekttempo gerendert und loopt nahtlos.
+  Dateien liegen in ~/Music/Shruthi XT Exports.
+
 Tipps
 - Tempo: Der Sequencer folgt dem Ableton-Tempo (System-Seite, Parameter "syn").
 - JAM ist ein automatisierbarer Parameter ("jam") und lässt sich per MIDI-Map belegen.

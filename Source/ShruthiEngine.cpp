@@ -99,7 +99,13 @@ void Engine::start() {
 void Engine::stop() { running = false; if (P[k_mode] != 0) { stopGen(); mono.clear(); vOff(); } lastStep = -1; }
 int Engine::sdur() const { static const int d[12] = {96,48,32,24,16,12,8,6,4,3,2,1}; int i = P[k_div]; return (i >= 0 && i < 12) ? d[i] : 6; }
 
-void Engine::clock() {
+void Engine::clock(long long T) {
+  if (T >= 0) {
+    const int sd = sdur();
+    presc = (int) (T % sd);
+    if (presc == 0) { const int s = (int) ((T / sd) % std::max(1, P[k_len])); stp = s == 0 ? 255 : s - 1; }
+    lfoStep[0] = lfoStep[1] = (int) (T % 1536);
+  }
   if (running) {
     if (pressed.empty()) { if (++blank >= 12) { stop(); return; } } else blank = 0;
     if (presc == 0) { nextStep(); clockArp(); clockSeq(); }
@@ -257,13 +263,24 @@ void Engine::tick() {
   int* S = src; int* D = dst;
   DSR = G.lofi ? 39062.5 : sr; dInc = DSR / sr;
   const double bpm = hostBpm > 0 ? hostBpm : (P[k_bpm] < 40 ? 120 : P[k_bpm]);
-  clkPh += bpm * 24 / 60 / CR;
-  const double lim = (128 + swing) / 128.0;
-  if (clkPh >= lim) {
-    clkPh = clkPh > 100 ? 0 : clkPh - lim;
-    const int gi = std::min(5, std::max(0, P[k_grv]));
-    swing = ((kGrooves[gi * 16 + (stp & 15)] * P[k_gam]) >> 8) >> 1;
-    clock();
+  if (hostSync && hostPlaying && ppqValid) {
+    // locked to the host grid: 24 clock ticks per quarter note
+    const long long T = (long long) std::floor(hostPpq * 24 + 1e-6);
+    hostPpq += bpm / 60.0 / CR;
+    if (T != lastHostTick) {
+      if (lastHostTick < 0 || T < lastHostTick || T - lastHostTick > 4) lastHostTick = T - 1;
+      while (lastHostTick < T) { ++lastHostTick; clock(lastHostTick); }
+    }
+  } else {
+    lastHostTick = -1;
+    clkPh += bpm * 24 / 60 / CR;
+    const double lim = (128 + swing) / 128.0;
+    if (clkPh >= lim) {
+      clkPh = clkPh > 100 ? 0 : clkPh - lim;
+      const int gi = std::min(5, std::max(0, P[k_grv]));
+      swing = ((kGrooves[gi * 16 + (stp & 15)] * P[k_gam]) >> 8) >> 1;
+      clock();
+    }
   }
   for (int i = 0; i < 2; ++i) S[i] = lfoRender(i);
   S[18] = rnd8(); noise = S[18];

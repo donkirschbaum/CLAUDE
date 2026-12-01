@@ -2,9 +2,115 @@
 #include "PluginEditor.h"
 #include "BinaryData.h"
 
-ShruthiEditor::ShruthiEditor (ShruthiProcessor& p)
-    : AudioProcessorEditor (&p), proc (p)
+namespace col
 {
+    const juce::Colour bg (0xff111214), line (0x22ffffff), ink (0xffe8e4da), mut (0xff8f8b82), red (0xffe8432e), field (0xff232427);
+}
+
+/* ---------- drag tile ---------- */
+void DragTile::paint (juce::Graphics& g)
+{
+    auto r = getLocalBounds().toFloat().reduced (1.f);
+    g.setColour (col::red.withAlpha (hover ? .30f : .16f));
+    g.fillRoundedRectangle (r, r.getHeight() / 2);
+    juce::Path border; border.addRoundedRectangle (r, r.getHeight() / 2);
+    juce::Path dashed; const float dl[] = { 5.f, 4.f };
+    juce::PathStrokeType (1.4f).createDashedStroke (dashed, border, dl, 2);
+    g.setColour (col::red); g.fillPath (dashed);
+    const float cx = r.getX() + 22, cy = r.getCentreY();
+    juce::Path a; a.startNewSubPath (cx, cy - 7); a.lineTo (cx, cy + 6);
+    a.startNewSubPath (cx - 5, cy + 1); a.lineTo (cx, cy + 6); a.lineTo (cx + 5, cy + 1);
+    g.strokePath (a, juce::PathStrokeType (2.f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    g.setColour (col::ink);
+    g.setFont (juce::FontOptions (14.f, juce::Font::bold));
+    g.drawFittedText (text, getLocalBounds().withTrimmedLeft (38).withTrimmedRight (10), juce::Justification::centredLeft, 1);
+}
+
+void DragTile::mouseDrag (const juce::MouseEvent& e)
+{
+    if (dragging || e.getDistanceFromDragStart() < 5 || ! prepare) return;
+    dragging = true;
+    const auto files = prepare();
+    if (files.isEmpty()) return;
+    juce::StringArray paths;
+    for (auto& f : files) paths.add (f.getFullPathName());
+    juce::DragAndDropContainer::performExternalDragDropOfFiles (paths, false, this);
+}
+
+void DragTile::mouseUp (const juce::MouseEvent&)
+{
+    if (! dragging && clicked) clicked();
+    dragging = false;
+}
+
+/* ---------- export bar ---------- */
+ExportBar::ExportBar (ShruthiProcessor& p) : proc (p)
+{
+    title.setText ("Jam als Audio", juce::dontSendNotification);
+    title.setFont (juce::FontOptions (14.f, juce::Font::bold));
+    title.setColour (juce::Label::textColourId, col::ink);
+    addAndMakeVisible (title);
+    const int opts[] = { 1, 2, 4, 8, 16, 32 };
+    for (int i = 0; i < 6; ++i) bars.addItem (juce::String (opts[i]) + (opts[i] == 1 ? " Takt" : " Takte"), opts[i]);
+    bars.setSelectedId (4, juce::dontSendNotification);
+    bars.setColour (juce::ComboBox::backgroundColourId, col::field);
+    bars.setColour (juce::ComboBox::outlineColourId, col::line);
+    bars.setColour (juce::ComboBox::textColourId, col::ink);
+    bars.setColour (juce::ComboBox::arrowColourId, col::mut);
+    addAndMakeVisible (bars);
+    folder.setColour (juce::TextButton::buttonColourId, col::field);
+    folder.setColour (juce::TextButton::textColourOffId, col::ink);
+    folder.onClick = [this] { auto files = prepareFiles(); if (! files.isEmpty()) files.getFirst().revealToUser(); };
+    addAndMakeVisible (folder);
+    status.setColour (juce::Label::textColourId, col::mut);
+    status.setFont (juce::FontOptions (12.f));
+    status.setText ("Ziehen rendert den laufenden Jam im Projekttempo als WAV (nahtlos loopbar)", juce::dontSendNotification);
+    addAndMakeVisible (status);
+    drag.prepare = [this] { return prepareFiles(); };
+    drag.clicked = [this] { prepareFiles(); };
+    addAndMakeVisible (drag);
+}
+
+juce::Array<juce::File> ExportBar::prepareFiles()
+{
+    const int b = juce::jmax (1, bars.getSelectedId());
+    const auto key = proc.exportKey (b);
+    bool ok = key == lastKey && ! lastFiles.isEmpty();
+    for (auto& f : lastFiles) ok = ok && f.existsAsFile();
+    if (ok) return lastFiles;
+    status.setText ("Rendere ...", juce::dontSendNotification);
+    juce::String info;
+    lastFiles = proc.renderExport (b, info);
+    lastKey = key;
+    status.setText (lastFiles.isEmpty() ? juce::String ("Export fehlgeschlagen (Schreibrechte?)") : info + " – bereit zum Ziehen", juce::dontSendNotification);
+    return lastFiles;
+}
+
+void ExportBar::paint (juce::Graphics& g)
+{
+    g.fillAll (col::bg);
+    g.setColour (col::red.withAlpha (.6f));
+    g.fillRect (0, 0, getWidth(), 2);
+}
+
+void ExportBar::resized()
+{
+    auto r = getLocalBounds().reduced (12, 0).withTrimmedTop (2);
+    const int h = 32, y = (r.getHeight() - h) / 2 + r.getY();
+    auto row = juce::Rectangle<int> (r.getX(), y, r.getWidth(), h);
+    title.setBounds (row.removeFromLeft (110));
+    bars.setBounds (row.removeFromLeft (100)); row.removeFromLeft (10);
+    drag.setBounds (row.removeFromLeft (220)); row.removeFromLeft (10);
+    folder.setVisible (row.getWidth() > 140);
+    if (folder.isVisible()) { folder.setBounds (row.removeFromLeft (130)); row.removeFromLeft (10); }
+    status.setBounds (row);
+    status.setVisible (row.getWidth() > 120);
+}
+
+ShruthiEditor::ShruthiEditor (ShruthiProcessor& p)
+    : AudioProcessorEditor (&p), proc (p), exportBar (p)
+{
+    addChildComponent (exportBar);
     auto options = juce::WebBrowserComponent::Options {}
         .withBackend (juce::WebBrowserComponent::Options::Backend::defaultBackend)
         .withNativeIntegrationEnabled()
@@ -25,7 +131,12 @@ ShruthiEditor::ShruthiEditor (ShruthiProcessor& p)
 
 ShruthiEditor::~ShruthiEditor() { stopTimer(); }
 
-void ShruthiEditor::resized() { if (web) web->setBounds (getLocalBounds()); }
+void ShruthiEditor::resized()
+{
+    auto r = getLocalBounds();
+    if (exportBar.isVisible()) exportBar.setBounds (r.removeFromBottom (54));
+    if (web) web->setBounds (r);
+}
 
 std::optional<juce::WebBrowserComponent::Resource> ShruthiEditor::getResource (const juce::String& url)
 {
@@ -120,5 +231,6 @@ void ShruthiEditor::timerCallback()
     const int s = proc.currentStep();
     if (s != lastStep) { lastStep = s; auto* o = new juce::DynamicObject(); o->setProperty ("t", "step"); o->setProperty ("s", s); emit (juce::var (o)); }
     const bool j = proc.jamState();
+    if (j != lastJam) { exportBar.setVisible (j); resized(); }
     if (j != lastJam) { lastJam = j; auto* o = new juce::DynamicObject(); o->setProperty ("t", "jam"); o->setProperty ("on", j); emit (juce::var (o)); }
 }
