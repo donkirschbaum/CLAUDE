@@ -8,15 +8,36 @@ namespace
     struct FakePlayHead : juce::AudioPlayHead
     {
         double ppq = 0.0, bpm = 120.0;
+        bool playing = true;
         juce::Optional<PositionInfo> getPosition() const override
         {
             PositionInfo info;
             info.setBpm (bpm);
             info.setPpqPosition (ppq);
-            info.setIsPlaying (true);
+            info.setIsPlaying (playing);
             return info;
         }
     };
+
+    void setPlain (PulseForgeProcessor& p, const juce::String& id, float v)
+    {
+        auto* prm = p.apvts.getParameter (id);
+        prm->setValueNotifyingHost (prm->convertTo0to1 (v));
+    }
+
+    // process one block of noise, advancing the fake host
+    void runBlock (PulseForgeProcessor& p, FakePlayHead& head, int n, double sr)
+    {
+        juce::AudioBuffer<float> b (2, n);
+        juce::Random r;
+        for (int c = 0; c < 2; ++c)
+            for (int i = 0; i < n; ++i)
+                b.setSample (c, i, r.nextFloat() * 0.2f - 0.1f);
+        juce::MidiBuffer m;
+        p.processBlock (b, m);
+        if (head.playing)
+            head.ppq += n * head.bpm / 60.0 / sr;
+    }
 }
 
 int main()
@@ -156,6 +177,165 @@ int main()
                 ++bad;
             }
         std::printf ("state restoration: %d of %d parameters wrong\n", bad, (int) params.size());
+        failures += bad;
+    }
+
+    // ---- host sync: every lane follows the DAW song position with its own step length / count
+    {
+        PulseForgeProcessor p;
+        FakePlayHead head;
+        p.setPlayHead (&head);
+        p.setPlayConfigDetails (2, 2, sr, bs);
+        p.prepareToPlay (sr, bs);
+        p.applyPreset (0);
+        setPlain (p, "gateRate", 10);  setPlain (p, "gateSteps", 16);   // 1/16, 16 steps
+        setPlain (p, "filtRate", 7);   setPlain (p, "filtSteps", 5);    // 1/8, 5 steps
+        setPlain (p, "panRate", 12);   setPlain (p, "panSteps", 7);     // 1/32, 7 steps
+        setPlain (p, "grainRate", 11); setPlain (p, "grainSteps", 12);  // 1/16T, 12 steps
+        const double lens[] { 0.25, 0.5, 0.125, 1.0 / 6.0 };
+        const int    cnt[]  { 16, 5, 7, 12 };
+
+        int bad = 0;
+        juce::Random r (7);
+        for (int t = 0; t < 40; ++t)
+        {
+            // jump around like a DAW loop / locate, sometimes change tempo
+            head.ppq = r.nextDouble() * 64.0;
+            head.bpm = 70.0 + r.nextDouble() * 110.0;
+            runBlock (p, head, bs, sr);
+            const double lastPos = head.ppq - head.bpm / 60.0 / sr;    // position of the block's last sample
+            for (int l = 0; l < 4; ++l)
+            {
+                const int expected = (int) std::floor (lastPos / lens[l] + 1.0e-9) % cnt[l];
+                if (p.laneStep[(size_t) l].load() != expected) ++bad;
+            }
+            if (std::abs (p.uiBpm.load() - head.bpm) > 1.0e-6 || ! p.uiHasHost.load()) ++bad;
+        }
+        std::printf ("host sync (4 lanes, 40 random locates/tempi): %d mismatches\n", bad);
+        failures += bad;
+
+        // host stopped: keeps running at host tempo from the last position (no jump)
+        head.playing = false;
+        const int before = p.laneStep[0].load();
+        runBlock (p, head, (int) (sr * 0.125 * 60.0 / head.bpm * 4.0), sr);   // ~ two 1/16 steps
+        const int after = p.laneStep[0].load();
+        if (before == after) { std::printf ("  stopped host: sequencer did not advance\n"); ++failures; }
+
+        // Free mode ignores the host completely
+        setPlain (p, "syncMode", 1);
+        setPlain (p, "freeBpm", 90);
+        head.playing = true;
+        head.bpm = 150.0;
+        runBlock (p, head, bs, sr);
+        if (std::abs (p.uiBpm.load() - 90.0) > 0.01 || ! p.uiFreeMode.load())
+        {
+            std::printf ("  free mode: expected 90 BPM, got %.2f\n", p.uiBpm.load());
+            ++failures;
+        }
+        p.setPlayHead (nullptr);
+    }
+
+    // ---- master random: 100 rolls must all be finite, audible and below 0 dBFS-ish
+    {
+        PulseForgeProcessor p;
+        FakePlayHead head;
+        p.setPlayHead (&head);
+        p.setPlayConfigDetails (2, 2, sr, bs);
+        p.prepareToPlay (sr, bs);
+        int bad = 0;
+        float worstPeak = 0.0f, quietest = 1.0f;
+        for (int t = 0; t < 100; ++t)
+        {
+            p.randomiseAll (1000 + t);
+            p.prepareToPlay (sr, bs);
+            float peak = 0.0f; double sum = 0.0; long n = 0;
+            for (int blk = 0; blk < 150; ++blk)
+            {
+                juce::AudioBuffer<float> b (2, bs);
+                for (int i = 0; i < bs; ++i)
+                {
+                    const float ph = std::fmod ((float) (blk * bs + i) * (110.0f / (float) sr), 1.0f);   // 110 Hz saw
+                    const float v = 0.3f * (ph * 2.0f - 1.0f) + 0.05f * (float) ((i * 7919) % 200 - 100) / 100.0f;
+                    b.setSample (0, i, v); b.setSample (1, i, v);
+                }
+                juce::MidiBuffer m;
+                p.processBlock (b, m);
+                head.ppq += bs * head.bpm / 60.0 / sr;
+                for (int c = 0; c < 2; ++c)
+                    for (int i = 0; i < bs; ++i)
+                    {
+                        const float x = b.getSample (c, i);
+                        if (! std::isfinite (x)) ++bad;
+                        peak = std::max (peak, std::abs (x));
+                        sum += x * x; ++n;
+                    }
+            }
+            const float rms = (float) std::sqrt (sum / (double) n);
+            worstPeak = std::max (worstPeak, peak);
+            quietest = std::min (quietest, rms);
+            if (peak > 2.0f || rms < 0.01f) ++bad;
+        }
+        std::printf ("master random x100: worst peak %.2f, quietest rms %.3f, %d bad\n", worstPeak, quietest, bad);
+        failures += bad;
+        p.setPlayHead (nullptr);
+    }
+
+    // ---- Zurueck / Vor (undo / redo)
+    {
+        PulseForgeProcessor p;
+        auto values = [&p] { std::vector<float> v; for (auto* prm : p.getParameters()) v.push_back (prm->getValue()); return v; };
+        auto same = [] (const std::vector<float>& x, const std::vector<float>& y)
+        {
+            if (x.size() != y.size()) return false;
+            for (size_t i = 0; i < x.size(); ++i) if (std::abs (x[i] - y[i]) > 1.0e-5f) return false;
+            return true;
+        };
+        p.loadPresetUndoable (42);
+        const auto a = values();
+        p.randomiseAll();
+        const auto b = values();
+        p.randomiseLane (pf::Lane::Filter);
+        const auto c = values();
+        int bad = 0;
+        if (! p.undo() || ! same (values(), b)) { std::printf ("  undo 1 failed\n"); ++bad; }
+        if (! p.undo() || ! same (values(), a))
+        {
+            std::printf ("  undo 2 failed\n"); ++bad;
+            const auto v = values();
+            for (size_t i = 0; i < v.size(); ++i)
+                if (v[i] != a[i]) std::printf ("    %s: %.7f vs %.7f\n", p.getParameters()[(int) i]->getName (40).toRawUTF8(), v[i], a[i]);
+        }
+        if (p.getPresetDisplayName() != p.getProgramName (42)) { std::printf ("  undo: preset name not restored\n"); ++bad; }
+        if (! p.redo() || ! same (values(), b)) { std::printf ("  redo 1 failed\n"); ++bad; }
+        if (! p.redo() || ! same (values(), c)) { std::printf ("  redo 2 failed\n"); ++bad; }
+        if (p.redo()) { std::printf ("  redo beyond end should fail\n"); ++bad; }
+        // a knob gesture in the editor creates an undo point automatically
+        auto* prm = p.apvts.getParameter ("cutoff");
+        const float before = prm->getValue();
+        prm->beginChangeGesture(); prm->setValueNotifyingHost (0.9f); prm->endChangeGesture();
+        if (! p.undo() || std::abs (prm->getValue() - before) > 1.0e-6f) { std::printf ("  gesture undo failed\n"); ++bad; }
+        std::printf ("undo/redo: %d problems\n", bad);
+        failures += bad;
+    }
+
+    // ---- old Live sets (global rate/length) are carried over to every lane
+    {
+        juce::ValueTree t ("PARAMS");
+        auto addOld = [&t] (const char* id, float v) { juce::ValueTree c ("PARAM"); c.setProperty ("id", id, nullptr); c.setProperty ("value", v, nullptr); t.appendChild (c, nullptr); };
+        addOld ("rate", 1.0f);     // old list: 1/8
+        addOld ("length", 12.0f);
+        addOld ("gateOn", 1.0f);
+        juce::MemoryBlock mb;
+        juce::AudioProcessor::copyXmlToBinary (*t.createXml(), mb);
+        PulseForgeProcessor p;
+        p.setStateInformation (mb.getData(), (int) mb.getSize());
+        int bad = 0;
+        for (auto lane : { "gate", "filt", "pan", "grain" })
+        {
+            if ((int) p.apvts.getRawParameterValue (juce::String (lane) + "Rate")->load() != 7) ++bad;
+            if ((int) p.apvts.getRawParameterValue (juce::String (lane) + "Steps")->load() != 12) ++bad;
+        }
+        std::printf ("old session migration: %d problems\n", bad);
         failures += bad;
     }
 

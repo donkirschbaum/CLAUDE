@@ -112,8 +112,8 @@ void StepLane::refresh()
         const float v = params[(size_t) i]->getValue();
         if (std::abs (v - shown[(size_t) i]) > 1.0e-6f) { shown[(size_t) i] = v; changed = true; }
     }
-    const int ps = proc.currentStep.load();
-    const int ns = (int) proc.apvts.getRawParameterValue ("length")->load();
+    const int ps = proc.laneStep[(size_t) lane].load();
+    const int ns = (int) proc.apvts.getRawParameterValue (laneName (lane) + "Steps")->load();
     if (ps != playStep || ns != numSteps) { playStep = ps; numSteps = ns; changed = true; }
     if (changed) repaint();
 }
@@ -278,7 +278,7 @@ PulseForgeEditor::PulseForgeEditor (PulseForgeProcessor& p) : AudioProcessorEdit
     presetBox.onChange = [this]
     {
         if (presetBox.getSelectedId() > 0)
-            proc.applyPreset (presetBox.getSelectedId() - 1);
+            proc.loadPresetUndoable (presetBox.getSelectedId() - 1);
         syncPresetBox();
     };
     addAndMakeVisible (presetBox);
@@ -292,9 +292,26 @@ PulseForgeEditor::PulseForgeEditor (PulseForgeProcessor& p) : AudioProcessorEdit
     addAndMakeVisible (presetCategory);
     syncPresetBox();
 
-    combo (rateBox, "rate", rateAtt);
-    lengthKnob = knob ("length", "Steps", Colours::text);
-    swingKnob  = knob ("swing", "Swing", Colours::text);
+    // history + master random
+    undoBtn.setButtonText (juce::String::fromUTF8 ("< Zur\xc3\xbc" "ck"));
+    undoBtn.setTooltip ("Letzte Aenderung rueckgaengig machen");
+    redoBtn.setTooltip ("Rueckgaengig gemachte Aenderung wiederherstellen");
+    undoBtn.onClick = [this] { proc.undo(); syncPresetBox(); };
+    redoBtn.onClick = [this] { proc.redo(); syncPresetBox(); };
+    randomAllBtn.setColour (juce::TextButton::buttonColourId, Colours::fx.withAlpha (0.85f));
+    randomAllBtn.setColour (juce::TextButton::textColourOffId, Colours::bg);
+    randomAllBtn.onClick = [this] { proc.randomiseAll(); syncPresetBox(); };
+    addAndMakeVisible (undoBtn);
+    addAndMakeVisible (redoBtn);
+    addAndMakeVisible (randomAllBtn);
+
+    // clock
+    combo (syncBox, "syncMode", syncAtt);
+    bpmKnob   = knob ("freeBpm", "Free BPM", Colours::text);
+    swingKnob = knob ("swing", "Swing", Colours::text);
+    syncStatus.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+    syncStatus.setJustificationType (juce::Justification::centredLeft);
+    addAndMakeVisible (syncStatus);
 
     // Lanes
     const juce::Colour laneCols[] { Colours::gate, Colours::filter, Colours::pan, Colours::grain };
@@ -308,8 +325,11 @@ PulseForgeEditor::PulseForgeEditor (PulseForgeProcessor& p) : AudioProcessorEdit
         toggle (laneOn[(size_t) i], onIds[i], laneOnAtt[(size_t) i], laneCols[i]);
 
         randomBtn[(size_t) i].setButtonText ("Random");
-        randomBtn[(size_t) i].onClick = [this, i] { proc.randomiseLane ((Lane) i); };
+        randomBtn[(size_t) i].onClick = [this, i] { proc.randomiseLane ((Lane) i); syncPresetBox(); };
         addAndMakeVisible (randomBtn[(size_t) i]);
+
+        laneRate[(size_t) i]  = knob (laneName ((Lane) i) + "Rate", "Step", laneCols[i]);
+        laneSteps[(size_t) i] = knob (laneName ((Lane) i) + "Steps", "Steps", laneCols[i]);
     }
 
     gateDepth  = knob ("gateDepth", "Depth", Colours::gate);
@@ -353,7 +373,8 @@ PulseForgeEditor::PulseForgeEditor (PulseForgeProcessor& p) : AudioProcessorEdit
     mix = knob ("mix", "Dry/Wet", Colours::text);
     out = knob ("out", "Output", Colours::text);
 
-    setSize (1180, 790);
+    setSize (1300, 800);
+    updateSyncStatus();
     startTimerHz (30);
 }
 
@@ -366,24 +387,77 @@ PulseForgeEditor::~PulseForgeEditor()
 void PulseForgeEditor::timerCallback()
 {
     for (auto& l : lanes) l->refresh();
-    if (presetBox.getSelectedId() != proc.getCurrentProgram() + 1 && ! presetBox.isPopupActive())
+
+    const auto key = juce::String (proc.getCurrentProgram()) + "|" + proc.getPresetDisplayName();
+    if (key != lastPresetKey && ! presetBox.isPopupActive())
         syncPresetBox();
+
+    undoBtn.setEnabled (proc.canUndo());
+    redoBtn.setEnabled (proc.canRedo());
+    updateSyncStatus();
+}
+
+void PulseForgeEditor::updateSyncStatus()
+{
+    const bool   freeMode = proc.uiFreeMode.load();
+    const bool   hasHost  = proc.uiHasHost.load();
+    const bool   playing  = proc.uiHostPlaying.load();
+    const double bpm      = proc.uiBpm.load();
+    const int    num      = proc.uiTimeSigNum.load();
+
+    juce::String text;
+    juce::Colour colour = Colours::dim;
+    if (freeMode)
+    {
+        text = "FREE  " + juce::String (bpm, 1) + " BPM";
+        colour = Colours::pan;
+    }
+    else if (! hasHost)
+    {
+        text = "HOST: keine DAW-Clock - " + juce::String (bpm, 1) + " BPM";
+        colour = Colours::gate;
+    }
+    else
+    {
+        const double ppq  = proc.uiPpq.load();
+        const double beats = std::max (0.0, ppq);
+        const int bar  = (int) (beats / num) + 1;
+        const int beat = (int) std::fmod (beats, (double) num) + 1;
+        text = juce::String (playing ? "SYNC  PLAY  " : "SYNC  STOP  ") + juce::String (bpm, 1) + " BPM";
+        if (playing) text << "   " << bar << "." << beat;
+        colour = playing ? Colours::filter : Colours::dim;
+    }
+    if (syncStatus.getText() != text) syncStatus.setText (text, juce::dontSendNotification);
+    syncStatus.setColour (juce::Label::textColourId, colour);
+
+    // the Free BPM knob only matters in Free mode or without a host clock
+    bpmKnob->setAlpha (freeMode || ! hasHost ? 1.0f : 0.4f);
 }
 
 void PulseForgeEditor::stepPreset (int delta)
 {
     const int n = proc.getNumPrograms();
-    proc.applyPreset ((proc.getCurrentProgram() + delta + n) % n);
+    proc.loadPresetUndoable ((proc.getCurrentProgram() + delta + n) % n);
     syncPresetBox();
 }
 
 void PulseForgeEditor::syncPresetBox()
 {
     const int idx = proc.getCurrentProgram();
-    presetBox.setSelectedId (idx + 1, juce::dontSendNotification);
-    presetCategory.setText (PulseForgeProcessor::getProgramCategory (idx) + "  -  "
-                                + juce::String (idx + 1) + " / " + juce::String (proc.getNumPrograms()),
-                            juce::dontSendNotification);
+    lastPresetKey = juce::String (idx) + "|" + proc.getPresetDisplayName();
+    if (proc.isPresetModified())
+    {
+        presetBox.setText (proc.getPresetDisplayName(), juce::dontSendNotification);
+        presetCategory.setText ("Eigene Einstellung  (Basis: " + proc.getProgramName (idx) + ")",
+                                juce::dontSendNotification);
+    }
+    else
+    {
+        presetBox.setSelectedId (idx + 1, juce::dontSendNotification);
+        presetCategory.setText (PulseForgeProcessor::getProgramCategory (idx) + "  -  "
+                                    + juce::String (idx + 1) + " / " + juce::String (proc.getNumPrograms()),
+                                juce::dontSendNotification);
+    }
 }
 
 void PulseForgeEditor::paint (juce::Graphics& g)
@@ -396,10 +470,10 @@ void PulseForgeEditor::paint (juce::Graphics& g)
     g.drawText ("PULSEFORGE", 16, 10, 220, 34, juce::Justification::centredLeft);
     g.setColour (Colours::dim);
     g.setFont (juce::FontOptions (12.0f));
-    g.drawText ("rhythmic multi-fx", 190, 18, 140, 20, juce::Justification::centredLeft);
+
 
     g.setFont (juce::FontOptions (12.0f));
-    g.drawText ("Rate", 760, 4, 60, 14, juce::Justification::centredLeft);
+    g.drawText ("Sync", 1004, 4, 60, 14, juce::Justification::centredLeft);
 
     for (auto& s : sections)
     {
@@ -419,15 +493,19 @@ void PulseForgeEditor::resized()
     sections.clear();
 
     // Header
+    syncStatus.setBounds (16, 44, 330, 18);
     prevBtn.setBounds (360, 20, 28, 26);
     presetBox.setBounds (392, 20, 300, 26);
     nextBtn.setBounds (696, 20, 28, 26);
-    presetCategory.setBounds (392, 2, 300, 18);
-    rateBox.setBounds (760, 20, 90, 26);
-    lengthKnob->setBounds (880, 2, 120, 60);
-    swingKnob->setBounds (1010, 2, 150, 60);
-    lengthKnob->slider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 40, 16);
-    swingKnob->slider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 50, 16);
+    presetCategory.setBounds (392, 2, 340, 18);
+    undoBtn.setBounds (740, 20, 84, 26);
+    redoBtn.setBounds (828, 20, 64, 26);
+    randomAllBtn.setBounds (900, 20, 96, 26);
+    syncBox.setBounds (1004, 20, 76, 26);
+    bpmKnob->setBounds (1084, 2, 122, 60);
+    swingKnob->setBounds (1208, 2, 88, 60);
+    bpmKnob->slider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 72, 16);
+    swingKnob->slider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 40, 16);
 
     // Lanes
     const juce::String titles[] { "GATE", "FILTER", "PAN", "GRANULAR" };
@@ -441,7 +519,7 @@ void PulseForgeEditor::resized()
         sections.push_back ({ titles[i], cols[i], row });
 
         auto inner = row.reduced (10);
-        auto left = inner.removeFromLeft (96);
+        auto left = inner.removeFromLeft (100);
         left.removeFromTop (22);
         laneOn[(size_t) i].setBounds (left.removeFromTop (24).withWidth (88));
         left.removeFromTop (6);
@@ -449,7 +527,7 @@ void PulseForgeEditor::resized()
         if (i == 1)
         {
             left.removeFromTop (6);
-            filtType.setBounds (left.removeFromTop (24).withWidth (88));
+            filtType.setBounds (left.removeFromTop (24).withWidth (100));
         }
         if (i == 3)
         {
@@ -457,7 +535,17 @@ void PulseForgeEditor::resized()
             grainFreeze.setBounds (left.removeFromTop (24).withWidth (88));
         }
 
-        inner.removeFromLeft (8);
+        inner.removeFromLeft (4);
+        {
+            auto clock = inner.removeFromLeft (120);
+            const int cw = 60;
+            for (auto* k : { laneRate[(size_t) i].get(), laneSteps[(size_t) i].get() })
+            {
+                k->setBounds (clock.removeFromLeft (cw).withSizeKeepingCentre (cw, 100));
+                k->slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, cw, 16);
+            }
+        }
+        inner.removeFromLeft (6);
         auto knobs = inner.removeFromRight (560);
         lanes[(size_t) i]->setBounds (inner.withTrimmedRight (10));
 
@@ -497,11 +585,11 @@ void PulseForgeEditor::resized()
     };
 
     {
-        auto a = take (270, "CHARACTER", Colours::fx);
+        auto a = take (300, "CHARACTER", Colours::fx);
         placeK (a, *drive, 82); placeK (a, *bits, 82); placeK (a, *downsample, 82);
     }
     {
-        auto a = take (320, "DELAY", Colours::fx);
+        auto a = take (340, "DELAY", Colours::fx);
         auto col = a.removeFromLeft (100);
         col.removeFromTop (6);
         delayOn.setBounds (col.removeFromTop (24));
@@ -513,7 +601,7 @@ void PulseForgeEditor::resized()
         placeK (a, *delayFb, 90); placeK (a, *delayMix, 90);
     }
     {
-        auto a = take (320, "REVERB", Colours::fx);
+        auto a = take (340, "REVERB", Colours::fx);
         auto col = a.removeFromLeft (56);
         col.removeFromTop (6);
         revOn.setBounds (col.removeFromTop (24));

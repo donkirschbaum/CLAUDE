@@ -93,19 +93,26 @@ private:
     pf::LookAndFeel lnf;
 
     // Header
-    juce::ComboBox presetBox, rateBox;
+    juce::ComboBox presetBox;
     juce::TextButton prevBtn { "<" }, nextBtn { ">" };
     juce::Label presetCategory;
     void stepPreset (int delta);
     void syncPresetBox();
-    std::unique_ptr<CA> rateAtt;
-    std::unique_ptr<pf::Knob> lengthKnob, swingKnob;
+    juce::String lastPresetKey;
+
+    juce::TextButton undoBtn { "< Zurueck" }, redoBtn { "Vor >" }, randomAllBtn { "RANDOM" };
+    juce::ComboBox syncBox;
+    std::unique_ptr<CA> syncAtt;
+    std::unique_ptr<pf::Knob> bpmKnob, swingKnob;
+    juce::Label syncStatus;
+    void updateSyncStatus();
 
     // Lanes
     std::array<std::unique_ptr<pf::StepLane>, pf::kNumLanes> lanes;
     std::array<juce::ToggleButton, pf::kNumLanes> laneOn;
     std::array<std::unique_ptr<BA>, pf::kNumLanes> laneOnAtt;
     std::array<juce::TextButton, pf::kNumLanes> randomBtn;
+    std::array<std::unique_ptr<pf::Knob>, pf::kNumLanes> laneRate, laneSteps;
 
     // Gate
     std::unique_ptr<pf::Knob> gateDepth, gateLen, gateSmooth;

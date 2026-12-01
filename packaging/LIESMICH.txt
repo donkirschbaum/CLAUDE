@@ -15,7 +15,11 @@ oder manuell im Terminal im entpackten Ordner:
 BEDIENUNG
 - Gate- und Granular-Zeile: Klick schaltet Step an/aus, Ziehen malt. Shift+Ziehen = stufenlos.
 - Filter-/Pan-Zeile: Balken mit der Maus ziehen. Doppelklick oder Alt+Klick setzt den Step zurück.
-- Rate: Notenwert pro Step (synchron zum Ableton-Tempo). Steps: Pattern-Länge 1-16. Swing.
+- Pro Spur: "Step" = Notenwert eines Steps (1/1 ... 1/64), "Steps" = Pattern-Länge 1-16.
+  Unterschiedliche Längen pro Spur ergeben polymetrische Muster. Swing gilt für alle Spuren.
+- Sync: "Host" folgt Ableton (Tempo + Song-Position, Step 1 = Taktanfang), "Free" nutzt "Free BPM".
+  Oben links zeigt PulseForge den Sync-Status (PLAY/STOP, BPM, Takt).
+- RANDOM würfelt alles neu. "< Zurück" / "Vor >" springen durch alle Änderungen.
 - Granular: Size = Grain-Länge, Density = Grains pro Sekunde, Pitch in Halbtönen, Detune = zufällige
   Verstimmung, Spray = zufällige Startposition, Position = wie weit zurück im Puffer, Reverse = Anteil
   rückwärts, Spread = Stereobreite, Freeze = Puffer einfrieren, Mix = Anteil der Grains.

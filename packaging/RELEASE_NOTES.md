@@ -1,19 +1,18 @@
-## PulseForge 1.1.1 – jetzt mit Granular-Modul und 200 Presets
+## PulseForge 1.2.0 – Host-Sync, eigene Step-Längen pro Spur, Master-Random, Zurück/Vor
 
-**Neu in 1.1**
-- **Granular-Modul** mit eigener 16-Step-Spur: Grain-Größe, Dichte, Pitch (±24 Halbtöne), Detune, Spray,
-  Position, Reverse, Stereo-Spread, Freeze und Mix
-- **200 Presets** in 10 Kategorien: Basics, Trance Gates, Filter Motion, Stutter & Chop, Stereo Motion,
-  Dub & Echo, Lo-Fi & Crush, Granular Clouds, Granular Glitch, Pitch Grains – lautstärke-angeglichen
-- Preset-Browser mit Kategorien und < / > zum Durchblättern
-- Fix: Gate war bei Presets ohne Gate unhörbar leicht aktiv
-- Fix (1.1.1): An/Aus-Schalter werden beim Laden von Live-Sets exakt wiederhergestellt (pluginval-Test bestanden)
+**Neu in 1.2**
+- **Host-Sync** mit Wahlschalter *Host / Free*:
+  - *Host*: folgt Tempo und Song-Position von Ableton (Step 1 liegt auf dem Taktanfang, auch nach Loops und Sprüngen);
+    im Stopp läuft der Sequencer im Projekttempo weiter.
+  - *Free*: eigenes Tempo über *Free BPM* (gilt auch in der Standalone-App ohne DAW).
+  - Statusanzeige oben links: SYNC PLAY/STOP, BPM, Takt.Schlag.
+- **Pro Spur (Gate, Filter, Pan, Granular) eigene Drehregler** für Step-Länge (1/1 … 1/64, punktiert, triolisch)
+  und Step-Anzahl (1–16) – damit sind polymetrische Patterns möglich.
+- **RANDOM** würfelt alle Spuren und Module musikalisch (Euklidische Rhythmen, passende Takte, Pegelausgleich).
+- **Zurück / Vor**: springt durch alle Änderungen – Random, Presets, Drehregler, gemalte Steps (bis 200 Schritte).
+- Live-Sets aus 1.0/1.1 laden weiter: die alte globale Rate/Länge wird auf alle Spuren übertragen.
 
-**Installation (empfohlen):** `PulseForge-1.1.1-macOS.pkg` herunterladen → Rechtsklick → *Öffnen* → durchklicken.
-Installiert AU + VST3 nach `/Library/Audio/Plug-Ins/`. Danach Ableton Live neu starten.
+**Installation (empfohlen):** `PulseForge-1.2.0-macOS.pkg` herunterladen → Rechtsklick → *Öffnen* → durchklicken.
+Danach Ableton Live neu starten. In Ableton: Browser → Plug-ins → donkirschbaum → PulseForge.
 
 **Alternativ:** `.zip` entpacken → Rechtsklick auf `Install.command` → *Öffnen* (enthält auch die Standalone-App).
-
-In Ableton: Browser → Plug-ins → donkirschbaum → PulseForge.
-
-Hinweis: Live-Sets, die mit 1.0 gespeichert wurden, laden weiter; neue Parameter starten dort mit ihren Standardwerten.

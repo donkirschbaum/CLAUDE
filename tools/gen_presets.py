@@ -460,6 +460,37 @@ RANGES = {
     "mix": (0, 1), "out": (-24, 12),
 }
 
+# ------------------------------------------------------------------ per-lane clock
+# The sequencer used to have one global step rate ("rate", old index list) and pattern length
+# ("length"). Since 1.2 every lane has its own; presets written with the global keys are expanded
+# here. A separate RNG adds a few polymetric variations without disturbing the main sequence.
+LANES = ["gate", "filt", "pan", "grain"]
+OLD_RATE_TO_NEW = [4, 7, 8, 10, 11, 12]          # 1/4 1/8 1/8T 1/16 1/16T 1/32 -> new list index
+R2 = random.Random(1202)
+POLY = {
+    "Filter Motion":   [("filt", "Steps", [12, 6, 5, 7]), ("filt", "Rate", [7, 8])],
+    "Granular Glitch": [("grain", "Steps", [12, 7, 5, 6]), ("grain", "Rate", [11, 12])],
+    "Stutter & Chop":  [("grain", "Steps", [3, 5, 7])],
+    "Stereo Motion":   [("pan", "Steps", [12, 6, 3]), ("pan", "Rate", [7, 9])],
+}
+for p in presets:
+    v = p["values"]
+    rate = v.pop("rate", None)
+    length = v.pop("length", None)
+    for lane in LANES:
+        if rate is not None:
+            v.setdefault(lane + "Rate", OLD_RATE_TO_NEW[int(rate)])
+        if length is not None:
+            v.setdefault(lane + "Steps", length)
+    for lane, kind, options in POLY.get(p["category"], []):
+        if R2.random() < 0.35:
+            v[lane + kind] = R2.choice(options)
+
+for lane in LANES:
+    RANGES[lane + "Rate"] = (0, 14)
+    RANGES[lane + "Steps"] = (1, 16)
+
+
 def cfloat(v):
     s = f"{float(v):.4f}".rstrip("0").rstrip(".")
     if "." not in s:

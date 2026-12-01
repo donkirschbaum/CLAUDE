@@ -52,11 +52,12 @@ namespace pf
     };
 }
 
-class PulseForgeProcessor : public juce::AudioProcessor
+class PulseForgeProcessor : public juce::AudioProcessor,
+                            private juce::AudioProcessorParameter::Listener
 {
 public:
     PulseForgeProcessor();
-    ~PulseForgeProcessor() override = default;
+    ~PulseForgeProcessor() override;
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override {}
@@ -86,16 +87,34 @@ public:
     juce::AudioProcessorValueTreeState apvts;
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
 
-    // For the GUI playhead display
-    std::atomic<int> currentStep { 0 };
+    // For the GUI: playhead per lane and sync status
+    std::array<std::atomic<int>, pf::kNumLanes> laneStep {};
+    std::atomic<double> uiBpm { 120.0 }, uiPpq { 0.0 };
+    std::atomic<bool>   uiHostPlaying { false }, uiHasHost { false }, uiFreeMode { false };
+    std::atomic<int>    uiTimeSigNum { 4 };
 
-    void randomiseLane (pf::Lane lane);
-    void applyPreset (int index);
+    void randomiseLane (pf::Lane lane);          // pattern of one lane (undoable)
+    void randomiseAll (juce::int64 seed = 0);     // musical randomisation of everything (undoable); 0 = time-based
+    void applyPreset (int index);                 // used by host + internally
+    void loadPresetUndoable (int index);          // used by the editor
+
+    // Undo / redo history ("Zurück" / "Vor")
+    void pushUndo();
+    bool undo();
+    bool redo();
+    bool canUndo() const { return ! undoStack.empty(); }
+    bool canRedo() const { return ! redoStack.empty(); }
+
+    juce::String getPresetDisplayName() const { return presetDisplayName; }
+    bool isPresetModified() const;
+
+    static const juce::StringArray& rateChoices();
 
 private:
     double sr = 44100.0;
     double ppqFree = 0.0;      // free-running position when host is stopped
     double lastBpm = 120.0;
+    juce::String presetDisplayName;
 
     // smoothed per-sample states
     float gateEnv = 1.0f;
@@ -125,9 +144,28 @@ private:
 
     // cached parameter pointers
     std::array<std::array<std::atomic<float>*, pf::kNumSteps>, pf::kNumLanes> steps {};
-    std::atomic<float>* pRate = nullptr;
-    std::atomic<float>* pLength = nullptr;
+    std::array<std::atomic<float>*, pf::kNumLanes> pLaneRate {}, pLaneSteps {};
     std::atomic<float>* pSwing = nullptr;
+    std::atomic<float>* pSyncMode = nullptr;
+    std::atomic<float>* pFreeBpm = nullptr;
+
+    // history
+    struct Snapshot
+    {
+        std::vector<float> values;
+        int preset = 0;
+        juce::String name;
+    };
+    Snapshot makeSnapshot() const;
+    void restoreSnapshot (const Snapshot&);
+    bool sameAsCurrent (const Snapshot&) const;
+    std::vector<Snapshot> undoStack, redoStack;
+    bool restoring = false;
+    int openGestures = 0;
+
+    void parameterValueChanged (int, float) override {}
+    void parameterGestureChanged (int, bool gestureIsStarting) override;
+    void setPlain (const juce::String& id, float plainValue);
 
     std::atomic<float>* pGateOn = nullptr;
     std::atomic<float>* pGateDepth = nullptr;

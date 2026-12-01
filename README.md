@@ -29,7 +29,9 @@ und veröffentlicht ein neues Release.
 | **Delay** | Tempo-synchron (1/16 … 1/2, triolisch, punktiert), Feedback, Ping-Pong |
 | **Reverb** | Size, Damping, Mix |
 | **Master** | Dry/Wet, Output |
-| **Sequencer** | Rate 1/4 … 1/32 (inkl. Triolen), Länge 1–16, Swing, Random pro Zeile |
+| **Sequencer** | Pro Spur eigene Step-Länge (1/1 … 1/64, punktiert, triolisch) und Step-Anzahl 1–16 → Polymetrik; Swing; Random pro Spur |
+| **Sync** | *Host*: folgt Tempo und Song-Position der DAW (Step 1 = Taktanfang), läuft im Stopp im Host-Tempo weiter. *Free*: eigenes Tempo (Free BPM). Statusanzeige: PLAY/STOP, BPM, Takt.Schlag |
+| **Master** | RANDOM würfelt alle Spuren und Module musikalisch; **Zurück / Vor** springt durch alle Änderungen (Random, Presets, Regler, Steps) |
 
 Signalfluss: Drive → Crusher → Filter → Gate → Pan → Granular → Delay → Reverb → Dry/Wet.
 
@@ -43,7 +45,8 @@ Die Presets werden von `tools/gen_presets.py` erzeugt (deterministisch) und sind
 damit beim Durchblättern keine Pegelsprünge entstehen.
 
 Alle Parameter (inkl. jedes einzelnen Steps) sind in Ableton automatisierbar.
-Läuft das Transport, folgt der Sequencer der Song-Position; im Stopp läuft er frei im Projekttempo.
+Im Sync-Modus *Host* folgt jeder Spur-Sequencer der Song-Position der DAW; im Stopp läuft er im Projekttempo weiter.
+Im Modus *Free* (oder in der Standalone-App ohne DAW) gilt der Regler *Free BPM*.
 
 ## Selbst bauen
 
@@ -61,7 +64,9 @@ Die fertigen Plugins liegen danach in `build/PulseForge_artefacts/Release/`.
 
 `tests/OfflineTest.cpp` rendert alle 200 Presets mit simuliertem 120-BPM-Host-Transport und prüft
 NaN/Inf, Pegel/Stille, dass das Gate-Pattern exakt auf dem Raster schaltet und dass die
-Granular-Engine bei +12 Halbtönen wirklich eine Oktave höher klingt. Läuft in jedem CI-Build.
+Granular-Engine bei +12 Halbtönen wirklich eine Oktave höher klingt. Dazu: Host-Sync aller 4 Spuren bei
+40 zufälligen Song-Positionen/Tempi, Free-Modus, 100 Master-Random-Würfe, Zurück/Vor und die Übernahme
+alter Live-Sets. Läuft in jedem CI-Build.
 
 ## Hinweis
 
