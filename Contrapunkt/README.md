@@ -1,0 +1,43 @@
+# Contrapunkt – Multi-Playhead-Sequencer (AU / VST3 / Standalone für macOS)
+
+Ein Piano-Roll-Pattern, bis zu vier Playheads, die es gleichzeitig abspielen –
+jeder mit eigenem Tempo-Faktor, eigener Richtung, Transposition, Velocity, MIDI-Kanal und Pan.
+Daraus entstehen kanonartige, sich ständig verschiebende Muster.
+
+## Was gebaut wird
+| Datei | Zweck |
+|---|---|
+| `Contrapunkt.component` (AU Instrument) | Mit eingebautem Synth **und** MIDI-Ausgang – läuft in jeder DAW |
+| `Contrapunkt MIDI.component` (AU MIDI FX) | Für den **MIDI-FX-Slot in Logic Pro** – steuert jedes Logic-Instrument |
+| `Contrapunkt.vst3` | Für Ableton Live, Bitwig, Reaper, Cubase … |
+| `Contrapunkt.app` | Standalone (Play-Button + internes Tempo, MIDI-Out über Einstellungen) |
+
+## Download
+Fertige Plugins: **[Releases → contrapunkt-latest](https://github.com/donkirschbaum/CLAUDE/releases/tag/contrapunkt-latest)** → `Contrapunkt-macOS.zip`.
+Installation: siehe `INSTALLIEREN.txt`. Gebaut wird automatisch per GitHub Actions bei jeder Änderung im Ordner `Contrapunkt/`.
+
+Selbst bauen (Xcode + CMake): `cmake -B build -G Xcode && cmake --build build --config Release`
+
+## Bedienung
+- **Piano Roll**: Klick = Note setzen (und nach rechts ziehen für die Länge), Note ziehen = verschieben, rechter Rand = Länge,
+  Doppelklick / Rechtsklick = löschen, Mausrad auf Note = Velocity, Mausrad daneben = Oktave scrollen.
+- **Length**: Loop-Länge in 16teln (1–64). **Generate** erzeugt eine zufällige Melodie in der gewählten Skala; `<` `>` rotieren das Pattern.
+- **Root / Scale**: Alle Ausgabenoten werden auf die Skala quantisiert (rot umrandete Noten liegen außerhalb).
+- **Transpose in**: *Scale degrees* = Playhead-Transposition in Skalenstufen (diatonisch, wie eine tonale Fugenantwort), oder in Halbtönen.
+- **Playheads**: Rate 1/4x … 4x, Richtung Forward / Reverse / Ping-Pong / Reverse Ping-Pong, Transpose, Velocity-Faktor, MIDI-Kanal, Pan (Synth).
+- **MIDI keys transpose**: eingehende MIDI-Noten transponieren alles relativ zu C4.
+- **Sync**: Läuft die DAW, folgt Contrapunkt der Host-Position und dem Host-Tempo. Sonst startet **Play** die interne Uhr.
+
+## Tipps pro DAW
+- **Logic Pro**: `Contrapunkt MIDI` in den MIDI-FX-Slot einer Software-Instrument-Spur – oder `Contrapunkt` als Instrument.
+- **Ableton Live**: `Contrapunkt` (VST3/AU) auf eine MIDI-Spur; andere Spuren können „MIDI From → Contrapunkt“ empfangen.
+  Mit vier Spuren auf den Kanälen 1–4 bekommt jeder Playhead sein eigenes Instrument.
+
+## Projektstruktur
+```
+Source/Sequencer.h        Engine (Echtzeit-sicher, ohne JUCE testbar)
+Source/Synth.h            kleiner polyphoner Synth
+Source/PluginProcessor.*  Parameter, Transport, MIDI, State
+Source/PluginEditor.*     Oberfläche
+Tests/                    Engine- und Headless-Plugin-Tests
+```

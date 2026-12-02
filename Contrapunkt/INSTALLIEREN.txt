@@ -1,0 +1,31 @@
+Contrapunkt – Installation auf dem Mac
+======================================
+
+1. ZIP entpacken.
+
+2. Dateien kopieren (im Finder: Gehe zu > Gehe zum Ordner …):
+   - "Contrapunkt.component"       ->  ~/Library/Audio/Plug-Ins/Components/
+   - "Contrapunkt MIDI.component"  ->  ~/Library/Audio/Plug-Ins/Components/   (MIDI-FX für Logic Pro)
+   - "Contrapunkt.vst3"            ->  ~/Library/Audio/Plug-Ins/VST3/
+   - "Contrapunkt.app" (Standalone, optional) -> Programme
+
+3. Sperre von macOS entfernen (das Plugin ist nicht bei Apple notarisiert).
+   Terminal öffnen und einfügen:
+
+   xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/Contrapunkt*.component
+   xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/Contrapunkt.vst3
+
+4. Ableton Live: Einstellungen > Plug-Ins > "Neu scannen".
+   Contrapunkt auf eine MIDI-Spur ziehen – der eingebaute Synth spielt sofort.
+   Andere Instrumente ansteuern: weitere MIDI-Spur, "MIDI From" = Contrapunkt,
+   Kanal 1–4 = Playhead 1–4.
+
+5. Logic Pro: "Contrapunkt MIDI" in den MIDI-FX-Slot einer Instrumentenspur,
+   oder "Contrapunkt" als Instrument.
+
+Bedienung
+- Piano Roll: Klick = Note, ziehen = verschieben, rechter Rand = Länge,
+  Doppelklick/Rechtsklick = löschen, Mausrad auf Note = Velocity.
+- Vier Playheads: Rate (1/4x–4x), Richtung, Transpose (Skalenstufen oder Halbtöne),
+  Velocity, MIDI-Kanal, Pan.
+- Läuft die DAW, folgt Contrapunkt ihrem Tempo und ihrer Position; sonst "Play" drücken.

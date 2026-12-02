@@ -1,0 +1,61 @@
+name: Build Contrapunkt macOS (AU + AU MIDI FX + VST3)
+
+on:
+  push:
+    paths:
+      - 'Contrapunkt/**'
+      - '.github/workflows/build-contrapunkt.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: Contrapunkt
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: "Configure (universal arm64 + x86_64)"
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+
+      - name: Build
+        run: cmake --build build --config Release -j 4
+
+      - name: Engine tests
+        run: c++ -std=c++17 -O2 -ISource Tests/EngineTest.cpp -o enginetest && ./enginetest
+
+      - name: Package (ad-hoc signed)
+        run: |
+          mkdir -p dist
+          cp -R "build/Contrapunkt_artefacts/Release/AU/Contrapunkt.component" dist/
+          cp -R "build/Contrapunkt_artefacts/Release/VST3/Contrapunkt.vst3" dist/
+          cp -R "build/Contrapunkt_artefacts/Release/Standalone/Contrapunkt.app" dist/
+          cp -R "build/ContrapunktMIDI_artefacts/Release/AU/Contrapunkt MIDI.component" dist/
+          codesign --force --deep -s - dist/*.component dist/*.vst3 dist/*.app
+          cp INSTALLIEREN.txt dist/
+          cd dist && zip -r -y ../Contrapunkt-macOS.zip .
+
+      - name: Validate Audio Units (auval)
+        continue-on-error: true
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R dist/*.component ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          auval -v aumu Cpk1 Dnkb
+          auval -v aumi Cpk2 Dnkb
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Contrapunkt-macOS
+          path: Contrapunkt/Contrapunkt-macOS.zip
+
+      - name: Publish as release "contrapunkt-latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete contrapunkt-latest --yes --cleanup-tag || true
+          gh release create contrapunkt-latest Contrapunkt-macOS.zip --title "Contrapunkt – neuester Build" --notes "Multi-Playhead-Sequencer. Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: siehe INSTALLIEREN.txt im ZIP." --target "$GITHUB_SHA"

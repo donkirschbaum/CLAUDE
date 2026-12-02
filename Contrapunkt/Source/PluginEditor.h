@@ -1,0 +1,128 @@
+#pragma once
+
+#include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_gui_extra/juce_gui_extra.h>
+#include "PluginProcessor.h"
+
+namespace cpui
+{
+    const juce::Colour bg        { 0xff15171c };
+    const juce::Colour panel     { 0xff1e2128 };
+    const juce::Colour panelHi   { 0xff272b34 };
+    const juce::Colour text      { 0xffd9dce3 };
+    const juce::Colour dimText   { 0xff8a909c };
+    const juce::Colour headColours[4] = { juce::Colour (0xffffb547), juce::Colour (0xff3fd0c9),
+                                          juce::Colour (0xffe15ab4), juce::Colour (0xff9ad94a) };
+}
+
+//==============================================================================
+class PianoRoll : public juce::Component, private juce::Timer
+{
+public:
+    explicit PianoRoll (ContrapunktProcessor&);
+
+    void paint (juce::Graphics&) override;
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseDrag (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override;
+    void mouseDoubleClick (const juce::MouseEvent&) override;
+    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
+
+    void shiftOctave (int delta) { lowNote = juce::jlimit (0, 127 - numRows, lowNote + 12 * delta); repaint(); }
+    void clear();
+    void generate();
+    void rotate (int steps);
+    void transposePattern (int semis);
+
+private:
+    void timerCallback() override;
+    void commit();
+    int  noteAt (int step, int pitch) const;
+    int  stepAtX (float x) const;
+    int  pitchAtY (float y) const;
+    juce::Rectangle<float> gridArea() const;
+    float stepWidth() const;
+    float rowHeight() const;
+
+    ContrapunktProcessor& proc;
+    cp::Pattern pattern;
+    int seenVersion = -1;
+
+    int lowNote = 48;
+    static constexpr int numRows = 36;
+    static constexpr int keyWidth = 38;
+
+    enum class Drag { None, Move, Resize } drag = Drag::None;
+    int dragIndex = -1, dragStepOffset = 0, lastLength = 2;
+    juce::Random rng;
+};
+
+//==============================================================================
+class PlayheadStrip : public juce::Component
+{
+public:
+    PlayheadStrip (ContrapunktProcessor&, int index);
+    void paint (juce::Graphics&) override;
+    void resized() override;
+
+private:
+    using SA = juce::AudioProcessorValueTreeState::SliderAttachment;
+    using BA = juce::AudioProcessorValueTreeState::ButtonAttachment;
+    using CA = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
+
+    int index;
+    juce::Colour colour;
+    juce::ToggleButton onButton;
+    juce::ComboBox rate, dir;
+    juce::Slider transpose, velocity, channel, pan;
+    juce::Label lRate, lDir, lTr, lVel, lCh, lPan;
+    std::unique_ptr<BA> onAtt;
+    std::unique_ptr<CA> rateAtt, dirAtt;
+    std::unique_ptr<SA> trAtt, velAtt, chAtt, panAtt;
+};
+
+//==============================================================================
+class ContrapunktEditor : public juce::AudioProcessorEditor
+{
+public:
+    explicit ContrapunktEditor (ContrapunktProcessor&);
+    ~ContrapunktEditor() override;
+
+    void paint (juce::Graphics&) override;
+    void resized() override;
+
+private:
+    using SA = juce::AudioProcessorValueTreeState::SliderAttachment;
+    using BA = juce::AudioProcessorValueTreeState::ButtonAttachment;
+    using CA = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
+
+    struct LabeledSlider
+    {
+        juce::Slider slider;
+        juce::Label  label;
+    };
+
+    void setupSlider (LabeledSlider&, const juce::String& name, const juce::String& paramId);
+    void setupCombo (juce::ComboBox&, juce::Label&, const juce::String& name, const juce::String& paramId);
+
+    ContrapunktProcessor& proc;
+    juce::LookAndFeel_V4 lnf;
+
+    juce::TextButton playButton { "Play" };
+    juce::ToggleButton keyFollow { "MIDI keys transpose" }, synthOn { "Synth" };
+    LabeledSlider bpm, length, master, volume, bright, release;
+    juce::ComboBox root, scale, tmode;
+    juce::Label lRoot, lScale, lTmode;
+
+    juce::TextButton octUp { "Oct +" }, octDown { "Oct -" }, clearBtn { "Clear" }, genBtn { "Generate" },
+                     rotL { "<" }, rotR { ">" }, trUp { "Notes +1" }, trDown { "Notes -1" };
+
+    PianoRoll roll;
+    std::unique_ptr<PlayheadStrip> strips[cp::kNumPlayheads];
+
+    std::unique_ptr<BA> playAtt, keyAtt, synthAtt;
+    std::vector<std::unique_ptr<SA>> sliderAtts;
+    std::vector<std::unique_ptr<CA>> comboAtts;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ContrapunktEditor)
+};
