@@ -31,7 +31,8 @@ private:
     juce::Array<juce::File> prepareFiles();
     ShruthiProcessor& proc;
     juce::Label title, status;
-    juce::ComboBox bars;
+    juce::ComboBox bars, sixteenths;
+    int lengthInSixteenths() const;
     juce::TextButton folder { "Im Finder zeigen" };
     DragTile drag;
     juce::String lastKey;

@@ -50,14 +50,26 @@ ExportBar::ExportBar (ShruthiProcessor& p) : proc (p)
     title.setFont (juce::FontOptions (14.f, juce::Font::bold));
     title.setColour (juce::Label::textColourId, col::ink);
     addAndMakeVisible (title);
-    const int opts[] = { 1, 2, 4, 8, 16, 32 };
-    for (int i = 0; i < 6; ++i) bars.addItem (juce::String (opts[i]) + (opts[i] == 1 ? " Takt" : " Takte"), opts[i]);
-    bars.setSelectedId (4, juce::dontSendNotification);
-    bars.setColour (juce::ComboBox::backgroundColourId, col::field);
-    bars.setColour (juce::ComboBox::outlineColourId, col::line);
-    bars.setColour (juce::ComboBox::textColourId, col::ink);
-    bars.setColour (juce::ComboBox::arrowColourId, col::mut);
-    addAndMakeVisible (bars);
+    for (int b = 0; b <= 16; ++b) bars.addItem (juce::String (b) + (b == 1 ? " Takt" : " Takte"), b + 1);
+    for (int s = 0; s <= 15; ++s) sixteenths.addItem (s == 0 ? juce::String ("+ 0/16") : "+ " + juce::String (s) + "/16", s + 1);
+    bars.setSelectedId (4 + 1, juce::dontSendNotification);
+    sixteenths.setSelectedId (1, juce::dontSendNotification);
+    auto clampLen = [this] {
+        // 1/16 .. 16 bars
+        if (bars.getSelectedId() - 1 >= 16) sixteenths.setSelectedId (1, juce::dontSendNotification);
+        if (lengthInSixteenths() < 1) sixteenths.setSelectedId (2, juce::dontSendNotification);
+    };
+    bars.onChange = clampLen; sixteenths.onChange = clampLen;
+    for (auto* cb : { &bars, &sixteenths })
+    {
+        cb->setColour (juce::ComboBox::backgroundColourId, col::field);
+        cb->setColour (juce::ComboBox::outlineColourId, col::line);
+        cb->setColour (juce::ComboBox::textColourId, col::ink);
+        cb->setColour (juce::ComboBox::arrowColourId, col::mut);
+        addAndMakeVisible (*cb);
+    }
+    bars.setTooltip ("ganze Takte (4/4)");
+    sixteenths.setTooltip ("zusaetzliche Sechzehntel, z. B. 5/16 oder 9 Takte + 3/16");
     folder.setColour (juce::TextButton::buttonColourId, col::field);
     folder.setColour (juce::TextButton::textColourOffId, col::ink);
     folder.onClick = [this] { auto files = prepareFiles(); if (! files.isEmpty()) files.getFirst().revealToUser(); };
@@ -71,9 +83,14 @@ ExportBar::ExportBar (ShruthiProcessor& p) : proc (p)
     addAndMakeVisible (drag);
 }
 
+int ExportBar::lengthInSixteenths() const
+{
+    return juce::jmax (0, bars.getSelectedId() - 1) * 16 + juce::jmax (0, sixteenths.getSelectedId() - 1);
+}
+
 juce::Array<juce::File> ExportBar::prepareFiles()
 {
-    const int b = juce::jmax (1, bars.getSelectedId());
+    const int b = juce::jlimit (1, 256, lengthInSixteenths());
     const auto key = proc.exportKey (b);
     bool ok = key == lastKey && ! lastFiles.isEmpty();
     for (auto& f : lastFiles) ok = ok && f.existsAsFile();
@@ -99,7 +116,8 @@ void ExportBar::resized()
     const int h = 32, y = (r.getHeight() - h) / 2 + r.getY();
     auto row = juce::Rectangle<int> (r.getX(), y, r.getWidth(), h);
     title.setBounds (row.removeFromLeft (110));
-    bars.setBounds (row.removeFromLeft (100)); row.removeFromLeft (10);
+    bars.setBounds (row.removeFromLeft (96)); row.removeFromLeft (6);
+    sixteenths.setBounds (row.removeFromLeft (84)); row.removeFromLeft (10);
     drag.setBounds (row.removeFromLeft (220)); row.removeFromLeft (10);
     folder.setVisible (row.getWidth() > 140);
     if (folder.isVisible()) { folder.setBounds (row.removeFromLeft (130)); row.removeFromLeft (10); }

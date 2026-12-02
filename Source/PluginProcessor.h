@@ -56,9 +56,10 @@ public:
     std::atomic<int> mapVersion { 0 };
 
     // --- audio export (offline render of the current jam loop) ---
-    juce::Array<juce::File> renderExport (int bars, juce::String& info);
+    juce::Array<juce::File> renderExport (int sixteenths, juce::String& info);   // 1/16 .. 16 bars
     double exportBpm() const;
-    juce::String exportKey (int bars) const;
+    juce::String exportKey (int sixteenths) const;
+    static juce::String lengthName (int sixteenths);
     bool syncOn() const { return sync != 0; }
 
     juce::AudioProcessorValueTreeState apvts;
@@ -88,7 +89,7 @@ private:
     // non-automatable patch parts + system settings (message thread copies)
     shruthi::Patch extra;     // mtx, steps, name live here
     shruthi::Sys sys;
-    int chn = 0, lcdc = 0, sync = 1, currentProgram = 0, seqRoot = 0, seqScale = 1;
+    int chn = 0, lcdc = 0, sync = 1, currentProgram = 0, seqRoot = 0, seqScale = 1, seqLo = 36, seqHi = 60;
 
     // hand-over to the audio thread
     juce::SpinLock lock;
