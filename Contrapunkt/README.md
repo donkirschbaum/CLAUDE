@@ -25,6 +25,9 @@ Selbst bauen (Xcode + CMake): `cmake -B build -G Xcode && cmake --build build --
 - **Root / Scale**: Alle Ausgabenoten werden auf die Skala quantisiert (rot umrandete Noten liegen außerhalb).
 - **Transpose in**: *Scale degrees* = Playhead-Transposition in Skalenstufen (diatonisch, wie eine tonale Fugenantwort), oder in Halbtönen.
 - **Playheads**: Rate 1/4x … 4x, Richtung Forward / Reverse / Ping-Pong / Reverse Ping-Pong, Transpose, Velocity-Faktor, MIDI-Kanal, Pan (Synth).
+- **MIDI -> DAW**: Feld in die DAW ziehen → eine MIDI-Spur pro Playhead (Typ-1-MIDI-Datei). Die „MIDI“-Felder je Playhead liefern einzelne Clips. „Export“ = Länge (Auto = bis alle Playheads wieder synchron sind).
+- **Host Sync**: an = Tempo/Position von der DAW, aus = eigenes Tempo.
+- **Oct −/+** transponiert die ganze Sequenz, **View −/+** (oder Mausrad) verschiebt nur die Ansicht.
 - **MIDI keys transpose**: eingehende MIDI-Noten transponieren alles relativ zu C4.
 - **Sync**: Läuft die DAW, folgt Contrapunkt der Host-Position und dem Host-Tempo. Sonst startet **Play** die interne Uhr.
 

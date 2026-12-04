@@ -23,6 +23,22 @@ Contrapunkt – Installation auf dem Mac
 5. Logic Pro: "Contrapunkt MIDI" in den MIDI-FX-Slot einer Instrumentenspur,
    oder "Contrapunkt" als Instrument.
 
+MIDI-Spuren in die DAW holen ("MIDI -> DAW")
+- Das orange Feld "MIDI -> DAW" mit der Maus packen und in die DAW ziehen:
+  * Ableton Live: in den leeren Bereich unter den Spuren (Arrangement) ziehen ->
+    pro aktivem Playhead entsteht eine eigene MIDI-Spur ("Contrapunkt P1" … "P4").
+  * Logic Pro: in den Spurbereich ziehen -> Logic legt pro Playhead eine Spur an.
+- Die kleinen "MIDI"-Felder in jedem Playhead-Streifen liefern nur diesen Playhead als Clip.
+- "Export": Länge der Datei. "Auto" = so lange, bis alle Playheads wieder gemeinsam am Anfang sind.
+- Klick (statt Ziehen) speichert die .mid-Datei. Kopien liegen auch in ~/Musik/Contrapunkt.
+
+Tempo
+- "Host Sync" an: Tempo und Position kommen von der DAW (Tempo-Regler gesperrt).
+- "Host Sync" aus: eigenes Tempo über den Regler; startet mit der DAW oder mit "Play".
+
+Oktave
+- "Oct -/+" verschiebt die ganze Sequenz um eine Oktave, "View -/+" nur die Ansicht.
+
 Bedienung
 - Piano Roll: Klick = Note, ziehen = verschieben, rechter Rand = Länge,
   Doppelklick/Rechtsklick = löschen, Mausrad auf Note = Velocity.

@@ -53,6 +53,22 @@ int main (int argc, char** argv)
     ContrapunktProcessor p2; p2.setStateInformation (mb.getData(), (int) mb.getSize());
     std::cout << "state roundtrip notes: " << proc.getPattern().count << " -> " << p2.getPattern().count << std::endl;
 
+    // MIDI export
+    {
+        auto fAll = proc.exportMidi (-1);
+        juce::FileInputStream in (fAll); juce::MidiFile mf; mf.readFrom (in);
+        std::cout << "export all: " << fAll.getFileName() << " tracks=" << mf.getNumTracks();
+        for (int t = 1; t < mf.getNumTracks(); ++t)
+        {
+            int on = 0, off = 0; for (auto* ev : *mf.getTrack (t)) { on += ev->message.isNoteOn(); off += ev->message.isNoteOff(); }
+            std::cout << " [T" << t << " on=" << on << " off=" << off << " end=" << mf.getTrack (t)->getEndTime() / 3840.0 << " bars]";
+        }
+        std::cout << std::endl;
+        auto f2 = proc.exportMidi (3);
+        juce::FileInputStream in2 (f2); juce::MidiFile m2; m2.readFrom (in2);
+        std::cout << "export P4: tracks=" << m2.getNumTracks() << " events=" << m2.getTrack (1)->getNumEvents() << std::endl;
+    }
+
     // screenshot while "running"
     proc.apvts.getParameter ("play")->setValueNotifyingHost (1.0f);
     for (int i = 0; i < 200; ++i) { juce::AudioBuffer<float> b (2, bs); juce::MidiBuffer m; proc.processBlock (b, m); }

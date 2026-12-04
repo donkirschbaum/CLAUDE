@@ -58,6 +58,33 @@ private:
 };
 
 //==============================================================================
+/** Drag this into the DAW to drop the rendered sequence as MIDI clip(s); click to save the file. */
+class MidiDragButton : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    MidiDragButton (ContrapunktProcessor& p, int playheadIndex, juce::String text, juce::Colour c)
+        : proc (p), index (playheadIndex), label (std::move (text)), colour (c)
+    {
+        setMouseCursor (juce::MouseCursor::DraggingHandCursor);
+        setTooltip (index < 0 ? "Ziehen: alle aktiven Playheads als MIDI-Spuren in die DAW. Klicken: .mid speichern."
+                              : "Ziehen: diesen Playhead als MIDI-Clip in die DAW. Klicken: .mid speichern.");
+    }
+
+    void paint (juce::Graphics&) override;
+    void mouseDown (const juce::MouseEvent&) override { dragStarted = false; }
+    void mouseDrag (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override;
+
+private:
+    ContrapunktProcessor& proc;
+    int index;
+    juce::String label;
+    juce::Colour colour;
+    bool dragStarted = false;
+    std::unique_ptr<juce::FileChooser> chooser;
+};
+
+//==============================================================================
 class PlayheadStrip : public juce::Component
 {
 public:
@@ -73,6 +100,7 @@ private:
     int index;
     juce::Colour colour;
     juce::ToggleButton onButton;
+    MidiDragButton dragOut;
     juce::ComboBox rate, dir;
     juce::Slider transpose, velocity, channel, pan;
     juce::Label lRate, lDir, lTr, lVel, lCh, lPan;
@@ -82,7 +110,7 @@ private:
 };
 
 //==============================================================================
-class ContrapunktEditor : public juce::AudioProcessorEditor
+class ContrapunktEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
 public:
     explicit ContrapunktEditor (ContrapunktProcessor&);
@@ -92,6 +120,8 @@ public:
     void resized() override;
 
 private:
+    void timerCallback() override;
+
     using SA = juce::AudioProcessorValueTreeState::SliderAttachment;
     using BA = juce::AudioProcessorValueTreeState::ButtonAttachment;
     using CA = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
@@ -108,19 +138,24 @@ private:
     ContrapunktProcessor& proc;
     juce::LookAndFeel_V4 lnf;
 
-    juce::TextButton playButton { "Play" };
+    juce::TextButton playButton { "Play" }, hostButton { "Host Sync" };
+    juce::ComboBox exportBars;
+    juce::Label lExport;
+    std::unique_ptr<MidiDragButton> dragAll;
+    juce::TooltipWindow tooltips { this, 600 };
     juce::ToggleButton keyFollow { "MIDI keys transpose" }, synthOn { "Synth" };
     LabeledSlider bpm, length, master, volume, bright, release;
     juce::ComboBox root, scale, tmode;
     juce::Label lRoot, lScale, lTmode;
 
-    juce::TextButton octUp { "Oct +" }, octDown { "Oct -" }, clearBtn { "Clear" }, genBtn { "Generate" },
+    juce::TextButton octUp { "Oct +" }, octDown { "Oct -" }, viewUp { "View +" }, viewDown { "View -" }, clearBtn { "Clear" }, genBtn { "Generate" },
                      rotL { "<" }, rotR { ">" }, trUp { "Notes +1" }, trDown { "Notes -1" };
 
     PianoRoll roll;
+    juce::String tempoReadout;
     std::unique_ptr<PlayheadStrip> strips[cp::kNumPlayheads];
 
-    std::unique_ptr<BA> playAtt, keyAtt, synthAtt;
+    std::unique_ptr<BA> playAtt, hostAtt, keyAtt, synthAtt;
     std::vector<std::unique_ptr<SA>> sliderAtts;
     std::vector<std::unique_ptr<CA>> comboAtts;
 

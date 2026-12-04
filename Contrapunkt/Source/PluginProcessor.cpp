@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include <numeric>
 
 using APVTS = juce::AudioProcessorValueTreeState;
 
@@ -8,6 +9,12 @@ static juce::String phId (int i, const char* name) { return "ph" + juce::String 
 juce::StringArray ContrapunktProcessor::rateNames()
 {
     return { "1/4x", "1/3x", "1/2x", "2/3x", "3/4x", "1x", "4/3x", "3/2x", "2x", "3x", "4x" };
+}
+
+std::pair<int,int> ContrapunktProcessor::rateFraction (int index)
+{
+    static const std::pair<int,int> f[] = { {1,4}, {1,3}, {1,2}, {2,3}, {3,4}, {1,1}, {4,3}, {3,2}, {2,1}, {3,1}, {4,1} };
+    return f[juce::jlimit (0, 10, index)];
 }
 
 double ContrapunktProcessor::rateValue (int index)
@@ -38,6 +45,9 @@ APVTS::ParameterLayout ContrapunktProcessor::createLayout()
     for (int i = 0; i < cp::Scale::kNumScales; ++i) scales.add (cp::Scale::name (i));
 
     layout.add (std::make_unique<AudioParameterBool>   (ParameterID { "play", 1 }, "Play (internal clock)", false));
+    layout.add (std::make_unique<AudioParameterBool>   (ParameterID { "hostsync", 1 }, "Host Sync", true));
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { "exportbars", 1 }, "MIDI Export Length",
+                                                        StringArray { "Auto", "1 Bar", "2 Bars", "4 Bars", "8 Bars", "16 Bars", "32 Bars" }, 0));
     layout.add (std::make_unique<AudioParameterFloat>  (ParameterID { "bpm", 1 }, "Tempo (internal)", NormalisableRange<float> (30.f, 240.f, 0.1f), 96.f));
     layout.add (std::make_unique<AudioParameterInt>    (ParameterID { "length", 1 }, "Pattern Length", 1, cp::kMaxSteps, 32));
     layout.add (std::make_unique<AudioParameterChoice> (ParameterID { "root", 1 }, "Root", roots, 0));
@@ -199,20 +209,29 @@ void ContrapunktProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
     }
 
     // --- transport
+    //  Host Sync on : tempo + position from the DAW (Play button runs on the host tempo while the DAW is stopped)
+    //  Host Sync off: own tempo slider; starts with the DAW transport or the Play button, from bar 1
+    const bool hostSync = get ("hostsync") > 0.5f;
     double ppq = 0.0, bpm = get ("bpm");
     bool hostPlaying = false;
+    double hostPpq = 0.0;
+    bool haveHostBpm = false;
     if (auto* ph = getPlayHead())
     {
         if (auto pos = ph->getPosition())
         {
-            if (auto b = pos->getBpm()) bpm = *b;
+            if (auto b = pos->getBpm()) { lastHostBpm = *b; haveHostBpm = true; }
             if (pos->getIsPlaying())
-                if (auto p = pos->getPpqPosition()) { hostPlaying = true; ppq = *p; }
+                if (auto p = pos->getPpqPosition()) { hostPlaying = true; hostPpq = *p; }
         }
     }
+    hostTempoActive = hostSync && haveHostBpm;
+    if (hostSync && haveHostBpm) bpm = lastHostBpm.load();
 
     const bool internalPlay = get ("play") > 0.5f;
     const bool shouldRun = hostPlaying || internalPlay;
+    const bool useHostPosition = hostSync && hostPlaying;
+    if (useHostPosition) ppq = hostPpq;
 
    #if CONTRAPUNKT_MIDI_FX
     const bool useSynth = false;
@@ -236,7 +255,7 @@ void ContrapunktProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
     }
     else
     {
-        if (! hostPlaying)
+        if (! useHostPosition)
         {
             if (! running.load()) internalPpq = 0.0;
             ppq = internalPpq;
@@ -244,7 +263,7 @@ void ContrapunktProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
         }
         running = true;
 
-        const int semis = (int) get ("master") + (keyFollow ? keyTranspose : 0);
+        const int semis = (int) get ("master") + (keyFollow ? keyTranspose.load() : 0);
         engine.process (ppq, bpm, numSamples, audioPattern, heads, scale, semis,
                         [&] (const cp::SeqEvent& e) { emitEvent (e, out, toSynth); });
     }
@@ -323,6 +342,123 @@ void ContrapunktProcessor::setStateInformation (const void* data, int size)
                      (int) nt.getProperty ("p"), (int) nt.getProperty ("v", 100) });
         setPattern (p, true);
     }
+}
+
+//==============================================================================
+double ContrapunktProcessor::getCurrentBpm() const
+{
+    if (apvts.getRawParameterValue ("hostsync")->load() > 0.5f && lastHostBpm.load() > 0.0)
+        return lastHostBpm.load();
+    return apvts.getRawParameterValue ("bpm")->load();
+}
+
+juce::File ContrapunktProcessor::exportMidi (int only)
+{
+    auto get = [this] (const juce::String& id) { return apvts.getRawParameterValue (id)->load(); };
+    constexpr int ppqTicks = 960;              // ticks per quarter
+    constexpr int64_t barTicks = ppqTicks * 4; // 4/4
+
+    cp::Pattern pat = getPattern();
+    pat.lengthSteps = (int) get ("length");
+
+    std::array<cp::PlayheadSettings, cp::kNumPlayheads> heads;
+    std::array<int, cp::kNumPlayheads> rateIdx {};
+    for (int i = 0; i < cp::kNumPlayheads; ++i)
+    {
+        auto& h = heads[(size_t) i];
+        rateIdx[(size_t) i] = (int) get (phId (i, "rate"));
+        h.on        = only < 0 ? get (phId (i, "on")) > 0.5f : (i == only);
+        h.rate      = rateValue (rateIdx[(size_t) i]);
+        h.direction = (int) get (phId (i, "dir"));
+        h.transpose = (int) get (phId (i, "tr"));
+        h.velScale  = get (phId (i, "vel"));
+        h.channel   = (int) get (phId (i, "ch"));
+    }
+
+    cp::Scale scale;
+    scale.root = (int) get ("root");
+    scale.type = (int) get ("scale");
+    scale.diatonicShift = (int) get ("tmode") == 1;
+    const int semis = (int) get ("master") + (get ("keyfollow") > 0.5f ? keyTranspose.load() : 0);
+
+    // --- length: chosen bars, or the full cycle until all playheads line up again
+    int64_t total = 0;
+    const int barsChoice = (int) get ("exportbars");
+    if (barsChoice > 0)
+        total = barTicks * (1 << (barsChoice - 1));
+    else
+    {
+        int64_t l = barTicks;
+        for (int i = 0; i < cp::kNumPlayheads; ++i)
+        {
+            if (! heads[(size_t) i].on) continue;
+            const auto [num, den] = rateFraction (rateIdx[(size_t) i]);
+            const int c = heads[(size_t) i].direction >= cp::PingPong ? 2 : 1;
+            const int64_t cyc = (int64_t) c * pat.lengthSteps * (ppqTicks / 4) * den / num;
+            l = std::lcm (l, cyc);
+            if (l > 64 * barTicks) { l = 16 * barTicks; break; }
+        }
+        total = l;
+    }
+
+    // --- offline render: sampleRate 960 @ 60 bpm  ->  1 sample == 1 tick
+    auto engineOffline = std::make_unique<cp::SequencerEngine>();
+    engineOffline->prepare ((double) ppqTicks);
+    std::array<juce::MidiMessageSequence, cp::kNumPlayheads> seqs;
+    int64_t pos = 0;
+    auto collect = [&] (const cp::SeqEvent& e)
+    {
+        const double t = (double) (pos + e.sampleOffset);
+        auto m = e.velocity > 0.0f
+            ? juce::MidiMessage::noteOn (e.channel, e.pitch, (juce::uint8) juce::jlimit (1, 127, juce::roundToInt (e.velocity * 127.0f)))
+            : juce::MidiMessage::noteOff (e.channel, e.pitch);
+        m.setTimeStamp (t);
+        seqs[(size_t) e.playhead].addEvent (m);
+    };
+    while (pos < total)
+    {
+        const int block = (int) std::min<int64_t> (ppqTicks, total - pos);
+        engineOffline->process ((double) pos / ppqTicks, 60.0, block, pat, heads, scale, semis, collect);
+        pos += block;
+    }
+    pos = total;
+    engineOffline->allNotesOff ([&] (const cp::SeqEvent& e) { auto ev = e; ev.sampleOffset = 0; collect (ev); });
+
+    // --- write type-1 MIDI file: tempo track + one track per playhead
+    juce::MidiFile file;
+    file.setTicksPerQuarterNote (ppqTicks);
+
+    juce::MidiMessageSequence tempo;
+    tempo.addEvent (juce::MidiMessage::textMetaEvent (3, "Contrapunkt"));
+    tempo.addEvent (juce::MidiMessage::tempoMetaEvent (juce::roundToInt (60000000.0 / getCurrentBpm())));
+    tempo.addEvent (juce::MidiMessage::timeSignatureMetaEvent (4, 4));
+    auto eot = juce::MidiMessage::endOfTrack(); eot.setTimeStamp ((double) total);
+    tempo.addEvent (eot);
+    file.addTrack (tempo);
+
+    for (int i = 0; i < cp::kNumPlayheads; ++i)
+    {
+        if (! heads[(size_t) i].on) continue;
+        juce::MidiMessageSequence tr;
+        tr.addEvent (juce::MidiMessage::textMetaEvent (3, "Contrapunkt P" + juce::String (i + 1)));
+        tr.addSequence (seqs[(size_t) i], 0.0);
+        tr.sort();
+        tr.updateMatchedPairs();
+        auto end = juce::MidiMessage::endOfTrack(); end.setTimeStamp ((double) total);
+        tr.addEvent (end);
+        file.addTrack (tr);
+    }
+
+    auto dir = juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("Contrapunkt");
+    dir.createDirectory();
+    const int bars = (int) (total / barTicks);
+    const juce::String name = "Contrapunkt_" + (only < 0 ? juce::String ("alle") : "P" + juce::String (only + 1))
+                            + "_" + juce::String (bars) + "T_" + juce::Time::getCurrentTime().formatted ("%H%M%S") + ".mid";
+    auto f = dir.getChildFile (name);
+    f.deleteFile();
+    if (auto out = f.createOutputStream())
+        file.writeTo (*out, 1);
+    return f;
 }
 
 juce::AudioProcessorEditor* ContrapunktProcessor::createEditor() { return new ContrapunktEditor (*this); }

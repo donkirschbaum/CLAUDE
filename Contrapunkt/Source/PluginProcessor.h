@@ -52,6 +52,13 @@ public:
 
     static juce::StringArray rateNames();
     static double rateValue (int index);
+    static std::pair<int,int> rateFraction (int index);
+
+    /** Renders the sequence offline into a Standard MIDI File (type 1) in ~/Music/Contrapunkt.
+        playhead = -1: one track per active playhead; otherwise only that playhead. */
+    juce::File exportMidi (int playhead);
+    double getCurrentBpm() const;
+    bool   isHostTempoActive() const { return hostTempoActive.load(); }
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
@@ -71,7 +78,9 @@ private:
 
     std::atomic<bool> running { false };
     double internalPpq = 0.0;
-    int keyTranspose = 0;
+    std::atomic<int> keyTranspose { 0 };
+    std::atomic<double> lastHostBpm { 0.0 };
+    std::atomic<bool> hostTempoActive { false };
 
     std::vector<float> monoScratch;
     std::array<cp::SeqEvent, 2048> synthEvents {};

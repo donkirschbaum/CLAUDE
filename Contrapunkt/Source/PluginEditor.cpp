@@ -283,16 +283,69 @@ void PianoRoll::rotate (int steps)
 
 void PianoRoll::transposePattern (int semis)
 {
+    for (int i = 0; i < pattern.count; ++i)   // keep intervals intact: refuse if any note would leave 0..127
+    {
+        const int np = pattern.notes[(size_t) i].pitch + semis;
+        if (np < 0 || np > 127) return;
+    }
     for (int i = 0; i < pattern.count; ++i)
         pattern.notes[(size_t) i].pitch = juce::jlimit (0, 127, pattern.notes[(size_t) i].pitch + semis);
     commit();
 }
 
 //==============================================================================
+// MidiDragButton
+//==============================================================================
+void MidiDragButton::paint (juce::Graphics& g)
+{
+    auto r = getLocalBounds().toFloat().reduced (1.0f);
+    const bool over = isMouseOver (true);
+    g.setColour (colour.withAlpha (over ? 0.35f : 0.2f));
+    g.fillRoundedRectangle (r, 5.0f);
+    g.setColour (colour);
+    g.drawRoundedRectangle (r, 5.0f, 1.3f);
+
+    // little "drag" grip
+    auto icon = r.removeFromLeft (r.getHeight()).reduced (r.getHeight() * 0.28f);
+    for (int i = 0; i < 3; ++i)
+        g.fillRect (icon.getX(), icon.getY() + i * icon.getHeight() / 2.5f, icon.getWidth(), 1.6f);
+
+    g.setColour (cpui::text);
+    g.setFont (juce::FontOptions (12.5f, juce::Font::bold));
+    g.drawText (label, r.withTrimmedRight (4), juce::Justification::centred);
+}
+
+void MidiDragButton::mouseDrag (const juce::MouseEvent& e)
+{
+    if (dragStarted || e.getDistanceFromDragStart() < 5) return;
+    dragStarted = true;
+    const auto f = proc.exportMidi (index);
+    if (f.existsAsFile())
+        juce::DragAndDropContainer::performExternalDragDropOfFiles ({ f.getFullPathName() }, false, this);
+}
+
+void MidiDragButton::mouseUp (const juce::MouseEvent& e)
+{
+    if (dragStarted || e.getDistanceFromDragStart() >= 5) return;
+    const auto f = proc.exportMidi (index);
+    chooser = std::make_unique<juce::FileChooser> ("MIDI-Datei speichern", f, "*.mid");
+    chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
+                              | juce::FileBrowserComponent::warnAboutOverwriting,
+                          [f] (const juce::FileChooser& fc)
+                          {
+                              const auto target = fc.getResult();
+                              if (target != juce::File() && target != f)
+                                  f.copyFileTo (target.withFileExtension ("mid"));
+                          });
+}
+
+//==============================================================================
 // PlayheadStrip
 //==============================================================================
-PlayheadStrip::PlayheadStrip (ContrapunktProcessor& p, int i) : index (i), colour (headColours[i])
+PlayheadStrip::PlayheadStrip (ContrapunktProcessor& p, int i)
+    : index (i), colour (headColours[i]), dragOut (p, i, "MIDI", headColours[i])
 {
+    addAndMakeVisible (dragOut);
     auto id = [i] (const char* n) { return "ph" + juce::String (i + 1) + "_" + n; };
     auto& s = p.apvts;
 
@@ -345,7 +398,9 @@ void PlayheadStrip::paint (juce::Graphics& g)
 void PlayheadStrip::resized()
 {
     auto r = getLocalBounds().reduced (8).withTrimmedTop (4);
-    onButton.setBounds (r.removeFromTop (24));
+    auto head = r.removeFromTop (24);
+    dragOut.setBounds (head.removeFromRight (74));
+    onButton.setBounds (head);
     r.removeFromTop (4);
     auto row = [&r] (juce::Label& l, juce::Component& c)
     {
@@ -379,6 +434,16 @@ ContrapunktEditor::ContrapunktEditor (ContrapunktProcessor& p)
     addAndMakeVisible (playButton);
     playAtt = std::make_unique<BA> (s, "play", playButton);
 
+    hostButton.setClickingTogglesState (true);
+    hostButton.setColour (juce::TextButton::buttonOnColourId, headColours[1].darker (0.45f));
+    hostButton.setTooltip ("An: Tempo und Position kommen von der DAW. Aus: eigenes Tempo.");
+    addAndMakeVisible (hostButton);
+    hostAtt = std::make_unique<BA> (s, "hostsync", hostButton);
+
+    setupCombo (exportBars, lExport, "Export", "exportbars");
+    dragAll = std::make_unique<MidiDragButton> (proc, -1, "MIDI -> DAW", headColours[0]);
+    addAndMakeVisible (*dragAll);
+
     addAndMakeVisible (keyFollow);
     keyAtt = std::make_unique<BA> (s, "keyfollow", keyFollow);
 
@@ -395,13 +460,19 @@ ContrapunktEditor::ContrapunktEditor (ContrapunktProcessor& p)
     setupSlider (volume, "Volume", "volume");
     setupSlider (bright, "Tone", "bright");
     setupSlider (release, "Release", "release");
-    for (auto* s2 : { &volume.slider, &bright.slider, &release.slider }) s2->setNumDecimalPlacesToDisplay (2);
+    for (auto* s2 : { &volume.slider, &bright.slider, &release.slider }) { s2->setNumDecimalPlacesToDisplay (2); s2->updateText(); }
    #endif
 
     addAndMakeVisible (roll);
 
-    octUp.onClick   = [this] { roll.shiftOctave (1); };
-    octDown.onClick = [this] { roll.shiftOctave (-1); };
+    octUp.onClick    = [this] { roll.transposePattern (12);  roll.shiftOctave (1); };
+    octDown.onClick  = [this] { roll.transposePattern (-12); roll.shiftOctave (-1); };
+    viewUp.onClick   = [this] { roll.shiftOctave (1); };
+    viewDown.onClick = [this] { roll.shiftOctave (-1); };
+    octUp.setTooltip ("Ganze Sequenz eine Oktave hoch");
+    octDown.setTooltip ("Ganze Sequenz eine Oktave runter");
+    viewUp.setTooltip ("Nur die Ansicht verschieben (auch: Mausrad neben den Noten)");
+    viewDown.setTooltip ("Nur die Ansicht verschieben (auch: Mausrad neben den Noten)");
     clearBtn.onClick = [this] { roll.clear(); };
     genBtn.onClick   = [this] { roll.generate(); };
     rotL.onClick = [this] { roll.rotate (-1); };
@@ -410,7 +481,7 @@ ContrapunktEditor::ContrapunktEditor (ContrapunktProcessor& p)
     trDown.onClick = [this] { roll.transposePattern (-1); };
     rotL.setTooltip ("Rotate pattern one step left");
     rotR.setTooltip ("Rotate pattern one step right");
-    for (auto* b : { &octUp, &octDown, &clearBtn, &genBtn, &rotL, &rotR, &trUp, &trDown })
+    for (auto* b : { &octUp, &octDown, &viewUp, &viewDown, &clearBtn, &genBtn, &rotL, &rotR, &trUp, &trDown })
         addAndMakeVisible (*b);
 
     for (int i = 0; i < cp::kNumPlayheads; ++i)
@@ -422,6 +493,17 @@ ContrapunktEditor::ContrapunktEditor (ContrapunktProcessor& p)
     setResizable (true, true);
     setResizeLimits (900, 620, 2000, 1400);
     setSize (1100, 720);
+    startTimerHz (5);
+}
+
+void ContrapunktEditor::timerCallback()
+{
+    // Tempo comes from the DAW while Host Sync is on: show it, lock the slider
+    const bool hostTempo = proc.isHostTempoActive();
+    bpm.slider.setEnabled (! hostTempo);
+    bpm.label.setText (hostTempo ? "Host" : "Tempo", juce::dontSendNotification);
+    tempoReadout = hostTempo ? juce::String (proc.getCurrentBpm(), 1) + " BPM (DAW)" : juce::String();
+    repaint (getLocalBounds().removeFromTop (44));
 }
 
 ContrapunktEditor::~ContrapunktEditor() { setLookAndFeel (nullptr); }
@@ -459,9 +541,14 @@ void ContrapunktEditor::paint (juce::Graphics& g)
     g.setColour (dimText);
     g.setFont (juce::FontOptions (11.0f));
     g.drawText ("multi-playhead sequencer", 14, 29, 200, 14, juce::Justification::left);
+    if (tempoReadout.isNotEmpty())
+    {
+        g.setColour (headColours[1]);
+        g.drawText (tempoReadout, bpm.slider.getBounds().toFloat().withY (32).withHeight (12), juce::Justification::centred);
+    }
 
     g.setFont (juce::FontOptions (11.0f));
-    g.drawText ("Click: add  |  Drag: move  |  Drag edge: length  |  Double-click / right-click: delete  |  Wheel on note: velocity",
+    g.drawText ("Klick: Note  |  Ziehen: verschieben  |  Rand: Laenge  |  Doppel-/Rechtsklick: loeschen  |  Rad auf Note: Velocity  |  MIDI -> DAW: in die Spurliste ziehen",
                 roll.getX(), roll.getBottom() + 2, roll.getWidth(), 16, juce::Justification::centredLeft);
 }
 
@@ -471,8 +558,10 @@ void ContrapunktEditor::resized()
 
     // --- header row 1: transport & scale
     auto top = r.removeFromTop (34);
-    top.removeFromLeft (200);
-    playButton.setBounds (top.removeFromLeft (70).reduced (0, 2));
+    top.removeFromLeft (170);
+    playButton.setBounds (top.removeFromLeft (60).reduced (0, 2));
+    top.removeFromLeft (4);
+    hostButton.setBounds (top.removeFromLeft (80).reduced (0, 2));
     top.removeFromLeft (10);
     auto put = [] (juce::Rectangle<int>& area, juce::Label& l, juce::Component& c, int lw, int cw)
     {
@@ -480,10 +569,10 @@ void ContrapunktEditor::resized()
         c.setBounds (area.removeFromLeft (cw).reduced (0, 4));
         area.removeFromLeft (10);
     };
-    put (top, bpm.label, bpm.slider, 44, 170);
-    put (top, length.label, length.slider, 46, 150);
+    put (top, bpm.label, bpm.slider, 40, 150);
+    put (top, length.label, length.slider, 46, 130);
     put (top, lRoot, root, 34, 60);
-    put (top, lScale, scale, 38, 140);
+    put (top, lScale, scale, 38, juce::jmin (140, top.getWidth() - 48));
 
     // --- header row 2
     auto top2 = r.removeFromTop (32).withTrimmedTop (2);
@@ -512,12 +601,17 @@ void ContrapunktEditor::resized()
 
     // --- tool buttons + roll
     auto tools = r.removeFromTop (28);
-    for (auto* b : { &octDown, &octUp, &trDown, &trUp, &rotL, &rotR })
+    for (auto* b : { &octDown, &octUp, &viewDown, &viewUp, &trDown, &trUp, &rotL, &rotR })
     {
-        b->setBounds (tools.removeFromLeft (b == &rotL || b == &rotR ? 34 : 74).reduced (2, 2));
+        b->setBounds (tools.removeFromLeft (b == &rotL || b == &rotR ? 32 : 66).reduced (2, 2));
     }
-    genBtn.setBounds (tools.removeFromRight (90).reduced (2, 2));
-    clearBtn.setBounds (tools.removeFromRight (70).reduced (2, 2));
+    dragAll->setBounds (tools.removeFromRight (130).reduced (2, 1));
+    tools.removeFromRight (4);
+    exportBars.setBounds (tools.removeFromRight (86).reduced (2, 2));
+    lExport.setBounds (tools.removeFromRight (46));
+    tools.removeFromRight (8);
+    genBtn.setBounds (tools.removeFromRight (82).reduced (2, 2));
+    clearBtn.setBounds (tools.removeFromRight (60).reduced (2, 2));
     r.removeFromTop (4);
     roll.setBounds (r);
 }
