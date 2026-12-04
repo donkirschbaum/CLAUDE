@@ -1281,7 +1281,8 @@ strip('modw',false,v=>send({t:'mw',v}));
 
 /* jam */
 const jamBtns=[document.getElementById('jam'),document.getElementById('jam2')];
-function setJam(on){ui.jam=on;jamBtns.forEach(b=>b.classList.toggle('on',on));send({t:'jam',on});if(on)showMsg("  let's jam!",'  '+LB.mode[P.mode]+' running',800);}
+function seqCategory(){if(ui.cat!==1){ui.lastPage[0]=ui.page;ui.cat=1;}ui.load=false;ui.page=0;ui.cursor=0;ui.edit=false;dirty=true;}
+function setJam(on){ui.jam=on;jamBtns.forEach(b=>b.classList.toggle('on',on));send({t:'jam',on});if(on)seqCategory();if(on)showMsg("  let's jam!",'  '+LB.mode[P.mode]+' running',800);}
 jamBtns.forEach(b=>b.addEventListener('click',()=>{if(ui.learn){learnPick('jam',null);return;}if(!audioOn)ensureAudio();if(audioOn&&!powered){powered=true;unlock();setPowerUI();}setJam(!ui.jam);}));
 
 /* audio */
@@ -1496,7 +1497,7 @@ if(PLUGIN){
   }else if(m.t==='params'){for(const k in m.v){const mm=/^m(\d+)([sda])$/.exec(k);if(mm)P.mtx[+mm[1]-1]['sda'.indexOf(mm[2])]=m.v[k];else P[k]=m.v[k];}dirty=true;}
   else if(m.t==='map'){ccMap=m.list||[];buildMapList();}
   else if(m.t==='step')onEngine(m);
-  else if(m.t==='jam'){ui.jam=!!m.on;jamBtns.forEach(b=>b.classList.toggle('on',ui.jam));}
+  else if(m.t==='jam'){const was=ui.jam;ui.jam=!!m.on;jamBtns.forEach(b=>b.classList.toggle('on',ui.jam));if(ui.jam&&!was)seqCategory();}
   else if(m.t==='syxData'){const n=importSyx(new Uint8Array(m.bytes));showBmsg(n?n+' Patches importiert':'Keine Shruthi-Patches gefunden');buildCats();if(n)bcat.value='Import';buildList();}
  });
  JUCE.emitEvent('shruthi',{t:'ready'});
