@@ -11,6 +11,8 @@ on:
       - '.github/workflows/build-fundstueck-iphone.yml'
       - 'Ritmo/**'
       - '.github/workflows/build-ritmo.yml'
+      - 'Trommel8/**'
+      - '.github/workflows/build-trommel8.yml'
   workflow_dispatch:
 
 permissions:

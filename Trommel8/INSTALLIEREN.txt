@@ -1,0 +1,65 @@
+TROMMEL-8 – Installation auf dem Mac
+====================================
+
+1. ZIP entpacken.
+2. Rechtsklick auf "Install.command" > Öffnen > Öffnen.
+   Das Skript kopiert TROMMEL-8.vst3 und TROMMEL-8.component (AU) nach
+   ~/Library/Audio/Plug-Ins/, die Standalone-App nach Programme und entfernt
+   die macOS-Sperre (das Plugin ist nicht bei Apple notarisiert).
+
+   Von Hand geht es auch:
+   - "TROMMEL-8.vst3"      -> ~/Library/Audio/Plug-Ins/VST3/
+   - "TROMMEL-8.component" -> ~/Library/Audio/Plug-Ins/Components/
+   - danach im Terminal:
+     xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/TROMMEL-8.vst3
+     xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/TROMMEL-8.component
+
+3. Ableton Live: Einstellungen > Plug-Ins > "VST3-Plug-In-Systemordner verwenden"
+   (bzw. "Audio Units v2") einschalten > Neu scannen.
+4. Plug-Ins > donkirschbaum > TROMMEL-8 auf eine MIDI-Spur ziehen.
+
+
+Bedienung
+---------
+Oben: PLAY (interner Start), Tempo, Host Sync, Swing, Accent, Master,
+      "Alles zufällig" und "Alles löschen".
+
+Kanalzüge (8 Stimmen, je 4 Klangregler + Level, HIT zum Anspielen):
+  1 Kick      Tune · Decay · Pitch (Pitch-Hüllkurve) · Punch (Klick + Drive)
+  2 Drum 1    Tune · Decay · Pitch · Tone (Wellenform/Rauschen)   – Tom/Perc
+  3 Drum 2    wie Drum 1, höher gestimmt
+  4 Multi     Tune · Decay · FM · Ratio                          – Glocke/Cowbell/Metall
+  5 Snare     Tune · Decay · Snappy · Tone
+  6 Hi-Hat C  Tune · Decay · Tone · Metal (Rauschen <-> Metall)
+  7 Hi-Hat O  wie Hi-Hat C, länger; wird von der Closed-Hat abgewürgt
+  8 Clap      Tone · Decay · Spread · Snap
+  Doppelklick auf einen Regler = Grundwert.
+
+Sequencer (16 Steps, jede Spur mit eigener Länge -> Polyrhythmen):
+  - Klick: Step an/aus, Ziehen malt über mehrere Steps
+  - Shift-, Alt- oder Rechtsklick: Akzent (heller Step mit Punkt)
+  - M = Mute, S = Solo (mehrere Solos möglich), RND = Zufallsmuster
+    für diese Spur, CLR = Spur löschen
+  - Drehregler neben CLR = Steplänge der Spur (1–16)
+  - Host Sync an: läuft mit Abletons Start/Stopp, Tempo und Taktposition.
+    Host Sync aus oder Standalone: PLAY und eigenes Tempo.
+  - Mute/Solo, Längen und alle Klangregler sind in Ableton automatisierbar.
+
+MIDI-Noten (Pads/Keyboard): C1 (36) Kick, C#1 Drum 1, D1 Drum 2, D#1 Multi,
+  E1 Snare, F1 Hi-Hat C, F#1 Hi-Hat O, G1 Clap (auch C3–G3).
+
+
+Export Audio to Ableton (alle Spuren)
+-------------------------------------
+Unten im Plugin-Fenster:
+  - Takte wählen (1–32).
+  - "+ Mix-Spur": zusätzlich die Summe als eigene Datei.
+  - "Mute/Solo beachten": aus = alle Spuren mit Noten, an = nur hörbare Spuren.
+  - Die Fläche "Export Audio to Ableton (alle Spuren)" auf Ableton ziehen.
+    Jede Spur wird eine eigene WAV (24 Bit, Projekttempo, nahtlos loopbar –
+    der Ausklang ist an den Anfang gefaltet).
+    Session-Ansicht: auf den leeren Bereich rechts neben den Spuren ziehen
+    -> jede Datei bekommt eine eigene Audiospur.
+    Arrangement-Ansicht: beim Loslassen Cmd gedrückt halten, damit die Dateien
+    untereinander auf eigenen Spuren landen statt hintereinander.
+  - Die Dateien liegen in ~/Music/TROMMEL-8 Exports ("Im Finder zeigen").
