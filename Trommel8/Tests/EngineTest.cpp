@@ -17,6 +17,7 @@ int main()
         Engine e; e.prepare (sr);
         float kn[kKnobs]; for (int k = 0; k < kKnobs; ++k) kn[k] = knobDefault (v, k);
         e.setVoice (v, kn, kLevelDefault);
+        e.setHatOpen (Hat2, true);
         std::vector<std::vector<float>> b (kVoices, std::vector<float> (48000));
         float* p[kVoices]; for (int i = 0; i < kVoices; ++i) p[i] = b[(size_t) i].data();
         e.trigger (v, 1.0f);
@@ -35,7 +36,8 @@ int main()
         for (float x : { 0.0f, 1.0f })
         {
             Engine e; e.prepare (44100);
-            float kn[kKnobs] = { x, x, x, x };
+            float kn[kKnobs]; for (auto& q : kn) q = x;
+            e.setHatOpen (v, x > 0.5f);
             e.setVoice (v, kn, 1.0f);
             std::vector<std::vector<float>> b (kVoices, std::vector<float> (44100));
             float* p[kVoices]; for (int i = 0; i < kVoices; ++i) p[i] = b[(size_t) i].data();
@@ -57,8 +59,7 @@ int main()
     CHECK (stepFor (-1, 12) == 11 && stepFor (25, 12) == 1, "stepFor");
 
     // 4) Export
-    RenderSettings rs; rs.bpm = 120; rs.bars = 2; rs.sampleRate = sr; rs.pattern = defaultPattern();
-    for (int v = 0; v < kVoices; ++v) { for (int k = 0; k < kKnobs; ++k) rs.knobs[v][k] = knobDefault (v, k); rs.level[v] = kLevelDefault; }
+    RenderSettings rs = defaultRenderSettings(); rs.bpm = 120; rs.bars = 2; rs.sampleRate = sr;
     auto stems = renderStems (rs);
     CHECK ((int) stems.size() == kVoices, "Stem-Anzahl");
     CHECK ((int) stems[0].size() == 192000, "Stem-Länge %d", (int) stems[0].size());
@@ -72,6 +73,20 @@ int main()
     Rng r; int hits = 0;
     for (int i = 0; i < 100; ++i) hits += (randomTrack (Kick, r) & 1u) ? 1 : 0;
     CHECK (hits > 80, "Kick-Zufall ohne Eins");
+
+    // 6) Klang-Zufall bleibt im Bereich und klingt
+    for (int i = 0; i < 20; ++i)
+        for (int v = 0; v < kVoices; ++v)
+        {
+            float kn[kKnobs]; randomSound (v, r, kn);
+            Engine e; e.prepare (sr); e.setVoice (v, kn, kLevelDefault);
+            std::vector<std::vector<float>> b (kVoices, std::vector<float> (24000));
+            float* p[kVoices]; for (int j = 0; j < kVoices; ++j) p[j] = b[(size_t) j].data();
+            e.trigger (v, 1.0f); e.render (p, 0, 24000);
+            float peak = 0; bool fin = true;
+            for (float y : b[(size_t) v]) { fin = fin && std::isfinite (y); peak = std::max (peak, std::abs (y)); }
+            CHECK (fin && peak > 0.02f && peak < 3.0f, "Zufallsklang %s: peak %.3f", voiceName (v), peak);
+        }
 
     std::printf (fails ? "%d Fehler\n" : "Alle Tests bestanden\n", fails);
     return fails ? 1 : 0;

@@ -22,7 +22,8 @@ public:
 class Knob : public juce::Component
 {
 public:
-    Knob (juce::AudioProcessorValueTreeState&, const juce::String& paramId, const juce::String& label, juce::Colour c, bool showValue = false);
+    Knob (juce::AudioProcessorValueTreeState&, const juce::String& paramId, const juce::String& label, juce::Colour c,
+          bool showValue = false, bool bipolar = false);
     void resized() override;
     juce::Slider slider;
 private:
@@ -43,8 +44,9 @@ private:
     int v;
     float led = 0;
     std::vector<std::unique_ptr<Knob>> knobs;
-    std::unique_ptr<Knob> level;
-    juce::TextButton hit { "HIT" };
+    std::unique_ptr<Knob> pan, level;
+    juce::TextButton hit { "HIT" }, rnd { "RND" }, open { "OPEN" };
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> openAtt;
 };
 
 class StepGrid : public juce::Component, public juce::SettableTooltipClient
@@ -128,8 +130,8 @@ private:
     juce::TooltipWindow tooltips { this, 600 };
 
     juce::TextButton play { "PLAY" }, rndAll { juce::String::fromUTF8 ("Alles zufällig") }, clrAll { juce::String::fromUTF8 ("Alles löschen") };
-    juce::ToggleButton sync { "Host Sync" };
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> syncAtt;
+    juce::ToggleButton sync { "Host Sync" }, choke { "Hat Choke" };
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> syncAtt, chokeAtt;
     juce::Slider tempo;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> tempoAtt;
     std::unique_ptr<t8ui::Knob> swing, accent, master;

@@ -33,8 +33,10 @@ public:
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
 
-    static juce::String knobId (int v, int k)  { return juce::String (t8::voiceId (v)) + "_k" + juce::String (k); }
-    static juce::String levelId (int v)        { return juce::String (t8::voiceId (v)) + "_level"; }
+    static juce::String knobId (int v, int k)  { return juce::String (t8::voiceId (v)) + "_" + t8::knobId (v, k); }
+    static juce::String levelId (int v)        { return juce::String (t8::voiceId (v)) + "_volume"; }
+    static juce::String panId (int v)          { return juce::String (t8::voiceId (v)) + "_pan"; }
+    static juce::String openId (int v)         { return juce::String (t8::voiceId (v)) + "_open"; }
     static juce::String muteId (int v)         { return juce::String (t8::voiceId (v)) + "_mute"; }
     static juce::String soloId (int v)         { return juce::String (t8::voiceId (v)) + "_solo"; }
     static juce::String lenId (int v)          { return juce::String (t8::voiceId (v)) + "_len"; }
@@ -44,7 +46,9 @@ public:
     // --- Pattern (Nachrichten-Thread schreibt, Audio-Thread liest) ---
     uint32_t getBits (int v) const { return bits[(size_t) v].load(); }
     void setBits (int v, uint32_t b) { bits[(size_t) v].store (b); }
-    void randomize (int v);
+    void randomize (int v);                 // Muster der Spur
+    void randomizeSound (int v);            // 7 Klangregler des Kanals (Nachrichten-Thread)
+    void randomizeAll();                    // alle Muster und alle Klänge
     void clear (int v) { setBits (v, 0); }
     int trackLength (int v) const;
     t8::Pattern currentPattern() const;
@@ -68,6 +72,7 @@ private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
     bool voiceAudible (int v, bool anySolo) const;
     void triggerTick (long long tick);
+    void setParam (const juce::String& id, float value);
 
     t8::Engine engine;
     std::array<std::atomic<uint32_t>, t8::kVoices> bits;
@@ -75,7 +80,8 @@ private:
     juce::Random random;
 
     std::array<std::atomic<float>*, t8::kVoices * t8::kKnobs> knobParams {};
-    std::array<std::atomic<float>*, t8::kVoices> levelParams {}, muteParams {}, soloParams {}, lenParams {};
+    std::array<std::atomic<float>*, t8::kVoices> levelParams {}, panParams {}, muteParams {}, soloParams {}, lenParams {}, openParams {};
+    std::atomic<float>* chokeParam = nullptr;
     std::atomic<float>* masterParam = nullptr;
     std::atomic<float>* swingParam = nullptr;
     std::atomic<float>* accentParam = nullptr;
@@ -85,7 +91,7 @@ private:
     double sr = 48000.0;
     double internalPpq = 0.0;
     bool wasInternal = false;
-    std::array<float, t8::kVoices> gains {};
+    std::array<float, t8::kVoices> gains {}, panL {}, panR {};
     juce::AudioBuffer<float> voiceBuf;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Trommel8Processor)

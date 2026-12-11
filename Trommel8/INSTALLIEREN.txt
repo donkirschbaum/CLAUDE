@@ -21,19 +21,29 @@ TROMMEL-8 – Installation auf dem Mac
 
 Bedienung
 ---------
-Oben: PLAY (interner Start), Tempo, Host Sync, Swing, Accent, Master,
-      "Alles zufällig" und "Alles löschen".
+Oben: PLAY (interner Start), Tempo, Host Sync, Hat Choke, Swing, Accent, Master,
+      "Alles zufällig" (alle Muster UND alle Klangregler) und "Alles löschen".
 
-Kanalzüge (8 Stimmen, je 4 Klangregler + Level, HIT zum Anspielen):
-  1 Kick      Tune · Decay · Pitch (Pitch-Hüllkurve) · Punch (Klick + Drive)
-  2 Drum 1    Tune · Decay · Pitch · Tone (Wellenform/Rauschen)   – Tom/Perc
-  3 Drum 2    wie Drum 1, höher gestimmt
-  4 Multi     Tune · Decay · FM · Ratio                          – Glocke/Cowbell/Metall
-  5 Snare     Tune · Decay · Snappy · Tone
-  6 Hi-Hat C  Tune · Decay · Tone · Metal (Rauschen <-> Metall)
-  7 Hi-Hat O  wie Hi-Hat C, länger; wird von der Closed-Hat abgewürgt
-  8 Clap      Tone · Decay · Spread · Snap
+Kanalzüge: je 7 Klangregler + Pan + Volume.
+  HIT = anspielen, RND = zufälliger Klang für diesen Kanal.
+  Bend-Regler mit Mittelstellung: Mitte = keine Modulation, rechts = Tonhöhe
+  (bzw. Filter) fällt, links = steigt.
+
+  1 Kick      Decay · Pitch · Bend · Time (Länge der Pitch-Hüllkurve) ·
+              Wave (Sinus -> Rechteck/Verzerrung) · Noise (Schlegel) · Attack
+  2 Drum 1    Decay · Pitch · Bend · Attack · FM Int · FM Freq (LFO bis Audio) · Wave
+  3 Drum 2    wie Drum 1, höherer Tonumfang
+  4 Multi     Decay · Pitch · Bend · Attack · Pitch 2 · Pitch 3 (ganz links = aus) ·
+              Highpass                                    – Cowbell, Zaps, Laser
+  5 Snare     Dec Rev · Reverb · Dec Noise · Noise · Attack · Reso · Filter
+              (Attack regt das resonante Filter an -> Ton des Kessels)
+  6 Hi-Hat 1  Decay (offen) · Filter · Bend (Filter-Hüllkurve) · Attack · Reso ·
+              Mix (Rauschen <-> Metall-Oszillatoren) · Pitch       + OPEN-Schalter
+  7 Hi-Hat 2  wie Hi-Hat 1 (ab Werk offen)
+  8 Clap      Dec Rev · Reverb · Clap (Anzahl/Tempo der Schläge) · Color (rosa <-> weiß) ·
+              Noise · Reso · Filter
   Doppelklick auf einen Regler = Grundwert.
+  Hat Choke an: Hi-Hat 1 würgt eine klingende offene Hi-Hat 2 ab.
 
 Sequencer (16 Steps, jede Spur mit eigener Länge -> Polyrhythmen):
   - Klick: Step an/aus, Ziehen malt über mehrere Steps
@@ -46,7 +56,13 @@ Sequencer (16 Steps, jede Spur mit eigener Länge -> Polyrhythmen):
   - Mute/Solo, Längen und alle Klangregler sind in Ableton automatisierbar.
 
 MIDI-Noten (Pads/Keyboard): C1 (36) Kick, C#1 Drum 1, D1 Drum 2, D#1 Multi,
-  E1 Snare, F1 Hi-Hat C, F#1 Hi-Hat O, G1 Clap (auch C3–G3).
+  E1 Snare, F1 Hi-Hat 1, F#1 Hi-Hat 2, G1 Clap, G#1 Hi-Hat 1 offen, A1 Hi-Hat 2 offen
+  (dasselbe ab C3).
+
+Ableton zeigt automatisch nur 64 Parameter. Für alle (über 100) Parameter:
+  Gerät ausklappen > "Configure" > gewünschte Regler im Plugin bewegen, oder in
+  ~/Library/Preferences/Ableton/Live x.x.x/Options.txt die Zeile
+  -_PluginAutoPopulateThreshold=-1 eintragen und Live neu starten.
 
 
 Export Audio to Ableton (alle Spuren)
@@ -56,7 +72,7 @@ Unten im Plugin-Fenster:
   - "+ Mix-Spur": zusätzlich die Summe als eigene Datei.
   - "Mute/Solo beachten": aus = alle Spuren mit Noten, an = nur hörbare Spuren.
   - Die Fläche "Export Audio to Ableton (alle Spuren)" auf Ableton ziehen.
-    Jede Spur wird eine eigene WAV (24 Bit, Projekttempo, nahtlos loopbar –
+    Jede Spur wird eine eigene Stereo-WAV mit Pan (24 Bit, Projekttempo, nahtlos loopbar –
     der Ausklang ist an den Anfang gefaltet).
     Session-Ansicht: auf den leeren Bereich rechts neben den Spuren ziehen
     -> jede Datei bekommt eine eigene Audiospur.

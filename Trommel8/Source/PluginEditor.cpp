@@ -56,7 +56,9 @@ void LookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int w, int 
 
     juce::Path track; track.addCentredArc (cx, cy, rad - thick * 0.5f, rad - thick * 0.5f, 0, a0, a1, true);
     g.setColour (col::field); g.strokePath (track, juce::PathStrokeType (thick, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-    juce::Path val; val.addCentredArc (cx, cy, rad - thick * 0.5f, rad - thick * 0.5f, 0, a0, ang, true);
+    const bool bip = (bool) s.getProperties()["bipolar"];
+    const float from = bip ? (a0 + a1) * 0.5f : a0;
+    juce::Path val; val.addCentredArc (cx, cy, rad - thick * 0.5f, rad - thick * 0.5f, 0, juce::jmin (from, ang), juce::jmax (from, ang), true);
     g.setColour (c); g.strokePath (val, juce::PathStrokeType (thick, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
     const float kr = rad - thick * 1.7f;
@@ -105,8 +107,9 @@ juce::Label* LookAndFeel::createSliderTextBox (juce::Slider& s)
 }
 
 /* ---------- Knob ---------- */
-Knob::Knob (juce::AudioProcessorValueTreeState& st, const juce::String& id, const juce::String& text, juce::Colour c, bool showValue)
+Knob::Knob (juce::AudioProcessorValueTreeState& st, const juce::String& id, const juce::String& text, juce::Colour c, bool showValue, bool bipolar)
 {
+    slider.getProperties().set ("bipolar", bipolar);
     slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
     slider.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
     slider.setColour (juce::Slider::rotarySliderFillColourId, c);
@@ -121,7 +124,8 @@ Knob::Knob (juce::AudioProcessorValueTreeState& st, const juce::String& id, cons
 
     label.setText (text, juce::dontSendNotification);
     label.setJustificationType (juce::Justification::centred);
-    label.setFont (juce::FontOptions (11.5f));
+    label.setFont (juce::FontOptions (11.0f));
+    label.setMinimumHorizontalScale (0.7f);
     label.setColour (juce::Label::textColourId, col::mut);
     label.setInterceptsMouseClicks (false, false);
     addAndMakeVisible (label);
@@ -141,16 +145,30 @@ VoiceStrip::VoiceStrip (Trommel8Processor& p, int voice) : proc (p), v (voice)
     const auto c = voiceColour (v);
     for (int k = 0; k < kKnobs; ++k)
     {
-        knobs.push_back (std::make_unique<Knob> (proc.apvts, Trommel8Processor::knobId (v, k), knobName (v, k), c));
+        knobs.push_back (std::make_unique<Knob> (proc.apvts, Trommel8Processor::knobId (v, k), knobName (v, k), c, false, knobBipolar (v, k)));
+        knobs.back()->slider.setTooltip (juce::String (voiceName (v)) + " " + knobLongName (v, k));
         addAndMakeVisible (*knobs.back());
     }
-    level = std::make_unique<Knob> (proc.apvts, Trommel8Processor::levelId (v), "Level", c);
+    pan = std::make_unique<Knob> (proc.apvts, Trommel8Processor::panId (v), "Pan", c.withAlpha (0.7f), false, true);
+    level = std::make_unique<Knob> (proc.apvts, Trommel8Processor::levelId (v), "Volume", c.withAlpha (0.7f));
+    addAndMakeVisible (*pan);
     addAndMakeVisible (*level);
 
-    hit.setColour (juce::TextButton::buttonColourId, col::field);
     hit.setTooltip (juce::String ("Anspielen (MIDI-Note ") + juce::MidiMessage::getMidiNoteName (36 + v, true, true, 3) + ")");
     hit.onClick = [this] { proc.audition (v); };
-    addAndMakeVisible (hit);
+    rnd.setTooltip (juce::String::fromUTF8 ("Zufälliger Klang für diesen Kanal (7 Klangregler)"));
+    rnd.onClick = [this] { proc.randomizeSound (v); };
+    for (auto* b : { &hit, &rnd }) addAndMakeVisible (*b);
+
+    if (isHat (v))
+    {
+        open.setClickingTogglesState (true);
+        open.setColour (juce::TextButton::buttonOnColourId, c);
+        open.setTooltip (juce::String::fromUTF8 ("An: Sequencer und Note spielen die offene Hi-Hat (Decay-Regler). Aus: geschlossen (kurz). "
+                                                 "Die Note drei Halbtöne höher spielt immer offen."));
+        openAtt = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, Trommel8Processor::openId (v), open);
+        addAndMakeVisible (open);
+    }
 }
 
 void VoiceStrip::decay()
@@ -165,7 +183,7 @@ void VoiceStrip::paint (juce::Graphics& g)
     const auto c = voiceColour (v);
     g.setColour (c); g.fillRoundedRectangle (r.withHeight (3.0f).reduced (10.0f, 0.0f), 1.5f);
 
-    auto head = getLocalBounds().reduced (10, 0).withTrimmedTop (8).withHeight (22);
+    auto head = getLocalBounds().reduced (10, 0).withTrimmedTop (9).withHeight (20);
     g.setColour (c.withAlpha (0.25f + 0.75f * led));
     g.fillEllipse (head.removeFromLeft (10).withSizeKeepingCentre (9, 9).toFloat());
     head.removeFromLeft (6);
@@ -177,17 +195,22 @@ void VoiceStrip::paint (juce::Graphics& g)
 void VoiceStrip::resized()
 {
     auto r = getLocalBounds().reduced (8, 6);
-    auto head = r.removeFromTop (26);
-    hit.setBounds (head.removeFromRight (40).reduced (0, 2));
+    r.removeFromTop (24);
+    auto btns = r.removeFromTop (22);
+    const int bw = (btns.getWidth() - 8) / 3;
+    hit.setBounds (btns.removeFromLeft (bw)); btns.removeFromLeft (4);
+    rnd.setBounds (btns.removeFromLeft (bw)); btns.removeFromLeft (4);
+    if (isHat (v)) open.setBounds (btns.removeFromLeft (bw));
     r.removeFromTop (4);
-    const int rowH = r.getHeight() / 3;
-    for (int row = 0; row < 2; ++row)
-    {
-        auto line = r.removeFromTop (rowH);
-        knobs[(size_t) (row * 2)]->setBounds (line.removeFromLeft (line.getWidth() / 2));
-        knobs[(size_t) (row * 2 + 1)]->setBounds (line);
-    }
-    level->setBounds (r.withSizeKeepingCentre (juce::jmin (r.getWidth(), r.getHeight() + 14), r.getHeight()));
+
+    // 3 x 3: sieben Klangregler, dann Pan und Volume
+    std::vector<Knob*> all;
+    for (auto& k : knobs) all.push_back (k.get());
+    all.push_back (pan.get());
+    all.push_back (level.get());
+    const int rowH = r.getHeight() / 3, colW = r.getWidth() / 3;
+    for (size_t i = 0; i < all.size(); ++i)
+        all[i]->setBounds (r.getX() + (int) (i % 3) * colW, r.getY() + (int) (i / 3) * rowH, colW, rowH);
 }
 
 /* ---------- Spur-Steuerung ---------- */
@@ -450,7 +473,12 @@ Trommel8Editor::Trommel8Editor (Trommel8Processor& p)
     master = std::make_unique<t8ui::Knob> (proc.apvts, "master", "Master", t8ui::col::accent);
     for (auto* k : { swing.get(), accent.get(), master.get() }) addAndMakeVisible (*k);
 
-    rndAll.onClick = [this] { for (int v = 0; v < kVoices; ++v) proc.randomize (v); };
+    rndAll.onClick = [this] { proc.randomizeAll(); };
+    rndAll.setTooltip (juce::String::fromUTF8 ("Würfelt alle Muster und alle Klangregler neu (Volume, Pan, Mute/Solo und Längen bleiben)"));
+    clrAll.setTooltip (juce::String::fromUTF8 ("Löscht alle Muster"));
+    chokeAtt = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, "hatchoke", choke);
+    choke.setTooltip (juce::String::fromUTF8 ("Hi-Hat 1 würgt eine klingende offene Hi-Hat 2 ab"));
+    addAndMakeVisible (choke);
     clrAll.onClick = [this] { for (int v = 0; v < kVoices; ++v) proc.clear (v); };
     addAndMakeVisible (rndAll);
     addAndMakeVisible (clrAll);
@@ -471,8 +499,8 @@ Trommel8Editor::Trommel8Editor (Trommel8Processor& p)
     addAndMakeVisible (exportBar);
 
     setResizable (true, true);
-    setResizeLimits (1100, 700, 2000, 1300);
-    setSize (1240, 780);
+    setResizeLimits (1200, 800, 2100, 1400);
+    setSize (1320, 880);
     startTimerHz (30);
 }
 
@@ -516,7 +544,7 @@ void Trommel8Editor::resized()
     exportBar.setBounds (r.removeFromBottom (58));
     headerArea = r.removeFromTop (64);
     r.reduce (10, 0);
-    stripArea = r.removeFromTop ((int) (r.getHeight() * 0.47f));
+    stripArea = r.removeFromTop ((int) (r.getHeight() * 0.52f));
     r.removeFromTop (8);
     seqArea = r.withTrimmedBottom (8);
 
@@ -530,7 +558,8 @@ void Trommel8Editor::resized()
         rndAll.setBounds (rightSide.removeFromRight (120).reduced (0, 6));
         play.setBounds (h.removeFromLeft (80).reduced (0, 4)); h.removeFromLeft (10);
         tempo.setBounds (h.removeFromLeft (120).reduced (0, 8)); h.removeFromLeft (10);
-        sync.setBounds (h.removeFromLeft (100)); h.removeFromLeft (6);
+        sync.setBounds (h.removeFromLeft (100));
+        choke.setBounds (h.removeFromLeft (104)); h.removeFromLeft (4);
         for (auto* k : { swing.get(), accent.get(), master.get() }) k->setBounds (h.removeFromLeft (56));
         h.removeFromLeft (8);
         clockInfo.setBounds (h);

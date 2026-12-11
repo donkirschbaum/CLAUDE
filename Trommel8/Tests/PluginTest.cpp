@@ -47,6 +47,17 @@ int main (int argc, char** argv)
     p.apvts.getParameter (Trommel8Processor::lenId (5))->setValueNotifyingHost (p.apvts.getParameter (Trommel8Processor::lenId (5))->convertTo0to1 (7));
     CHECK (p.trackLength (5) == 7, "Länge %d", p.trackLength (5));
 
+    // Alles zufällig: Klangregler ändern sich, Volume bleibt
+    {
+        auto* dec = p.apvts.getRawParameterValue (Trommel8Processor::knobId (t8::Snare, 6));
+        auto* vol = p.apvts.getRawParameterValue (Trommel8Processor::levelId (t8::Snare));
+        int changed = 0;
+        for (int i = 0; i < 5; ++i) { const float before = dec->load(); p.randomizeAll(); changed += dec->load() != before ? 1 : 0; }
+        CHECK (changed >= 4, "Alles zufällig ändert den Klang nicht");
+        CHECK (std::abs (vol->load() - t8::kLevelDefault) < 1e-6f, "Volume wurde verändert");
+        CHECK (runSeconds (p, 1.0) > 0.05f, "nach Zufall still");
+    }
+
     // Zustand speichern/laden
     juce::MemoryBlock mb; p.getStateInformation (mb);
     const auto bitsBefore = p.getBits (5);

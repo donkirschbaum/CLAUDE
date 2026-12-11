@@ -12,11 +12,17 @@ juce::AudioProcessorValueTreeState::ParameterLayout Trommel8Processor::createLay
         auto group = std::make_unique<juce::AudioProcessorParameterGroup> (voiceId (v), voiceName (v), " | ");
         for (int k = 0; k < kKnobs; ++k)
             group->addChild (std::make_unique<juce::AudioParameterFloat> (
-                juce::ParameterID { knobId (v, k), 1 }, juce::String (voiceName (v)) + " " + knobName (v, k),
+                juce::ParameterID { knobId (v, k), 1 }, juce::String (voiceName (v)) + " " + knobLongName (v, k),
                 juce::NormalisableRange<float> (0.0f, 1.0f), knobDefault (v, k)));
         group->addChild (std::make_unique<juce::AudioParameterFloat> (
-            juce::ParameterID { levelId (v), 1 }, juce::String (voiceName (v)) + " Level",
+            juce::ParameterID { levelId (v), 1 }, juce::String (voiceName (v)) + " Volume",
             juce::NormalisableRange<float> (0.0f, 1.0f), kLevelDefault));
+        group->addChild (std::make_unique<juce::AudioParameterFloat> (
+            juce::ParameterID { panId (v), 1 }, juce::String (voiceName (v)) + " Pan",
+            juce::NormalisableRange<float> (0.0f, 1.0f), 0.5f));
+        if (isHat (v))
+            group->addChild (std::make_unique<juce::AudioParameterBool> (
+                juce::ParameterID { openId (v), 1 }, juce::String (voiceName (v)) + " Open", v == Hat2));
         group->addChild (std::make_unique<juce::AudioParameterBool> (
             juce::ParameterID { muteId (v), 1 }, juce::String (voiceName (v)) + " Mute", false));
         group->addChild (std::make_unique<juce::AudioParameterBool> (
@@ -35,6 +41,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout Trommel8Processor::createLay
     l.add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "bpm", 1 }, "Tempo",
                                                         juce::NormalisableRange<float> (40.0f, 240.0f, 0.1f), 120.0f));
     l.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "hostsync", 1 }, "Host Sync", true));
+    l.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "hatchoke", 1 }, "Hi-Hat Choke", true));
     return l;
 }
 
@@ -48,6 +55,8 @@ Trommel8Processor::Trommel8Processor()
         bits[(size_t) v].store (def.bits[(size_t) v]);
         for (int k = 0; k < kKnobs; ++k) knobParams[(size_t) (v * kKnobs + k)] = apvts.getRawParameterValue (knobId (v, k));
         levelParams[(size_t) v] = apvts.getRawParameterValue (levelId (v));
+        panParams[(size_t) v]   = apvts.getRawParameterValue (panId (v));
+        openParams[(size_t) v]  = isHat (v) ? apvts.getRawParameterValue (openId (v)) : nullptr;
         muteParams[(size_t) v]  = apvts.getRawParameterValue (muteId (v));
         soloParams[(size_t) v]  = apvts.getRawParameterValue (soloId (v));
         lenParams[(size_t) v]   = apvts.getRawParameterValue (lenId (v));
@@ -57,7 +66,8 @@ Trommel8Processor::Trommel8Processor()
     accentParam = apvts.getRawParameterValue ("accent");
     bpmParam    = apvts.getRawParameterValue ("bpm");
     syncParam   = apvts.getRawParameterValue ("hostsync");
-    gains.fill (1.0f);
+    chokeParam  = apvts.getRawParameterValue ("hatchoke");
+    gains.fill (1.0f); panL.fill (1.0f); panR.fill (1.0f);
 }
 
 bool Trommel8Processor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -97,6 +107,29 @@ void Trommel8Processor::randomize (int v)
     }
 }
 
+void Trommel8Processor::setParam (const juce::String& id, float value)
+{
+    if (auto* p = apvts.getParameter (id))
+    {
+        p->beginChangeGesture();
+        p->setValueNotifyingHost (p->convertTo0to1 (value));
+        p->endChangeGesture();
+    }
+}
+
+void Trommel8Processor::randomizeSound (int v)
+{
+    Rng r; r.s = (uint32_t) random.nextInt() | 1u;
+    float kn[kKnobs];
+    randomSound (v, r, kn);
+    for (int k = 0; k < kKnobs; ++k) setParam (knobId (v, k), kn[k]);
+}
+
+void Trommel8Processor::randomizeAll()
+{
+    for (int v = 0; v < kVoices; ++v) { randomize (v); randomizeSound (v); }
+}
+
 bool Trommel8Processor::voiceAudible (int v, bool anySolo) const
 {
     if (anySolo) return soloParams[(size_t) v]->load() > 0.5f;
@@ -130,15 +163,17 @@ void Trommel8Processor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         float kn[kKnobs];
         for (int k = 0; k < kKnobs; ++k) kn[k] = knobParams[(size_t) (v * kKnobs + k)]->load();
         engine.setVoice (v, kn, levelParams[(size_t) v]->load());
+        if (openParams[(size_t) v]) engine.setHatOpen (v, openParams[(size_t) v]->load() > 0.5f);
     }
+    engine.chokeHats = chokeParam->load() > 0.5f;
 
     // Ereignisse dieses Blocks: MIDI-Noten (C1 = Kick … G1 = Clap) und Sequencer-Ticks
-    struct Ev { int off; int voice; float vel; long long tick; };
+    struct Ev { int off; int voice; float vel; long long tick; bool open = false; };
     Ev evs[512]; int numEv = 0;
 
     if (const uint32_t a = pendingAudition.exchange (0))
         for (int v = 0; v < kVoices; ++v)
-            if ((a >> v) & 1u && numEv < 512) evs[numEv++] = { 0, v, 1.0f, 0 };
+            if ((a >> v) & 1u && numEv < 512) evs[numEv++] = { 0, v, 1.0f, 0, false };
 
     for (const auto meta : midi)
     {
@@ -146,10 +181,16 @@ void Trommel8Processor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         if (m.isNoteOn() && numEv < 512)
         {
             const int note = m.getNoteNumber();
-            int v = -1;
-            if (note >= 36 && note < 36 + kVoices) v = note - 36;
-            else if (note >= 60 && note < 60 + kVoices) v = note - 60;   // auch ab C3 spielbar
-            if (v >= 0) evs[numEv++] = { juce::jlimit (0, n - 1, meta.samplePosition), v, m.getFloatVelocity(), 0 };
+            // C1 (36) … G1 (43) = Kanäle 1–8, G#1/A1 (44/45) = Hi-Hat 1/2 offen; dasselbe ab C3 (60)
+            int v = -1; bool open = false;
+            for (const int base : { 36, 60 })
+            {
+                const int d = note - base;
+                if (d >= 0 && d < kVoices) v = d;
+                else if (d == kVoices)     { v = Hat1; open = true; }
+                else if (d == kVoices + 1) { v = Hat2; open = true; }
+            }
+            if (v >= 0) evs[numEv++] = { juce::jlimit (0, n - 1, meta.samplePosition), v, m.getFloatVelocity(), 0, open };
         }
     }
     midi.clear();
@@ -185,7 +226,7 @@ void Trommel8Processor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         const double ppqEnd = ppq + n / spb;
         forEachTick (ppq, ppqEnd, spb, swingParam->load(), n, [&] (int off, long long tick)
         {
-            if (numEv < 512) evs[numEv++] = { off, -1, 0.0f, tick };
+            if (numEv < 512) evs[numEv++] = { off, -1, 0.0f, tick, false };
         });
         if (internal) internalPpq = ppqEnd;
     }
@@ -205,7 +246,7 @@ void Trommel8Processor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         const auto& e = evs[i];
         if (e.off > done) { engine.render (outs, done, e.off - done); done = e.off; }
         if (e.voice < 0) triggerTick (e.tick);
-        else { engine.trigger (e.voice, e.vel); hitFlags.fetch_or (1u << e.voice); }
+        else { engine.trigger (e.voice, e.vel, e.open); hitFlags.fetch_or (1u << e.voice); }
     }
     if (n > done) engine.render (outs, done, n - done);
 
@@ -219,17 +260,23 @@ void Trommel8Processor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     for (int v = 0; v < kVoices; ++v)
     {
         const float target = voiceAudible (v, anySolo) ? 1.0f : 0.0f;
-        float g = gains[(size_t) v];
+        float tl, tr; panGains (panParams[(size_t) v]->load(), tl, tr);
+        if (! R) { tl = tr = 1.0f; }
+        float g = gains[(size_t) v], pl = panL[(size_t) v], pr = panR[(size_t) v];
+        const float dl = (tl - pl) / (float) n, dr = (tr - pr) / (float) n;
         const float* src = outs[v];
         for (int i = 0; i < n; ++i)
         {
             g += juce::jlimit (-step, step, target - g);
-            L[i] += src[i] * g * master;
+            pl += dl; pr += dr;
+            const float x = src[i] * g * master;
+            L[i] += x * pl;
+            if (R) R[i] += x * pr;
         }
-        gains[(size_t) v] = g;
+        gains[(size_t) v] = g; panL[(size_t) v] = tl; panR[(size_t) v] = tr;
     }
     for (int i = 0; i < n; ++i) L[i] = juce::jlimit (-1.5f, 1.5f, L[i]);
-    if (R) std::memcpy (R, L, sizeof (float) * (size_t) n);
+    if (R) for (int i = 0; i < n; ++i) R[i] = juce::jlimit (-1.5f, 1.5f, R[i]);
 }
 
 /* ---------- Zustand ---------- */
@@ -285,6 +332,8 @@ juce::Array<juce::File> Trommel8Processor::renderExport (const ExportOptions& o,
     rs.swing = swingParam->load();
     rs.accent = accentParam->load();
     rs.pattern = currentPattern();
+    rs.chokeHats = chokeParam->load() > 0.5f;
+    for (int v = 0; v < kVoices; ++v) rs.hatOpen[v] = openParams[(size_t) v] && openParams[(size_t) v]->load() > 0.5f;
     for (int v = 0; v < kVoices; ++v)
     {
         for (int k = 0; k < kKnobs; ++k) rs.knobs[v][k] = knobParams[(size_t) (v * kKnobs + k)]->load();
@@ -303,37 +352,44 @@ juce::Array<juce::File> Trommel8Processor::renderExport (const ExportOptions& o,
                    .getChildFile (now.formatted ("%Y-%m-%d %H-%M-%S") + " " + bpmText + " BPM");
     if (! dir.createDirectory()) { info = "Ordner nicht anlegbar"; return {}; }
 
-    auto writeWav = [&] (const juce::File& f, const std::vector<float>& data) -> bool
+    auto writeWav = [&] (const juce::File& f, const std::vector<float>& l, const std::vector<float>& r) -> bool
     {
         f.deleteFile();
         std::unique_ptr<juce::OutputStream> os (f.createOutputStream().release());
         if (! os) return false;
         juce::WavAudioFormat wav;
-        std::unique_ptr<juce::AudioFormatWriter> w (wav.createWriterFor (os.get(), rs.sampleRate, 1, 24, {}, 0));
+        std::unique_ptr<juce::AudioFormatWriter> w (wav.createWriterFor (os.get(), rs.sampleRate, 2, 24, {}, 0));
         if (! w) return false;
         os.release();
-        const float* ch[1] = { data.data() };
-        return w->writeFromFloatArrays (ch, 1, (int) data.size());
+        const float* ch[2] = { l.data(), r.data() };
+        return w->writeFromFloatArrays (ch, 2, (int) l.size());
     };
 
     juce::Array<juce::File> files;
-    std::vector<float> mix (stems[0].size(), 0.0f);
+    const size_t len = stems[0].size();
+    std::vector<float> mixL (len, 0.0f), mixR (len, 0.0f);
     int exported = 0;
     for (int v = 0; v < kVoices; ++v)
     {
         if (o.respectMuteSolo && ! voiceAudible (v, anySolo)) continue;
         if ((rs.pattern.bits[(size_t) v] & 0xFFFFu) == 0) continue;   // leere Spur
-        std::vector<float> d = stems[(size_t) v];
-        for (size_t i = 0; i < d.size(); ++i) { d[i] *= master; mix[i] += d[i]; }
+        float gl, gr; panGains (panParams[(size_t) v]->load(), gl, gr);
+        std::vector<float> l (len), r (len);
+        const auto& d = stems[(size_t) v];
+        for (size_t i = 0; i < len; ++i)
+        {
+            l[i] = d[i] * master * gl; r[i] = d[i] * master * gr;
+            mixL[i] += l[i]; mixR[i] += r[i];
+        }
         const auto name = juce::String (v + 1).paddedLeft ('0', 2) + " " + voiceName (v) + " " + bpmText + "bpm.wav";
         auto f = dir.getChildFile (name);
-        if (writeWav (f, d)) { files.add (f); ++exported; }
+        if (writeWav (f, l, r)) { files.add (f); ++exported; }
     }
     if (o.includeMix && exported > 0)
     {
-        for (auto& x : mix) x = juce::jlimit (-1.0f, 1.0f, x);
+        for (size_t i = 0; i < len; ++i) { mixL[i] = juce::jlimit (-1.0f, 1.0f, mixL[i]); mixR[i] = juce::jlimit (-1.0f, 1.0f, mixR[i]); }
         auto f = dir.getChildFile ("00 Mix " + bpmText + "bpm.wav");
-        if (writeWav (f, mix)) files.insert (0, f);
+        if (writeWav (f, mixL, mixR)) files.insert (0, f);
     }
     info = juce::String (exported) + (exported == 1 ? " Spur" : " Spuren") + (o.includeMix ? " + Mix" : "")
          + ", " + juce::String (rs.bars) + (rs.bars == 1 ? " Takt @ " : " Takte @ ") + bpmText + " BPM";
