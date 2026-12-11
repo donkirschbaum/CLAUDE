@@ -35,3 +35,4 @@ GPL v3.0 – siehe `LICENSE`. Werksdaten aus der Shruthi-1-Firmware von Émilie 
 - [`Ritmo/`](Ritmo/) – **Ritmo**, Afro-Latin-Percussion-Machine mit 47 Rhythmen, 17 Instrumenten und DAW-Sync (AU/VST3, Release `ritmo-latest`)
 - [`Contrapunkt/`](Contrapunkt/) – **Contrapunkt**, Multi-Playhead-Sequencer: ein Pattern, vier Playheads mit eigenem Tempo, Richtung und Transposition (AU/AU MIDI FX/VST3, Release `contrapunkt-latest`)
 - [`Trommel8/`](Trommel8/) – **TROMMEL-8**, 8-Kanal-Analog-Drumsynth mit Step-Sequencer, 200 Genre-Presets, Mute/Solo/Random/Steplänge pro Spur und Stem-Export nach Ableton (AU/VST3, Release `trommel8-latest`)
+- [`Bandecho/`](Bandecho/) – **BANDECHO**, Bandecho mit drei Wiedergabeköpfen, 12 Modi, Federhall, Bandsättigung und Wow/Flutter im Stil der klassischen Tape-Echos (AU/VST3-Effekt, Release `bandecho-latest`)

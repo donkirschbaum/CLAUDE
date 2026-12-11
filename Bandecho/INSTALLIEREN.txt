@@ -1,0 +1,62 @@
+BANDECHO – Installation auf dem Mac
+===================================
+
+1. ZIP entpacken.
+2. Rechtsklick auf "Install.command" > Öffnen > Öffnen.
+   Das Skript kopiert BANDECHO.vst3 und BANDECHO.component (AU) nach
+   ~/Library/Audio/Plug-Ins/, die Standalone-App nach Programme und entfernt
+   die macOS-Sperre (das Plugin ist nicht bei Apple notarisiert).
+
+   Von Hand geht es auch:
+   - "BANDECHO.vst3"      -> ~/Library/Audio/Plug-Ins/VST3/
+   - "BANDECHO.component" -> ~/Library/Audio/Plug-Ins/Components/
+   - danach im Terminal:
+     xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/BANDECHO.vst3
+     xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/BANDECHO.component
+
+3. Ableton Live: Einstellungen > Plug-Ins > "VST3-Plug-In-Systemordner verwenden"
+   (bzw. "Audio Units v2") einschalten > Neu scannen.
+4. Plug-Ins > donkirschbaum > BANDECHO auf eine Audiospur, Instrumentspur
+   oder eine Return-Spur ziehen.
+
+
+Bedienung
+---------
+Bandfenster oben: Löschkopf (E), Aufnahmekopf (R) und die drei Wiedergabeköpfe.
+  Die Lampen zeigen, welche Köpfe der Mode-Schalter gerade benutzt, darüber
+  stehen die aktuellen Echozeiten der drei Köpfe.
+VU-Meter: Pegel am Aufnahmekopf. Um 0 dB herum klingt es am "bandigsten",
+  im roten Bereich wird das Band deutlich gesättigt.
+
+Hauptregler
+  INPUT        Eingangspegel in den Vorverstärker (-24 bis +18 dB). Mehr Pegel =
+               mehr Bandsättigung.
+  MODE         1–4  nur Echo:   1 = Kopf 1, 2 = Kopf 2, 3 = Kopf 3, 4 = Kopf 2+3
+               5–11 Echo + Hall: 5 = K1, 6 = K2, 7 = K3, 8 = K1+2, 9 = K2+3,
+                                 10 = K1+3, 11 = K1+2+3
+               12   nur Federhall
+  REPEAT RATE  Bandgeschwindigkeit. Kopf 1 von 175 ms (langsam) bis 55 ms (schnell),
+               Kopf 2 und 3 liegen beim Doppelten und Dreifachen.
+               Beim Drehen folgt der Motor träge – die Echos gleiten in der Tonhöhe.
+  INTENSITY    Rückkopplung (Anzahl der Wiederholungen). Ab etwa 80 % fängt das Band
+               an, selbst zu schwingen (Dub-Sirene). Mehr aktive Köpfe = früher.
+  ECHO         Lautstärke der Echos.
+  REVERB       Lautstärke des Federhalls (nur in Mode 5–12).
+  BASS/TREBLE  Klangregelung der Echos (±12 dB). Wirkt auch in der Rückkopplung:
+               Bass hoch + hohe Intensity = dröhnende Oszillation, Treble runter =
+               jede Wiederholung wird dunkler.
+
+Untere Reihe
+  WOW/FLUTTER  Gleichlaufschwankungen des Bandes (langsames Leiern + schnelles Flattern).
+  TAPE AGE     Zustand des Bandes: dunkler, mehr Rauschen, mehr Leiern.
+  SPREAD       Stereo: Kopf 1 links, Kopf 2 Mitte, Kopf 3 rechts (0 = Mono wie das Original).
+  DRY          Direktsignal. Auf einer Return-Spur auf 0 % drehen
+               (oder Preset "Send (nur Effekt)").
+  OUTPUT       Ausgangspegel.
+  SYNC         Kopf 1 folgt dem Ableton-Tempo mit dem gewählten Notenwert
+               (Kopf 2 und 3 liegen beim Doppelten/Dreifachen).
+               Beispiel 1/16 bei 120 BPM: 125 / 248 / 370 ms.
+
+Doppelklick auf einen Regler = Grundwert. Presets oben rechts.
+Alle Regler lassen sich in Ableton automatisieren – Repeat Rate oder
+Intensity automatisieren klingt wie Hand am Gerät.

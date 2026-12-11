@@ -13,6 +13,8 @@ on:
       - '.github/workflows/build-ritmo.yml'
       - 'Trommel8/**'
       - '.github/workflows/build-trommel8.yml'
+      - 'Bandecho/**'
+      - '.github/workflows/build-bandecho.yml'
   workflow_dispatch:
 
 permissions:

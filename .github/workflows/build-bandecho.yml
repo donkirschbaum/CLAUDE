@@ -1,0 +1,63 @@
+name: Build BANDECHO macOS (AU + VST3)
+
+on:
+  push:
+    paths:
+      - 'Bandecho/**'
+      - '.github/workflows/build-bandecho.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: Bandecho
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Engine test
+        run: clang++ -std=c++17 -O2 -ISource Tests/EngineTest.cpp -o engine-test && ./engine-test
+
+      - name: "Configure (universal arm64 + x86_64)"
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+
+      - name: Build
+        run: cmake --build build --config Release -j 4
+
+      - name: Package (ad-hoc signed)
+        run: |
+          A="build/Bandecho_artefacts/Release"
+          D="dist/BANDECHO-macOS"
+          mkdir -p "$D"
+          cp -R "$A/VST3/BANDECHO.vst3" "$A/AU/BANDECHO.component" "$A/Standalone/BANDECHO.app" "$D/"
+          codesign --force --deep -s - "$D/BANDECHO.vst3" "$D/BANDECHO.component" "$D/BANDECHO.app"
+          cp packaging/Install.command INSTALLIEREN.txt "$D/"
+          chmod +x "$D/Install.command"
+          lipo -info "$D/BANDECHO.vst3/Contents/MacOS/BANDECHO"
+          cd dist && ditto -c -k --keepParent BANDECHO-macOS ../BANDECHO-macOS.zip
+
+      - name: Validate Audio Unit (auval)
+        continue-on-error: true
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "dist/BANDECHO-macOS/BANDECHO.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 2
+          auval -v aufx Bnde Dnkb
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BANDECHO-macOS
+          path: Bandecho/BANDECHO-macOS.zip
+
+      - name: Publish as release "bandecho-latest"
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete bandecho-latest --yes --cleanup-tag || true
+          gh release create bandecho-latest BANDECHO-macOS.zip --latest=false --title "BANDECHO – neuester Build" --notes "Bandecho mit 3 Köpfen und Federhall (VST3 + AU + Standalone, Apple Silicon und Intel). Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: ZIP entpacken, Rechtsklick auf Install.command > Öffnen (siehe INSTALLIEREN.txt)." --target "$GITHUB_SHA"
