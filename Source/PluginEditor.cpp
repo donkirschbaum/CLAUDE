@@ -185,7 +185,7 @@ public:
 
         g.setColour (juce::Colour (0xff5f574b)); g.setFont (uiFont (10.0f));
         g.drawText (sample ? sample->name : juce::String(), 22, 3, 300, 14, juce::Justification::left);
-        g.drawText ("Marker ziehen  |  Audiodatei hier ablegen", W - 270, 3, 252, 14, juce::Justification::right);
+        g.drawText ("Marker ziehen  |  Samples aus Finder oder Ableton hierher ziehen", W - 400, 3, 382, 14, juce::Justification::right);
     }
 
     void mouseDown (const juce::MouseEvent& e) override
@@ -282,8 +282,126 @@ private:
 };
 
 // ============================================================================
+// Dialog direkt im Plugin-Fenster (statt eigener Fenster, die in Ableton hinter dem Plugin verschwinden können)
+class Overlay : public juce::Component
+{
+public:
+    struct Btn { juce::String text; bool primary; std::function<void (const juce::String&)> action; };
+
+    Overlay()
+    {
+        title.setFont (uiFont (16.0f, true));
+        title.setColour (juce::Label::textColourId, Col::ink);
+        msg.setFont (uiFont (12.5f));
+        msg.setColour (juce::Label::textColourId, Col::dim);
+        msg.setJustificationType (juce::Justification::topLeft);
+        input.setFont (uiFont (15.0f));
+        input.setColour (juce::TextEditor::backgroundColourId, Col::well);
+        input.setColour (juce::TextEditor::textColourId, Col::ink);
+        input.setColour (juce::TextEditor::outlineColourId, Col::line);
+        input.setColour (juce::TextEditor::focusedOutlineColourId, Col::accent);
+        input.setIndents (8, 7);
+        input.onReturnKey = [this] { triggerPrimary(); };
+        input.onEscapeKey = [this] { close(); };
+        addAndMakeVisible (title); addAndMakeVisible (msg); addChildComponent (input);
+        setWantsKeyboardFocus (true);
+        setVisible (false);
+    }
+
+    void show (const juce::String& t, const juce::String& m, bool withInput, const juce::String& def, std::vector<Btn> b)
+    {
+        title.setText (t, juce::dontSendNotification);
+        msg.setText (m, juce::dontSendNotification);
+        input.setVisible (withInput);
+        input.setText (def, false);
+        btns = std::move (b);
+        buttons.clear();
+        for (size_t i = 0; i < btns.size(); ++i)
+        {
+            auto* tb = buttons.add (new juce::TextButton (btns[i].text));
+            tb->setToggleState (btns[i].primary, juce::dontSendNotification);
+            tb->onClick = [this, i] { run ((int) i); };
+            addAndMakeVisible (tb);
+        }
+        setVisible (true);
+        toFront (true);
+        resized();
+        if (withInput) { input.grabKeyboardFocus(); input.selectAll(); }
+        else grabKeyboardFocus();
+    }
+
+    void close() { setVisible (false); buttons.clear(); }
+
+    bool keyPressed (const juce::KeyPress& k) override
+    {
+        if (k == juce::KeyPress::escapeKey) { close(); return true; }
+        if (k == juce::KeyPress::returnKey) { triggerPrimary(); return true; }
+        return true;   // Tasten nicht an die Klaviatur durchreichen
+    }
+
+    void paint (juce::Graphics& g) override
+    {
+        g.fillAll (juce::Colours::black.withAlpha (0.62f));
+        auto b = box().toFloat();
+        g.setColour (Col::panel); g.fillRoundedRectangle (b, 12.0f);
+        g.setColour (Col::line); g.drawRoundedRectangle (b.reduced (0.5f), 12.0f, 1.0f);
+    }
+
+    void resized() override
+    {
+        auto b = box().reduced (20);
+        title.setBounds (b.removeFromTop (24));
+        b.removeFromTop (6);
+        auto row = b.removeFromBottom (34);
+        if (input.isVisible()) { b.removeFromBottom (12); input.setBounds (b.removeFromBottom (36)); b.removeFromBottom (8); }
+        msg.setBounds (b);
+        for (int i = buttons.size(); --i >= 0;)
+        {
+            const int w = std::max (110, juce::GlyphArrangement::getStringWidthInt (uiFont (13.0f), buttons[i]->getButtonText()) + 30);
+            buttons[i]->setBounds (row.removeFromRight (w));
+            row.removeFromRight (8);
+        }
+    }
+
+    void mouseDown (const juce::MouseEvent&) override {}
+
+private:
+    juce::Rectangle<int> box() const
+    {
+        const int h = input.isVisible() ? 206 : 170;
+        return getLocalBounds().withSizeKeepingCentre (480, h);
+    }
+    void triggerPrimary()
+    {
+        for (size_t i = 0; i < btns.size(); ++i)
+            if (btns[i].primary) { run ((int) i); return; }
+    }
+    void run (int i)
+    {
+        auto action = btns[(size_t) i].action;
+        const auto text = input.getText().trim();
+        close();
+        if (action) action (text);
+    }
+
+    juce::Label title, msg;
+    juce::TextEditor input;
+    std::vector<Btn> btns;
+    juce::OwnedArray<juce::TextButton> buttons;
+};
+
+// ComboBox, die statt des Standard-Menüs eine einspaltige, scrollbare Liste öffnet
+class PresetCombo : public juce::ComboBox
+{
+public:
+    std::function<void()> onPopup;
+    void showPopup() override { if (onPopup) onPopup(); }
+};
+
+// ============================================================================
 class MikrokornContent : public juce::Component,
                          public juce::FileDragAndDropTarget,
+                         public juce::TextDragAndDropTarget,
                          private juce::Timer
 {
 public:
@@ -313,6 +431,7 @@ public:
         presetBox.setColour (juce::ComboBox::backgroundColourId, juce::Colours::transparentBlack);
         presetBox.setColour (juce::ComboBox::outlineColourId, juce::Colours::transparentBlack);
         presetBox.setColour (juce::ComboBox::focusedOutlineColourId, juce::Colours::transparentBlack);
+        presetBox.onPopup = [this] { showPresetMenu(); };
         presetBox.onChange = [this]
         {
             const int id = presetBox.getSelectedId();
@@ -382,6 +501,7 @@ public:
         keyboard.setColour (juce::MidiKeyboardComponent::upDownButtonArrowColourId, Col::ink);
         addAndMakeVisible (keyboard);
 
+        addChildComponent (overlay);
         refreshAll();
         startTimerHz (30);
     }
@@ -445,6 +565,7 @@ public:
         section ("AUSGANG", ry2, { kCutoff, kReso, kDrive, kVol }, {});
         keyboard.setBounds (x, ry2, W - pad - x, sh);
         keyboard.setKeyWidth (std::max (16.0f, (W - pad - x) / 29.0f));
+        overlay.setBounds (getLocalBounds());
     }
 
     void paint (juce::Graphics& g) override
@@ -509,6 +630,29 @@ public:
     }
     void fileDragEnter (const juce::StringArray&, int, int) override { dragOver = true; repaint(); }
     void fileDragExit (const juce::StringArray&) override { dragOver = false; repaint(); }
+    bool isInterestedInTextDrag (const juce::String& text) override { return ! filesFromText (text).isEmpty(); }
+    void textDragEnter (const juce::String&, int, int) override { dragOver = true; repaint(); }
+    void textDragExit (const juce::String&) override { dragOver = false; repaint(); }
+    void textDropped (const juce::String& text, int, int) override
+    {
+        dragOver = false; repaint();
+        importFiles (filesFromText (text));
+    }
+    static juce::Array<juce::File> filesFromText (const juce::String& text)
+    {
+        juce::Array<juce::File> out;
+        juce::StringArray lines; lines.addLines (text);
+        for (auto l : lines)
+        {
+            l = l.trim().unquoted();
+            juce::File f;
+            if (l.startsWithIgnoreCase ("file://")) f = juce::URL (l).getLocalFile();
+            else if (juce::File::isAbsolutePath (l)) f = juce::File (l);
+            if (f.existsAsFile() && SampleLibrary::isAudioFile (f)) out.add (f);
+        }
+        return out;
+    }
+
     void filesDropped (const juce::StringArray& files, int, int) override
     {
         dragOver = false; repaint();
@@ -579,21 +723,42 @@ private:
 
     void askSavePreset()
     {
-        auto* w = new juce::AlertWindow ("Preset speichern", "Name fuer das neue Preset:", juce::MessageBoxIconType::NoIcon, this);
-        w->setLookAndFeel (&lnf);
         const int pi = proc.getCurrentPreset();
         auto def = proc.getSlotName (proc.getCurrentSlot());
         if (pi >= 0 && pi < proc.library.getNumFactoryPresets() && ! proc.isCurrentEdited()) def << " 2";
-        w->addTextEditor ("name", def);
-        w->addButton ("Speichern", 1, juce::KeyPress (juce::KeyPress::returnKey));
-        w->addButton ("Abbrechen", 0, juce::KeyPress (juce::KeyPress::escapeKey));
-        w->enterModalState (true, juce::ModalCallbackFunction::create ([this, w] (int result)
+        overlay.show ("Als Preset speichern",
+                      "Sample \"" + SampleLibrary::displayName (proc.getCurrentSampleRef()) + "\" und alle Einstellungen werden unter \"Eigene Presets\" gespeichert.",
+                      true, def,
+                      { { "Abbrechen", false, nullptr },
+                        { "Speichern", true, [this] (const juce::String& name) { savePreset (name); } } });
+    }
+
+    void savePreset (const juce::String& name)
+    {
+        if (name.isEmpty()) { showMessage ("Bitte einen Namen eingeben."); return; }
+        if (proc.saveCurrentAsPreset (name) < 0) showMessage ("Konnte Preset nicht speichern.");
+    }
+
+    void showPresetMenu()
+    {
+        juce::PopupMenu m;
+        juce::String lastCat;
+        const int cur = proc.getCurrentPreset();
+        const int count = proc.library.getNumPresets();
+        for (int i = 0; i < count; ++i)
         {
-            if (result != 1) return;
-            auto name = w->getTextEditorContents ("name").trim();
-            if (name.isEmpty()) return;
-            if (proc.saveCurrentAsPreset (name) < 0) showMessage ("Konnte Preset nicht speichern.");
-        }), true);
+            auto pr = proc.library.getPreset (i);
+            if (pr.category != lastCat) { m.addSectionHeader (pr.category); lastCat = pr.category; }
+            m.addItem (i + 1, juce::String (i + 1).paddedLeft ('0', 3) + "  " + pr.name, true, i == cur);
+        }
+        juce::Component::SafePointer<MikrokornContent> safe (this);
+        m.showMenuAsync (juce::PopupMenu::Options()
+                             .withTargetComponent (&presetBox)
+                             .withMinimumWidth (presetBox.getWidth())
+                             .withMaximumNumColumns (1)
+                             .withStandardItemHeight (22)
+                             .withItemThatMustBeVisible (cur >= 0 ? cur + 1 : 1),
+                         [safe] (int r) { if (safe != nullptr && r > 0) safe->proc.loadPreset (r - 1); });
     }
 
     void askDeletePreset()
@@ -615,20 +780,14 @@ private:
 
     void confirm (const juce::String& title, const juce::String& msg, std::function<void()> onOk)
     {
-        juce::AlertWindow::showAsync (juce::MessageBoxOptions()
-                                          .withIconType (juce::MessageBoxIconType::QuestionIcon)
-                                          .withTitle (title).withMessage (msg)
-                                          .withButton ("Loeschen").withButton ("Abbrechen")
-                                          .withAssociatedComponent (this),
-                                      [onOk] (int r) { if (r == 1 && onOk) onOk(); });
+        overlay.show (title, msg, false, {},
+                      { { "Abbrechen", false, nullptr },
+                        { "Loeschen", true, [onOk] (const juce::String&) { if (onOk) onOk(); } } });
     }
 
     void showMessage (const juce::String& msg)
     {
-        juce::AlertWindow::showAsync (juce::MessageBoxOptions()
-                                          .withIconType (juce::MessageBoxIconType::InfoIcon)
-                                          .withTitle ("MIKROKORN").withMessage (msg).withButton ("OK")
-                                          .withAssociatedComponent (this), nullptr);
+        overlay.show ("MIKROKORN", msg, false, {}, { { "OK", true, nullptr } });
     }
 
     void chooseFiles()
@@ -640,12 +799,21 @@ private:
                               [this] (const juce::FileChooser& fc) { importFiles (fc.getResults()); });
     }
 
+    // Importieren -> liegt dauerhaft in der Library -> direkt anbieten, als Preset zu speichern
     void importFiles (const juce::Array<juce::File>& files)
     {
         if (files.isEmpty()) return;
         juce::String err;
-        if (! proc.importSamples (files, err)) showMessage (err.isNotEmpty() ? err : juce::String ("Import fehlgeschlagen."));
-        else if (err.isNotEmpty()) showMessage (err);
+        if (! proc.importSamples (files, err)) { showMessage (err.isNotEmpty() ? err : juce::String ("Import fehlgeschlagen.")); return; }
+        const auto name = SampleLibrary::displayName (proc.getCurrentSampleRef());
+        juce::String m = files.size() > 1
+            ? juce::String (files.size()) + " Samples liegen jetzt in deiner Library. \"" + name + "\" ist geladen."
+            : "\"" + name + "\" liegt jetzt dauerhaft in deiner Library (~/Music/MIKROKORN/Samples) und ist geladen.";
+        if (err.isNotEmpty()) m << "\n" << err;
+        m << "\nDirekt als Preset speichern? Du kannst auch erst die Regler einstellen und spaeter \"Als Preset speichern\" klicken.";
+        overlay.show ("Sample importiert", m, true, name,
+                      { { "Nur in Library", false, nullptr },
+                        { "Als Preset speichern", true, [this] (const juce::String& n) { savePreset (n); } } });
     }
 
     MikrokornProcessor& proc;
@@ -654,7 +822,7 @@ private:
     juce::TextButton randBtn { "Zufall" }, initBtn { "Init" };
     juce::OwnedArray<juce::TextButton> slotBtns;
     juce::TextButton prevBtn { juce::String::fromUTF8 ("\xe2\x97\x80") }, nextBtn { juce::String::fromUTF8 ("\xe2\x96\xb6") };
-    juce::ComboBox presetBox;
+    PresetCombo presetBox;
     juce::Label catLabel, numLabel;
     juce::TextButton saveBtn { "Als Preset speichern" }, delBtn { "Preset loeschen" };
     juce::Rectangle<int> presetArea, libArea;
@@ -676,6 +844,7 @@ private:
 
     int lastVersion = -1, presetCount = -1, rescanCounter = 0;
     bool dragOver = false;
+    Overlay overlay;
 };
 
 // ============================================================================

@@ -1,5 +1,10 @@
 **MIKROKORN – granularer Lo-Fi-Sampler als VST3 / AU für macOS (Apple Silicon + Intel, ab macOS 11)**
 
+**Neu in 1.1:**
+- Preset-Liste ist jetzt *eine* einspaltige, scrollbare Dropdown-Liste (vorher wurde sie bei 250+ Einträgen in mehrere Spalten umgebrochen und sah doppelt aus).
+- Speichern-, Lösch- und Hinweis-Dialoge erscheinen direkt im Plugin-Fenster (verschwinden in Ableton nicht mehr hinter dem Plugin).
+- Samples per Drag & Drop aus dem Finder (und, wenn der Host es unterstützt, aus dem Ableton-Browser) aufs Plugin ziehen → landen dauerhaft in der Library → direkt als Preset speichern.
+
 **Download:**
 - `MIKROKORN-…-macOS-Installer.pkg` – empfohlen. Rechtsklick → Öffnen (nicht notarisiert), installiert VST3 + AU.
 - `MIKROKORN-…-macOS.zip` – VST3, AU und Standalone-App zum manuellen Kopieren (Anleitung in `LIESMICH.txt`).
