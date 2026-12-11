@@ -47,7 +47,9 @@ Kanalzüge: je 7 Klangregler + Pan + Volume.
 
 Sequencer (16 Steps, jede Spur mit eigener Länge -> Polyrhythmen):
   - Klick: Step an/aus, Ziehen malt über mehrere Steps
-  - Shift-, Alt- oder Rechtsklick: Akzent (heller Step mit Punkt)
+  - Jeder gesetzte Step spielt mit voller Lautstärke.
+  - Shift-, Alt- oder Rechtsklick: Akzent (weißer Punkt + Rahmen) = zusätzlich lauter,
+    wie viel lauter bestimmt der Accent-Regler oben.
   - M = Mute, S = Solo (mehrere Solos möglich), RND = Zufallsmuster
     für diese Spur, CLR = Spur löschen
   - Drehregler neben CLR = Steplänge der Spur (1–16)
@@ -63,6 +65,22 @@ Ableton zeigt automatisch nur 64 Parameter. Für alle (über 100) Parameter:
   Gerät ausklappen > "Configure" > gewünschte Regler im Plugin bewegen, oder in
   ~/Library/Preferences/Ableton/Live x.x.x/Options.txt die Zeile
   -_PluginAutoPopulateThreshold=-1 eintragen und Live neu starten.
+
+
+Presets
+-------
+Zeile PRESET unter der Kopfzeile:
+  - Auf den Namen klicken: 200 Werks-Presets in 10 Genres (Tech House, Deep House,
+    Dub Techno, Micro House, Minimal, Rominimal, Techno, Electro, Breaks, Downtempo)
+    und deine eigenen Presets.  < / > blättert durch alle.
+  - Ein Preset enthält alle Klangregler, Volume/Pan, Open-Schalter, Muster,
+    Steplängen, Swing, Accent, Tempo (internes Tempo) und Hat Choke.
+  - "Speichern": aktuellen Zustand als eigenes Preset ablegen (gleicher Name
+    überschreibt). "Löschen" entfernt ein eigenes Preset. "Init" = Grundeinstellung.
+  - Eigene Presets liegen als .t8preset-Dateien in
+    ~/Library/Application Support/TROMMEL-8/Presets
+    und stehen in jedem Projekt und jeder Instanz zur Verfügung
+    (Menü > "Ordner mit eigenen Presets öffnen").
 
 
 Export Audio to Ableton (alle Spuren)

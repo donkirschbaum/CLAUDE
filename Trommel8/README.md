@@ -14,6 +14,7 @@ Installation: siehe [`INSTALLIEREN.txt`](INSTALLIEREN.txt).
 - 8 Kanäle mit je 7 Klangreglern + Pan + Volume (Parametersatz wie bei der DRM1 MKIV), alle automatisierbar
 - Hi-Hats wahlweise offen/geschlossen, Hat Choke, Kunsthall für Snare und Clap
 - Klang-Zufall pro Kanal (RND im Kanalzug) und global („Alles zufällig“ würfelt Muster und Klänge)
+- 200 Werks-Presets in 10 Genres (Tech House, Deep House, Dub Techno, Micro House, Minimal, Rominimal, Techno, Electro, Breaks, Downtempo) und eigene Presets
 - 16-Step-Sequencer mit Akzenten, Swing und eigener Steplänge pro Spur (Polymetrik)
 - Pro Spur: Mute, Solo, Random (stimmtypische Zufallsmuster), Clear, Längen-Drehregler
 - Host Sync zu Ableton (Start/Stopp, Tempo, Taktposition) oder interne Clock
@@ -21,6 +22,7 @@ Installation: siehe [`INSTALLIEREN.txt`](INSTALLIEREN.txt).
 - **Export Audio to Ableton (alle Spuren)**: jede Spur als eigene, nahtlos loopbare Stereo-WAV per Drag & Drop, optional mit Mix-Spur
 
 ## Aufbau
+- `Source/Presets.h` – Werks-Presets (Klang-Rollen + genretypische Muster, regelbasiert erzeugt)
 - `Source/DrumEngine.h` – Klangerzeugung, Sequencer-Raster, Zufallsmuster, Offline-Rendering (ohne JUCE)
 - `Source/PluginProcessor.*` – Parameter, Clock, Mute/Solo, Zustand, WAV-Export
 - `Source/PluginEditor.*` – Oberfläche

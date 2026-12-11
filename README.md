@@ -34,4 +34,4 @@ GPL v3.0 – siehe `LICENSE`. Werksdaten aus der Shruthi-1-Firmware von Émilie 
 - [`Volta4/`](Volta4/) – **VOLTA·4**, semimodularer Patch-Drumsynth (AU/VST3, eigener Build „Build VOLTA-4 macOS“, Release `volta4-latest`)
 - [`Ritmo/`](Ritmo/) – **Ritmo**, Afro-Latin-Percussion-Machine mit 47 Rhythmen, 17 Instrumenten und DAW-Sync (AU/VST3, Release `ritmo-latest`)
 - [`Contrapunkt/`](Contrapunkt/) – **Contrapunkt**, Multi-Playhead-Sequencer: ein Pattern, vier Playheads mit eigenem Tempo, Richtung und Transposition (AU/AU MIDI FX/VST3, Release `contrapunkt-latest`)
-- [`Trommel8/`](Trommel8/) – **TROMMEL-8**, 8-Kanal-Analog-Drumsynth mit Step-Sequencer, Mute/Solo/Random/Steplänge pro Spur und Stem-Export nach Ableton (AU/VST3, Release `trommel8-latest`)
+- [`Trommel8/`](Trommel8/) – **TROMMEL-8**, 8-Kanal-Analog-Drumsynth mit Step-Sequencer, 200 Genre-Presets, Mute/Solo/Random/Steplänge pro Spur und Stem-Export nach Ableton (AU/VST3, Release `trommel8-latest`)

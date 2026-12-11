@@ -528,6 +528,15 @@ public:
     std::array<Voice, kVoices> voices;
 };
 
+// Weicher Summenbegrenzer: linear bis 0,7, darüber sanft gegen 1,0
+inline float softLimit (float x)
+{
+    const float a = std::abs (x);
+    if (a <= 0.7f) return x;
+    const float y = 0.7f + 0.3f * std::tanh ((a - 0.7f) / 0.3f);
+    return x < 0 ? -y : y;
+}
+
 // Gleichleistungs-Panorama, Mitte = 1,0 auf beiden Seiten
 inline void panGains (float pan, float& l, float& r)
 {
@@ -579,7 +588,8 @@ void forEachTick (double ppqStart, double ppqEnd, double samplesPerBeat, float s
     }
 }
 
-inline float velocityFor (bool accent, float accentAmount) { return accent ? 1.0f : 1.0f - 0.55f * accentAmount; }
+// Normale Steps spielen mit voller Lautstärke, Akzente zusätzlich lauter (Accent-Regler).
+inline float velocityFor (bool accent, float accentAmount) { return accent ? 1.0f + 0.45f * accentAmount : 1.0f; }
 
 // Zufallsmuster mit stimmtypischer Dichte (Kick auf Zählzeiten, Snare auf 2 und 4 …)
 inline uint32_t randomTrack (int v, Rng& r)

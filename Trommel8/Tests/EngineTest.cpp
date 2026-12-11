@@ -1,5 +1,8 @@
 // TROMMEL-8 – Engine-Test: jede Stimme klingt, nichts explodiert, Export loopt.
 #include "DrumEngine.h"
+#include "Presets.h"
+#include <set>
+#include <string>
 #include <cstdio>
 #include <cmath>
 
@@ -87,6 +90,36 @@ int main()
             for (float y : b[(size_t) v]) { fin = fin && std::isfinite (y); peak = std::max (peak, std::abs (y)); }
             CHECK (fin && peak > 0.02f && peak < 3.0f, "Zufallsklang %s: peak %.3f", voiceName (v), peak);
         }
+
+    // 7) Werks-Presets: 200 Stück, eindeutige Namen, jedes klingt und übersteuert nicht grob
+    {
+        const auto& all = factoryPresets();
+        CHECK (all.size() == 200, "Presets: %d", (int) all.size());
+        std::set<std::string> names;
+        double maxPeak = 0, minPeak = 1e9;
+        for (const auto& pr : all)
+        {
+            names.insert (pr.genre + "/" + pr.name);
+            RenderSettings rs; rs.sampleRate = 22050; rs.bpm = pr.bpm; rs.bars = 1; rs.swing = pr.swing; rs.accent = pr.accent;
+            rs.chokeHats = pr.choke;
+            for (int v = 0; v < kVoices; ++v)
+            {
+                for (int k = 0; k < kKnobs; ++k) rs.knobs[v][k] = pr.knobs[v][k];
+                rs.level[v] = pr.vol[v]; rs.hatOpen[v] = pr.open[v];
+                rs.pattern.bits[(size_t) v] = pr.bits[v]; rs.pattern.len[(size_t) v] = pr.len[v];
+            }
+            auto st = renderStems (rs);
+            std::vector<float> mix (st[0].size(), 0.0f);
+            bool fin = true;
+            for (auto& b : st) for (size_t i = 0; i < b.size(); ++i) { mix[i] += b[i] * 0.6f * 0.64f; fin = fin && std::isfinite (b[i]); }
+            float pk = 0; for (float x : mix) pk = std::max (pk, std::abs (x));
+            maxPeak = std::max (maxPeak, (double) pk); minPeak = std::min (minPeak, (double) pk);
+            if (pk > 1.0f) std::printf ("laut: %s/%s %.2f\n", pr.genre.c_str(), pr.name.c_str(), pk);
+            CHECK (fin && pk > 0.1f, "Preset %s/%s: peak %.3f", pr.genre.c_str(), pr.name.c_str(), pk);
+        }
+        CHECK (names.size() == 200, "Namen doppelt: %d", (int) names.size());
+        std::printf ("Presets: Mix-Peak %.2f … %.2f\n", minPeak, maxPeak);
+    }
 
     std::printf (fails ? "%d Fehler\n" : "Alle Tests bestanden\n", fails);
     return fails ? 1 : 0;

@@ -319,14 +319,15 @@ void StepGrid::paint (juce::Graphics& g)
             if (s % 4 == 0 && s > 0) r = r.withTrimmedLeft (2.0f);
             const bool inLen = s < len;
             juce::Colour fill = (s / 4) % 2 == 0 ? col::field : col::panel2;
-            if (stepOn (b, s)) fill = stepAcc (b, s) ? c : c.withMultipliedSaturation (0.75f).withMultipliedBrightness (0.62f);
+            if (stepOn (b, s)) fill = c;   // jeder Step voll farbig; Akzent = weißer Punkt + Rahmen
             if (! inLen) fill = fill.withMultipliedAlpha (0.28f);
             g.setColour (fill);
             g.fillRoundedRectangle (r, 4.0f);
             if (stepOn (b, s) && stepAcc (b, s) && inLen)
             {
-                g.setColour (juce::Colours::white.withAlpha (0.85f));
-                g.fillEllipse (r.withSizeKeepingCentre (5.0f, 5.0f).translated (0, r.getHeight() * 0.25f));
+                g.setColour (juce::Colours::white.withAlpha (0.9f));
+                g.fillEllipse (r.withSizeKeepingCentre (6.0f, 6.0f).translated (0, r.getHeight() * 0.22f));
+                g.drawRoundedRectangle (r.reduced (1.0f), 4.0f, 1.2f);
             }
             if (s == cur)
             {
@@ -335,6 +336,163 @@ void StepGrid::paint (juce::Graphics& g)
             }
         }
     }
+}
+
+/* ---------- Presets ---------- */
+PresetBar::PresetBar (Trommel8Processor& p) : proc (p)
+{
+    prev.setTooltip ("Vorheriges Preset");
+    next.setTooltip (juce::String::fromUTF8 ("Nächstes Preset"));
+    name.setTooltip (juce::String::fromUTF8 ("Preset wählen: 200 Werks-Presets in 10 Genres und deine eigenen"));
+    save.setTooltip (juce::String::fromUTF8 ("Aktuellen Klang und alle Muster als eigenes Preset speichern"));
+    del.setTooltip (juce::String::fromUTF8 ("Eigenes Preset löschen"));
+    init.setTooltip ("Grundeinstellung laden");
+    prev.onClick = [this] { rebuild(); const int i = currentIndex(); load (i <= 0 ? (int) entries.size() - 1 : i - 1); };
+    next.onClick = [this] { rebuild(); const int i = currentIndex(); load (i < 0 || i + 1 >= (int) entries.size() ? 0 : i + 1); };
+    name.onClick = [this] { showMenu(); };
+    save.onClick = [this] { askSave(); };
+    del.onClick = [this] { deleteCurrent(); };
+    init.onClick = [this] { proc.applyPreset (t8::initPreset()); refreshLabel(); };
+    name.setColour (juce::TextButton::buttonColourId, col::panel2);
+    for (auto* b : { &prev, &next, &name, &save, &del, &init }) addAndMakeVisible (*b);
+    rebuild();
+    refreshLabel();
+}
+
+void PresetBar::rebuild()
+{
+    entries.clear();
+    const auto& f = t8::factoryPresets();
+    for (int i = 0; i < (int) f.size(); ++i)
+        entries.push_back ({ juce::String::fromUTF8 (f[(size_t) i].genre.c_str()), juce::String::fromUTF8 (f[(size_t) i].name.c_str()), i, {} });
+    for (auto& file : proc.userPresetFiles())
+        entries.push_back ({ "Eigene", file.getFileNameWithoutExtension(), -1, file });
+}
+
+int PresetBar::currentIndex() const
+{
+    for (int i = 0; i < (int) entries.size(); ++i)
+        if (entries[(size_t) i].genre == proc.presetGenre && entries[(size_t) i].name == proc.presetName) return i;
+    return -1;
+}
+
+void PresetBar::load (int index)
+{
+    if (index < 0 || index >= (int) entries.size()) return;
+    const auto& e = entries[(size_t) index];
+    if (e.factory >= 0) proc.applyPreset (t8::factoryPresets()[(size_t) e.factory]);
+    else
+    {
+        t8::PresetData p;
+        if (! Trommel8Processor::readPresetFile (e.file, p)) return;
+        p.name = e.name.toStdString();
+        proc.applyPreset (p);
+    }
+    refreshLabel();
+}
+
+void PresetBar::refreshLabel()
+{
+    const auto g = proc.presetGenre, n = proc.presetName;
+    name.setButtonText (g == "Init" ? n : g + "  /  " + n);
+    del.setEnabled (g == "Eigene");
+}
+
+void PresetBar::showMenu()
+{
+    rebuild();
+    juce::PopupMenu menu;
+    const int cur = currentIndex();
+    juce::StringArray genresOrder;
+    for (auto& g : t8::genreNames()) genresOrder.add (juce::String::fromUTF8 (g.c_str()));
+    genresOrder.add ("Eigene");
+    for (auto& g : genresOrder)
+    {
+        juce::PopupMenu sub;
+        bool ticked = false;
+        for (int i = 0; i < (int) entries.size(); ++i)
+            if (entries[(size_t) i].genre == g)
+            {
+                sub.addItem (i + 1, entries[(size_t) i].name, true, i == cur);
+                ticked = ticked || i == cur;
+            }
+        if (g == "Eigene" && sub.getNumItems() == 0) sub.addItem (-1, "(noch keine – mit \"Speichern\" anlegen)", false);
+        menu.addSubMenu (g == "Eigene" ? juce::String ("Eigene Presets") : g, sub, true, nullptr, ticked);
+    }
+    menu.addSeparator();
+    menu.addItem (100000, juce::String::fromUTF8 ("Ordner mit eigenen Presets öffnen"));
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&name),
+                        [safe = juce::Component::SafePointer<PresetBar> (this)] (int r)
+                        {
+                            if (! safe || r == 0) return;
+                            if (r == 100000)
+                            {
+                                auto d = Trommel8Processor::userPresetDir();
+                                d.createDirectory();
+                                d.revealToUser();
+                                return;
+                            }
+                            safe->load (r - 1);
+                        });
+}
+
+void PresetBar::askSave()
+{
+    auto* w = new juce::AlertWindow ("Preset speichern", juce::String::fromUTF8 ("Name für dein Preset (gleicher Name überschreibt):"),
+                                     juce::MessageBoxIconType::NoIcon, this);
+    w->addTextEditor ("name", proc.presetGenre == "Eigene" ? proc.presetName : juce::String(), "Name:");
+    w->addButton ("Speichern", 1, juce::KeyPress (juce::KeyPress::returnKey));
+    w->addButton ("Abbrechen", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+    w->enterModalState (true, juce::ModalCallbackFunction::create (
+        [safe = juce::Component::SafePointer<PresetBar> (this), w] (int result)
+        {
+            if (! safe || result != 1) return;
+            const auto n = w->getTextEditorContents ("name");
+            const auto f = safe->proc.saveUserPreset (n);
+            if (f == juce::File())
+                juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Preset speichern",
+                                                        juce::String::fromUTF8 ("Konnte nicht gespeichert werden (Name leer oder keine Schreibrechte)."));
+            safe->rebuild();
+            safe->refreshLabel();
+        }), true);
+}
+
+void PresetBar::deleteCurrent()
+{
+    rebuild();
+    const int i = currentIndex();
+    if (i < 0 || entries[(size_t) i].factory >= 0) return;
+    const auto file = entries[(size_t) i].file;
+    juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::QuestionIcon, juce::String::fromUTF8 ("Preset löschen"),
+        juce::String::fromUTF8 ("\"") + entries[(size_t) i].name + juce::String::fromUTF8 ("\" wirklich löschen?"),
+        juce::String::fromUTF8 ("Löschen"), "Abbrechen", this,
+        juce::ModalCallbackFunction::create ([safe = juce::Component::SafePointer<PresetBar> (this), file] (int r)
+        {
+            if (! safe || r != 1) return;
+            file.deleteFile();
+            safe->proc.presetName = safe->proc.presetName + juce::String::fromUTF8 (" (gelöscht)");
+            safe->rebuild();
+            safe->refreshLabel();
+        }));
+}
+
+void PresetBar::paint (juce::Graphics& g)
+{
+    g.setColour (col::mut);
+    g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+    g.drawText ("PRESET", getLocalBounds().removeFromLeft (64), juce::Justification::centredLeft);
+}
+
+void PresetBar::resized()
+{
+    auto r = getLocalBounds().reduced (0, 4);
+    r.removeFromLeft (64);
+    prev.setBounds (r.removeFromLeft (34)); r.removeFromLeft (4);
+    name.setBounds (r.removeFromLeft (360)); r.removeFromLeft (4);
+    next.setBounds (r.removeFromLeft (34)); r.removeFromLeft (14);
+    save.setBounds (r.removeFromLeft (100)); r.removeFromLeft (6);
+    del.setBounds (r.removeFromLeft (90)); r.removeFromLeft (6);
+    init.setBounds (r.removeFromLeft (60));
 }
 
 /* ---------- Export ---------- */
@@ -444,7 +602,7 @@ void ExportBar::resized()
 
 /* ---------- Editor ---------- */
 Trommel8Editor::Trommel8Editor (Trommel8Processor& p)
-    : AudioProcessorEditor (&p), proc (p), grid (p), exportBar (p)
+    : AudioProcessorEditor (&p), proc (p), grid (p), presetBar (p), exportBar (p)
 {
     setLookAndFeel (&lnf);
 
@@ -470,6 +628,7 @@ Trommel8Editor::Trommel8Editor (Trommel8Processor& p)
 
     swing  = std::make_unique<t8ui::Knob> (proc.apvts, "swing", "Swing", t8ui::col::accent);
     accent = std::make_unique<t8ui::Knob> (proc.apvts, "accent", "Accent", t8ui::col::accent);
+    accent->slider.setTooltip (juce::String::fromUTF8 ("Wie viel lauter Akzent-Steps sind (normale Steps spielen immer voll)"));
     master = std::make_unique<t8ui::Knob> (proc.apvts, "master", "Master", t8ui::col::accent);
     for (auto* k : { swing.get(), accent.get(), master.get() }) addAndMakeVisible (*k);
 
@@ -496,11 +655,12 @@ Trommel8Editor::Trommel8Editor (Trommel8Processor& p)
     }
     grid.setTooltip (juce::String::fromUTF8 ("Klick: Step an/aus · Shift-, Alt- oder Rechtsklick: Akzent · Ziehen malt"));
     addAndMakeVisible (grid);
+    addAndMakeVisible (presetBar);
     addAndMakeVisible (exportBar);
 
     setResizable (true, true);
-    setResizeLimits (1200, 800, 2100, 1400);
-    setSize (1320, 880);
+    setResizeLimits (1200, 840, 2100, 1440);
+    setSize (1320, 920);
     startTimerHz (30);
 }
 
@@ -543,6 +703,8 @@ void Trommel8Editor::resized()
     auto r = getLocalBounds();
     exportBar.setBounds (r.removeFromBottom (58));
     headerArea = r.removeFromTop (64);
+    presetArea = r.removeFromTop (40);
+    presetBar.setBounds (presetArea.reduced (26, 0));
     r.reduce (10, 0);
     stripArea = r.removeFromTop ((int) (r.getHeight() * 0.52f));
     r.removeFromTop (8);
@@ -591,6 +753,7 @@ void Trommel8Editor::timerCallback()
     }
     grid.repaint();
 
+    if (++labelTick % 15 == 0) presetBar.refreshLabel();
     if (play.getToggleState() != proc.playInternal.load())
         play.setToggleState (proc.playInternal.load(), juce::dontSendNotification);
 

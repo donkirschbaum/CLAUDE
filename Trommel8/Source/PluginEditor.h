@@ -78,6 +78,27 @@ private:
     std::unique_ptr<Knob> len;
 };
 
+// Preset-Browser: Genres als Untermenüs, eigene Presets speichern/löschen
+class PresetBar : public juce::Component
+{
+public:
+    explicit PresetBar (Trommel8Processor&);
+    void paint (juce::Graphics&) override;
+    void resized() override;
+    void refreshLabel();
+private:
+    struct Entry { juce::String genre, name; int factory = -1; juce::File file; };
+    void rebuild();
+    int currentIndex() const;
+    void load (int index);
+    void showMenu();
+    void askSave();
+    void deleteCurrent();
+    Trommel8Processor& proc;
+    std::vector<Entry> entries;
+    juce::TextButton prev { "<" }, next { ">" }, name, save { "Speichern" }, del { juce::String::fromUTF8 ("Löschen") }, init { "Init" };
+};
+
 // Fläche, aus der die gerenderten WAV-Dateien in die DAW gezogen werden.
 class DragTile : public juce::Component, public juce::SettableTooltipClient
 {
@@ -140,9 +161,11 @@ private:
     std::vector<std::unique_ptr<t8ui::VoiceStrip>> strips;
     std::vector<std::unique_ptr<t8ui::TrackControls>> tracks;
     t8ui::StepGrid grid;
+    t8ui::PresetBar presetBar;
     t8ui::ExportBar exportBar;
 
-    juce::Rectangle<int> headerArea, stripArea, seqArea;
+    juce::Rectangle<int> headerArea, presetArea, stripArea, seqArea;
+    int labelTick = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Trommel8Editor)
 };

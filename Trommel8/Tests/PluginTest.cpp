@@ -66,6 +66,31 @@ int main (int argc, char** argv)
     CHECK (p.getBits (5) == bitsBefore, "Pattern nicht wiederhergestellt");
     CHECK (p.trackLength (5) == 7, "Länge nicht wiederhergestellt");
 
+    // Werks-Preset laden, eigenes Preset speichern und wieder einlesen
+    {
+        const auto& fp = t8::factoryPresets()[37];
+        p.applyPreset (fp);
+        CHECK (p.getBits (0) == fp.bits[0], "Preset-Muster nicht geladen");
+        CHECK (std::abs (p.apvts.getRawParameterValue (Trommel8Processor::knobId (t8::Snare, 6))->load() - fp.knobs[t8::Snare][6]) < 1e-4f, "Preset-Klang nicht geladen");
+        CHECK (p.presetName == juce::String (fp.name), "Preset-Name");
+        CHECK (runSeconds (p, 1.0) > 0.05f, "Preset still");
+        const auto f = p.saveUserPreset ("Mein Test Preset");
+        CHECK (f.existsAsFile(), "eigenes Preset nicht gespeichert");
+        t8::PresetData back;
+        CHECK (Trommel8Processor::readPresetFile (f, back), "Preset-Datei nicht lesbar");
+        bool same = true;
+        for (int v = 0; v < t8::kVoices; ++v)
+        {
+            if (back.bits[v] != p.getBits (v) || back.len[v] != p.trackLength (v)) { same = false; std::printf ("v%d bits %x/%x len %d/%d\n", v, back.bits[v], p.getBits (v), back.len[v], p.trackLength (v)); }
+            for (int k = 0; k < t8::kKnobs; ++k)
+                if (std::abs (back.knobs[v][k] - fp.knobs[v][k]) >= 1e-4f) { same = false; std::printf ("v%d k%d %f/%f\n", v, k, back.knobs[v][k], fp.knobs[v][k]); }
+        }
+        CHECK (same, "Preset-Datei weicht ab");
+        CHECK (p.userPresetFiles().size() >= 1, "Liste eigener Presets");
+        f.deleteFile();
+        p.applyPreset (t8::initPreset());
+    }
+
     // Export
     Trommel8Processor::ExportOptions o; o.bars = 2;
     juce::String info;

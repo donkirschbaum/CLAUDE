@@ -3,6 +3,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "DrumEngine.h"
+#include "Presets.h"
 #include <atomic>
 
 class Trommel8Processor : public juce::AudioProcessor
@@ -52,6 +53,15 @@ public:
     void clear (int v) { setBits (v, 0); }
     int trackLength (int v) const;
     t8::Pattern currentPattern() const;
+
+    // --- Presets (Nachrichten-Thread) ---
+    void applyPreset (const t8::PresetData& p);
+    t8::PresetData capturePreset (const juce::String& name) const;
+    static juce::File userPresetDir();
+    juce::Array<juce::File> userPresetFiles() const;
+    static bool readPresetFile (const juce::File& f, t8::PresetData& out);
+    juce::File saveUserPreset (const juce::String& name);   // leere Datei = Fehler
+    juce::String presetName { "Init" }, presetGenre { "Init" };
 
     // --- Transport ---
     std::atomic<bool> playInternal { false };

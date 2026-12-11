@@ -253,7 +253,7 @@ void Trommel8Processor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     // Mischen mit weichen Mute/Solo-Übergängen
     bool anySolo = false;
     for (int v = 0; v < kVoices; ++v) anySolo = anySolo || soloParams[(size_t) v]->load() > 0.5f;
-    const float master = std::pow (masterParam->load(), 2.0f) * 0.8f;
+    const float master = std::pow (masterParam->load(), 2.0f) * 0.6f;
     const float step = 1.0f / (0.005f * (float) sr);
     float* L = buffer.getWritePointer (0);
     float* R = buffer.getNumChannels() > 1 ? buffer.getWritePointer (1) : nullptr;
@@ -275,8 +275,142 @@ void Trommel8Processor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         }
         gains[(size_t) v] = g; panL[(size_t) v] = tl; panR[(size_t) v] = tr;
     }
-    for (int i = 0; i < n; ++i) L[i] = juce::jlimit (-1.5f, 1.5f, L[i]);
-    if (R) for (int i = 0; i < n; ++i) R[i] = juce::jlimit (-1.5f, 1.5f, R[i]);
+    for (int i = 0; i < n; ++i) L[i] = softLimit (L[i]);
+    if (R) for (int i = 0; i < n; ++i) R[i] = softLimit (R[i]);
+}
+
+/* ---------- Presets ---------- */
+void Trommel8Processor::applyPreset (const PresetData& p)
+{
+    for (int v = 0; v < kVoices; ++v)
+    {
+        for (int k = 0; k < kKnobs; ++k) setParam (knobId (v, k), p.knobs[v][k]);
+        setParam (levelId (v), p.vol[v]);
+        setParam (panId (v), p.pan[v]);
+        if (isHat (v)) setParam (openId (v), p.open[v] ? 1.0f : 0.0f);
+        setParam (lenId (v), (float) juce::jlimit (1, kSteps, p.len[v]));
+        setBits (v, p.bits[v]);
+    }
+    setParam ("swing", juce::jlimit (0.5f, 0.75f, p.swing));
+    setParam ("accent", p.accent);
+    setParam ("bpm", juce::jlimit (40.0f, 240.0f, p.bpm));
+    setParam ("hatchoke", p.choke ? 1.0f : 0.0f);
+    presetName = juce::String::fromUTF8 (p.name.c_str());
+    presetGenre = juce::String::fromUTF8 (p.genre.c_str());
+}
+
+PresetData Trommel8Processor::capturePreset (const juce::String& name) const
+{
+    PresetData p;
+    p.name = name.toStdString();
+    p.genre = "Eigene";
+    for (int v = 0; v < kVoices; ++v)
+    {
+        for (int k = 0; k < kKnobs; ++k) p.knobs[v][k] = knobParams[(size_t) (v * kKnobs + k)]->load();
+        p.vol[v] = levelParams[(size_t) v]->load();
+        p.pan[v] = panParams[(size_t) v]->load();
+        p.open[v] = openParams[(size_t) v] && openParams[(size_t) v]->load() > 0.5f;
+        p.bits[v] = getBits (v);
+        p.len[v] = trackLength (v);
+    }
+    p.swing = swingParam->load();
+    p.accent = accentParam->load();
+    p.bpm = bpmParam->load();
+    p.choke = chokeParam->load() > 0.5f;
+    return p;
+}
+
+juce::File Trommel8Processor::userPresetDir()
+{
+   #if JUCE_MAC
+    return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
+               .getChildFile ("Application Support/TROMMEL-8/Presets");
+   #else
+    return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("TROMMEL-8/Presets");
+   #endif
+}
+
+juce::Array<juce::File> Trommel8Processor::userPresetFiles() const
+{
+    auto files = userPresetDir().findChildFiles (juce::File::findFiles, false, "*.t8preset");
+    files.sort();
+    return files;
+}
+
+static juce::var toVar (const PresetData& p)
+{
+    auto* o = new juce::DynamicObject();
+    o->setProperty ("format", "TROMMEL-8 preset");
+    o->setProperty ("version", 1);
+    o->setProperty ("name", juce::String::fromUTF8 (p.name.c_str()));
+    o->setProperty ("bpm", p.bpm);
+    o->setProperty ("swing", p.swing);
+    o->setProperty ("accent", p.accent);
+    o->setProperty ("hatChoke", p.choke);
+    juce::Array<juce::var> voices;
+    for (int v = 0; v < kVoices; ++v)
+    {
+        auto* vo = new juce::DynamicObject();
+        vo->setProperty ("voice", voiceId (v));
+        for (int k = 0; k < kKnobs; ++k) vo->setProperty (t8::knobId (v, k), p.knobs[v][k]);
+        vo->setProperty ("volume", p.vol[v]);
+        vo->setProperty ("pan", p.pan[v]);
+        if (isHat (v)) vo->setProperty ("open", p.open[v]);
+        juce::String steps;
+        for (int s = 0; s < kSteps; ++s) steps << (stepAcc (p.bits[v], s) ? "X" : stepOn (p.bits[v], s) ? "x" : ".");
+        vo->setProperty ("steps", steps);   // x = Step, X = Akzent, . = leer
+        vo->setProperty ("length", p.len[v]);
+        voices.add (juce::var (vo));
+    }
+    o->setProperty ("voices", voices);
+    return juce::var (o);
+}
+
+bool Trommel8Processor::readPresetFile (const juce::File& f, PresetData& p)
+{
+    const auto j = juce::JSON::parse (f);
+    if (! j.isObject() || ! j["voices"].isArray()) return false;
+    p = initPreset();
+    p.name = (j.hasProperty ("name") ? j["name"].toString() : f.getFileNameWithoutExtension()).toStdString();
+    p.genre = "Eigene";
+    p.bpm = (float) (double) j.getProperty ("bpm", 120.0);
+    p.swing = (float) (double) j.getProperty ("swing", 0.5);
+    p.accent = (float) (double) j.getProperty ("accent", 0.5);
+    p.choke = (bool) j.getProperty ("hatChoke", true);
+    const auto* arr = j["voices"].getArray();
+    for (int v = 0; v < kVoices && v < arr->size(); ++v)
+    {
+        const auto& vo = arr->getReference (v);
+        for (int k = 0; k < kKnobs; ++k) p.knobs[v][k] = juce::jlimit (0.0f, 1.0f, (float) (double) vo.getProperty (t8::knobId (v, k), knobDefault (v, k)));
+        p.vol[v] = juce::jlimit (0.0f, 1.0f, (float) (double) vo.getProperty ("volume", kLevelDefault));
+        p.pan[v] = juce::jlimit (0.0f, 1.0f, (float) (double) vo.getProperty ("pan", 0.5));
+        p.open[v] = (bool) vo.getProperty ("open", v == Hat2);
+        p.len[v] = juce::jlimit (1, kSteps, (int) vo.getProperty ("length", kSteps));
+        const auto steps = vo["steps"].toString();
+        uint32_t b = 0;
+        for (int s = 0; s < kSteps && s < steps.length(); ++s)
+        {
+            const auto c = steps[s];
+            if (c == 'x' || c == 'X') b |= 1u << s;
+            if (c == 'X') b |= 1u << (16 + s);
+        }
+        p.bits[v] = b;
+    }
+    return true;
+}
+
+juce::File Trommel8Processor::saveUserPreset (const juce::String& rawName)
+{
+    const auto name = juce::File::createLegalFileName (rawName.trim());
+    if (name.isEmpty()) return {};
+    auto dir = userPresetDir();
+    if (! dir.createDirectory()) return {};
+    const auto f = dir.getChildFile (name + ".t8preset");
+    const auto p = capturePreset (name);
+    if (! f.replaceWithText (juce::JSON::toString (toVar (p)))) return {};
+    presetName = name;
+    presetGenre = "Eigene";
+    return f;
 }
 
 /* ---------- Zustand ---------- */
@@ -287,6 +421,8 @@ void Trommel8Processor::getStateInformation (juce::MemoryBlock& destData)
     for (int v = 0; v < kVoices; ++v) pat.setProperty (juce::Identifier ("t" + juce::String (v)), juce::String ((juce::int64) getBits (v)), nullptr);
     state.removeChild (state.getChildWithName ("PATTERN"), nullptr);
     state.appendChild (pat, nullptr);
+    state.setProperty ("presetName", presetName, nullptr);
+    state.setProperty ("presetGenre", presetGenre, nullptr);
     if (auto xml = state.createXml()) copyXmlToBinary (*xml, destData);
 }
 
@@ -303,6 +439,8 @@ void Trommel8Processor::setStateInformation (const void* data, int sizeInBytes)
             if (pat.hasProperty (id)) setBits (v, (uint32_t) pat[id].toString().getLargeIntValue());
         }
     state.removeChild (pat, nullptr);
+    presetName = state.getProperty ("presetName", "Init").toString();
+    presetGenre = state.getProperty ("presetGenre", "Init").toString();
     apvts.replaceState (state);
 }
 
@@ -343,7 +481,7 @@ juce::Array<juce::File> Trommel8Processor::renderExport (const ExportOptions& o,
 
     bool anySolo = false;
     for (int v = 0; v < kVoices; ++v) anySolo = anySolo || soloParams[(size_t) v]->load() > 0.5f;
-    const float master = std::pow (masterParam->load(), 2.0f) * 0.8f;
+    const float master = std::pow (masterParam->load(), 2.0f) * 0.6f;
 
     const auto now = juce::Time::getCurrentTime();
     const auto bpmText = juce::String (rs.bpm, rs.bpm == std::floor (rs.bpm) ? 0 : 1);
@@ -387,7 +525,7 @@ juce::Array<juce::File> Trommel8Processor::renderExport (const ExportOptions& o,
     }
     if (o.includeMix && exported > 0)
     {
-        for (size_t i = 0; i < len; ++i) { mixL[i] = juce::jlimit (-1.0f, 1.0f, mixL[i]); mixR[i] = juce::jlimit (-1.0f, 1.0f, mixR[i]); }
+        for (size_t i = 0; i < len; ++i) { mixL[i] = softLimit (mixL[i]); mixR[i] = softLimit (mixR[i]); }
         auto f = dir.getChildFile ("00 Mix " + bpmText + "bpm.wav");
         if (writeWav (f, mixL, mixR)) files.insert (0, f);
     }
