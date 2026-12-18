@@ -29,18 +29,18 @@ void DragTile::mouseDrag (const juce::MouseEvent& e)
 
 ExportBar::ExportBar (DubkammerProcessor& p) : proc (p), temp (juce::File::createTempFile ("wav"))
 {
-    for (int b : { 1, 2, 4, 8, 16, 32 }) bars.addItem (juce::String (b) + (b == 1 ? " Takt" : " Takte"), b); bars.setSelectedId (4, juce::dontSendNotification);
-    mode.addItem ("Nahtloser Loop", 1); mode.addItem ("Mit Ausklang", 2); mode.setSelectedId (1, juce::dontSendNotification);
+    for (int b : { 1, 2, 4, 8, 16, 32 }) bars.addItem (juce::String (b) + (b == 1 ? " Bar" : " Bars"), b); bars.setSelectedId (4, juce::dontSendNotification);
+    mode.addItem ("Seamless Loop", 1); mode.addItem ("With Tail", 2); mode.setSelectedId (1, juce::dontSendNotification);
     for (auto* c : { &bars, &mode }) { c->setColour (juce::ComboBox::backgroundColourId, panel); c->setColour (juce::ComboBox::outlineColourId, panel); c->setColour (juce::ComboBox::textColourId, ink); c->setColour (juce::ComboBox::arrowColourId, ink); addAndMakeVisible (c); }
    #if JUCE_MAC
-    show.setButtonText ("Im Finder zeigen");
+    show.setButtonText ("Show in Finder");
    #else
-    show.setButtonText ("Im Ordner zeigen");
+    show.setButtonText ("Show in Folder");
    #endif
-    close.setButtonText (u8 ("Schließen"));
+    close.setButtonText ("Close");
     for (auto* b : { &show, &close }) { b->setColour (juce::TextButton::buttonColourId, panel); b->setColour (juce::TextButton::textColourOffId, ink); b->setColour (juce::ComboBox::outlineColourId, panel); addAndMakeVisible (b); }
     show.onClick = [this] { if (tile.ready) save().revealToUser(); }; close.onClick = [this] { if (onClose) onClose(); };
-    tile.file = [this] { return save(); }; addAndMakeVisible (tile); tile.text = "Rechne ...";
+    tile.file = [this] { return save(); }; addAndMakeVisible (tile); tile.text = "Rendering ...";
 }
 ExportBar::~ExportBar() { stopTimer(); pool.removeAllJobs (true, 10000); temp.deleteFile(); }
 void ExportBar::visibilityChanged() { if (isVisible()) startTimerHz (8); else stopTimer(); }
@@ -49,7 +49,7 @@ void ExportBar::timerCallback()
 {
     const auto j = proc.exportJob (bars.getSelectedId(), mode.getSelectedId() == 1); const auto k = j.key(); if (k != seen) { seen = k; still = 0; } else ++still;
     if (state != 1 && k != done && still >= 3) { done = k; name = j.name; state = 1; pool.addJob ([this, j] { auto* t = juce::ThreadPoolJob::getCurrentThreadPoolJob(); state = DubkammerProcessor::render (j, temp, [t] { return t != nullptr && t->shouldExit(); }) ? 2 : 3; }); }
-    const bool ok = state == 2 && k == done; const auto text = ok ? u8 ("In die DAW ziehen: ") + name : state == 3 && k == done ? u8 ("Die Sequenz ist leer. Setze zuerst einen Schritt.") : juce::String ("Rechne ..."); if (ok != tile.ready || text != tile.text) { tile.ready = ok; tile.text = text; show.setEnabled (ok); tile.repaint(); }
+    const bool ok = state == 2 && k == done; const auto text = ok ? u8 ("Drag into your DAW: ") + name : state == 3 && k == done ? u8 ("The sequence is empty. Add a step first.") : juce::String ("Rendering ..."); if (ok != tile.ready || text != tile.text) { tile.ready = ok; tile.text = text; show.setEnabled (ok); tile.repaint(); }
 }
 juce::File ExportBar::save()                              // Dauerhafter Ort, damit das Projekt die Datei später noch findet
 {

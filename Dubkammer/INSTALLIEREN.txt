@@ -12,26 +12,30 @@ DUBKAMMER – Installation auf dem Mac
 4. Plug-Ins > donkirschbaum > DUBKAMMER auf eine MIDI-Spur ziehen.
 
 
-Bedienung
----------
-Klang, Sequenz   200 Klänge und 200 Sequenzen, jeder Klang hat seine eigene Sequenz.
-                 "folgt dem Klang" = beim Klangwechsel kommt die zugehörige Sequenz mit.
-                 Draufklicken ("bleibt stehen") = jede Sequenz mit jedem Klang kombinieren.
-                 Auf den Namen klicken öffnet die Liste mit Suche und "Eigenen sichern".
+Bedienung (alle Beschriftungen im Plugin sind englisch)
+-------------------------------------------------------
+Sound, Sequence  200 Klänge und 200 Sequenzen, jeder Klang hat seine eigene Sequenz.
+                 "Follows Sound" = beim Klangwechsel kommt die zugehörige Sequenz mit.
+                 Draufklicken ("Locked") = jede Sequenz mit jedem Klang kombinieren.
+                 Auf den Namen klicken öffnet die Liste mit Suche und "Save Own".
 Tempo            Drehregler oben. Gilt, wenn Host aus ist oder keine DAW ein Tempo liefert.
 Host             An: Tempo, Start und Position kommen aus der DAW. Steht die DAW, zeigt Play
-                 "Wartet"; ein Klick darauf startet trotzdem. Aus: eigenes Tempo.
-Audio-Export     Länge und Art wählen (nahtloser Loop oder mit Ausklang), dann die blaue
+                 "Waiting"; ein Klick darauf startet trotzdem. Aus: eigenes Tempo.
+Export Audio     Länge und Art wählen (Seamless Loop oder With Tail), dann die blaue
                  Fläche auf eine Audiospur ziehen. Dateien: ~/Music/DUBKAMMER (WAV, 24 Bit).
 Tasten           Eine Taste spielt den ganzen Akkord. Der Akkordtyp steht über der Tastatur.
                  Bei laufendem Sequencer transponieren Tasten die Sequenz (C3 = MIDI-Note 48 = original)
-                 oder spielen mit ("Tasten im Lauf").
-Schritte         Klick auf einen leeren Schritt setzt ihn, weiterer Klick auf den gewählten löscht ihn.
-                 Darunter: Ton, Akkord, Anschlag, Länge, Zufall, Echo-Wurf (roter Punkt), Reverse (Dreieck).
-Echo-Wurf        Gedrückt halten: alles geht mit vollem Pegel ins Echo.
-Hall halten      Friert den Hall ein.      Nur Effekte   Nimmt das Direktsignal weg.
-Dub-Filter       Hochpass über alles, der klassische Dub-Griff.
-Sequenz-Länge    1 bis 64 Schritte. Schritt-Länge: jeder Anschlag hält bis zu 64 Schritte.
+                 oder spielen mit ("Keys While Running").
+Steps            Klick auf einen leeren Step setzt ihn, weiterer Klick auf den gewählten löscht ihn.
+                 Darunter: Note, Chord, Step Length (bis 64 Steps), Velocity, Chance,
+                 Echo Throw (roter Punkt) und Reverse (Dreieck). Sequence Length: 1 bis 64 Steps.
+Velocity Mod     Einschalten, dann Balken malen: jeder Step bekommt seine eigene Anschlagstärke.
+Step Length Mod  Einschalten, dann Balken malen: Mitte = unverändert, oben bis 8-fach, unten bis 1/8.
+                 Beide Spuren haben eine eigene Länge (Steps, 1 bis 64) und Stärke (Depth).
+                 Eine Spur mit z. B. 7 Steps verschiebt sich gegen eine Sequenz mit 16.
+Echo Throw       Gedrückt halten: alles geht mit vollem Pegel ins Echo.
+Freeze Reverb    Friert den Hall ein.      FX Only   Nimmt das Direktsignal weg.
+Dub Filter       Hochpass über alles, der klassische Dub-Griff.
 Doppelklick auf einen Regler = Grundwert. Umschalt + Ziehen = fein.
 
 Eigene Klänge und Sequenzen: ~/Library/Application Support/DUBKAMMER/Eigene.json

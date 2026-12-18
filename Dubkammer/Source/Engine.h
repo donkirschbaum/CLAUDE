@@ -7,7 +7,7 @@
 #include "Params.h"
 
 namespace dub {
-static constexpr int CH = 16, MAXV = 24, MAXSTEP = 64, STEPF = 8;
+static constexpr int CH = 16, MAXV = 24, MAXSTEP = 64, STEPF = 10;
 static constexpr float PI = 3.14159265358979f;
 inline float clampf(float x, float a, float b) { return x < a ? a : x > b ? b : x; }
 inline float sat(float x) { if (x > 3) return 1; if (x < -3) return -1; const float y = x * x; return x * (27 + y) / (27 + 9 * y); }
@@ -53,9 +53,9 @@ struct Voice {
 class Engine {
 public:
     float P[NP], S[NP];                                // Zielwerte und geglättete Werte
-    float step[MAXSTEP][STEPF];                        // an, Ton, Akkord(-1 = Klang), Anschlag, Länge, Wurf, Reverse, Wahrscheinlichkeit
+    float step[MAXSTEP][STEPF];                        // an, Ton, Akkord(-1 = Klang), Anschlag, Länge, Wurf, Reverse, Wahrscheinlichkeit, Modulation Anschlag (0..1), Modulation Länge (.5 = x1)
     float meter[16] = {}; uint8_t lit[128] = {};
-    Engine() { for (int i = 0; i < NP; ++i) P[i] = S[i] = kParams[i].def; std::memset(step, 0, sizeof step); for (auto& s : step) { s[2] = -1; s[3] = .8f; s[4] = .8f; s[7] = 1; } }
+    Engine() { for (int i = 0; i < NP; ++i) P[i] = S[i] = kParams[i].def; std::memset(step, 0, sizeof step); for (auto& s : step) { s[2] = -1; s[3] = .8f; s[4] = .8f; s[7] = 1; s[8] = 1; s[9] = .5f; } }
 
     void prepare(double rate) {
         sr = (float)rate; isr = 1 / sr; const int s4 = (int)(sr * 4.2f);
@@ -150,7 +150,11 @@ private:
             while (start(lastK + 1, sb) < end) {
                 ++lastK; const int i = (int)(((lastK % len) + len) % len); const float* s = step[i]; meter[2] = (float)i; thrT = rvT = 0;
                 if (s[0] > .5f && rng.uni() < s[7] + .0001f) {
-                    const long g = (long)(s[4] * P[psga] * (float)sb / bps * sr); chord((int)P[psro] + trans + (int)std::lround(s[1]), (int)std::lround(s[2]), s[3], g < 200 ? 200 : g, -2);
+                    // Modulations-Spuren laufen mit eigener Länge über den Schrittzähler, also auch gegen die Sequenz
+                    auto lane = [&](int len_, int f) { const long m = (long)clampf(P[len_] + .5f, 1, MAXSTEP); return step[((lastK % m) + m) % m][f]; };
+                    const float vel = P[pmvo] > .5f ? s[3] * (1 - P[pmvd] * (1 - lane(pmvl, 8))) : s[3], sl = P[pmlo] > .5f ? clampf(s[4] * std::exp2(6 * (lane(pmll, 9) - .5f) * P[pmld]), .05f, 64) : s[4];
+                    if (vel < .01f) continue;
+                    const long g = (long)(sl * P[psga] * (float)sb / bps * sr); chord((int)P[psro] + trans + (int)std::lround(s[1]), (int)std::lround(s[2]), vel, g < 200 ? 200 : g, -2);
                     thrT = s[5] > .5f ? 1.f : 0.f; rvT = s[6] > .5f ? 1.f : 0.f;
                 }
             }
@@ -259,7 +263,7 @@ private:
             oL[i] = yl; oR[i] = yr; if (std::fabs(yl) > pkL) pkL = std::fabs(yl); if (std::fabs(yr) > pkR) pkR = std::fabs(yr); if (lvl > s.mi) s.mi = lvl; else s.mi *= .9994f;
         }
         if (bad) { bad = false; reset(); }
-        meter[0] = pkL > meter[0] ? pkL : meter[0] * .985f; meter[1] = pkR > meter[1] ? pkR : meter[1] * .985f; meter[3] = s.mi; meter[4] = s.me; meter[5] = s.md; meter[6] = s.mv; meter[7] = eT * isr; meter[8] = (float)hm; meter[9] = thrE; meter[10] = (float)beat; meter[11] = rvE;
+        meter[0] = pkL > meter[0] ? pkL : meter[0] * .985f; meter[1] = pkR > meter[1] ? pkR : meter[1] * .985f; meter[3] = s.mi; meter[4] = s.me; meter[5] = s.md; meter[6] = s.mv; meter[7] = eT * isr; meter[8] = (float)hm; meter[9] = thrE; meter[10] = (float)beat; meter[11] = P[pson] > .5f && !waitHost ? (float)(lastK % 4194304) : -1.f;
         meter[12] = P[pbpm]; meter[13] = waitHost && P[pson] > .5f ? 1.f : 0.f; meter[15] = (float)trans; if (P[pson] < .5f || waitHost) meter[2] = -1;
     }
     bool bad = false;

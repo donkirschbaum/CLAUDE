@@ -1,6 +1,6 @@
 # Sound | Abweichungen vom Kategorie-Grundklang | Sequenz | Optionen | Rhythmus | Töne | Akkorde
 # Rhythmus: x Anschlag, X betont, o leise, T Echo-Wurf, R Reverse, - hält, . Pause. Töne und Akkorde laufen über die Anschläge im Kreis.
-@Dub-Stabs|o1w=0 o2w=1 o2d=9 sub=.15 cut=620 res=.3 fen=.45 fd=.22 fs=0 ad=.28 as=0 ar=.22 cty=5 eon=1 eti=2 emo=6 efb=.58 ese=.5 ele=.6 von=1 vde=3 vmi=.28 don=1 dam=.25|bpm=124 g=.6
+@Dub Stabs|o1w=0 o2w=1 o2d=9 sub=.15 cut=620 res=.3 fen=.45 fd=.22 fs=0 ad=.28 as=0 ar=.22 cty=5 eon=1 eti=2 emo=6 efb=.58 ese=.5 ele=.6 von=1 vde=3 vmi=.28 don=1 dam=.25|bpm=124 g=.6
 Kellerlicht||Offbeat Eins||..x...x...x...T.|0|
 Pegelstand|cut=480 res=.42 efb=.66|Versetzt||...x..x....x..T.|0 0 0 3|
 Kottbusser Nacht|o2w=0 o2d=14 cut=760 eti=4|Dreier-Schieber||x..x..x..x..x.T.|0 0 -2 0|
@@ -84,7 +84,7 @@ Offene Spule|dry=.2 ese=1 efb=.8|Leerlauf||x.........x.....|0 -4|m9 maj9
 Tonkopfwärme|dam=.6 efb=.86 etr=.3|Betriebswärme||x..x..x.........|0 0 -2|m7
 Vorecho|ron=1 rle=.4 rti=8 efb=.7|Vorahnung||....R.......x.T.|0 0 3|m9
 Hallraum|esp=.9 vmi=.45 vde=5 efb=.6|Hallprobe||x.....o.........|0 12|m7
-@Band & Staub|o1w=2 o2w=0 o2l=.45 cut=1100 res=.2 fen=.3 fd=.35 fs=.15 ad=.6 as=.2 ar=.4 cty=5 lon=1 lbi=11 lra=13000 lhi=.35 lcr=.35 lmi=.6 ton=1 ttl=5 ttr=7 tfb=.5 tle=.45 two=.6 tlp=2400 eon=0 vmi=.2 dam=.4 dri=.6|bpm=92 g=.9
+@Tape & Dust|o1w=2 o2w=0 o2l=.45 cut=1100 res=.2 fen=.3 fd=.35 fs=.15 ad=.6 as=.2 ar=.4 cty=5 lon=1 lbi=11 lra=13000 lhi=.35 lcr=.35 lmi=.6 ton=1 ttl=5 ttr=7 tfb=.5 tle=.45 two=.6 tlp=2400 eon=0 vmi=.2 dam=.4 dri=.6|bpm=92 g=.9
 Verstaubt||Plattenteller|ssw=.35|x.....x...x.....|0 -2 -4|m9 m9 maj7
 Kassettendeck|two=1 dri=.9 lra=10000|Rückspulen|ssw=.3|x..x....x..x..T.|0 0 -4 -2|m7 m7 maj7 7
 Dachboden|lcr=.8 cut=700|Dielen|ssw=.3|x.......x.x.....|0 5 3|m9 m7 maj7
@@ -126,7 +126,7 @@ Déjà-vu|rti=8 ton=1 ttl=8 ttr=11 tle=.4|Schon gehört||x.......o.......|0 0|m9
 Nachsog|uon=1 ude=.5 rti=8|Unterströmung||x..x..R..x..x..T|0 0 0 -2 -2 3|m7
 Glasrückwärts|o1w=6 pw=.5 cut=3500 ad=1.2 rti=11|Scherben||x....x....x.....|12 15 10|m7 maj7 7sus4
 Letzter Zug|rti=12 vde=6 cut=800|Gleis 9|sle=32|x.......R.......x.........R.....|0 0 -4 -2|m9 m9 maj9 9sus4
-@Pads & Nebel|o1w=4 o2w=0 o2d=14 fat=.6 sub=.25 cut=1100 res=.12 fen=.2 fa=.8 fd=2 fs=.5 fr=2 aa=.5 ad=1.5 as=.8 ar=2.2 cty=5 con=1 cmi=.45 eon=1 eti=5 emo=4 efb=.4 ese=.2 ele=.35 vsi=.85 vde=7 vmi=.5 spr=.9 l1c=.15 l1r=.07|bpm=110 g=1 sra=5
+@Pads & Fog|o1w=4 o2w=0 o2d=14 fat=.6 sub=.25 cut=1100 res=.12 fen=.2 fa=.8 fd=2 fs=.5 fr=2 aa=.5 ad=1.5 as=.8 ar=2.2 cty=5 con=1 cmi=.45 eon=1 eti=5 emo=4 efb=.4 ese=.2 ele=.35 vsi=.85 vde=7 vmi=.5 spr=.9 l1c=.15 l1r=.07|bpm=110 g=1 sra=5
 Nebelmaschine||Schwaden||x-------x-------|0 -4|m9 maj9
 Nordlicht|vsh=.45 cut=1800 pon=1 pra=.05|Polarnacht||x-------x-------|0 -2|m11 9sus4
 Wolkendecke|cut=700 aa=1.2|Bedeckt||x---------------|0 -4|m9
@@ -147,7 +147,7 @@ Moorlicht|pon=1 pra=.1 pfb=.75 cut=950|Irrlicht||x-----x-----x---|0 1 -2|m9 maj7
 Weichzeichner|cut=1300 res=0 fat=.9 two=.5|Unscharf||x-------x---x---|0 -4 -2|m9 maj9 9sus4
 Dunstglocke|cty=20 cut=1000 ar=4|Smog||x-------x-------|0 -2|9sus4
 Ewiges Eis|vsh=.6 vde=20 cut=1600 ar=5|Gletscher|bpm=90|x---------------|0 -5|m11 maj9
-@Tasten & Glocken|o1w=6 pw=.3 o2w=3 o2o=0 o2l=.35 sub=.1 cut=4500 res=.08 fen=.1 fd=.4 ad=1 as=.08 ar=.6 fve=.2 cty=4 eon=1 eti=2 emo=5 efb=.45 ese=.35 ele=.5 vde=4 vmi=.32 dam=.12 spr=.7|bpm=116 g=.8
+@Keys & Bells|o1w=6 pw=.3 o2w=3 o2o=0 o2l=.35 sub=.1 cut=4500 res=.08 fen=.1 fd=.4 ad=1 as=.08 ar=.6 fve=.2 cty=4 eon=1 eti=2 emo=5 efb=.45 ese=.35 ele=.5 vde=4 vmi=.32 dam=.12 spr=.7|bpm=116 g=.8
 Glockenturm|pw=.7 ad=2 ar=1.5|Vollgeläut||x.....x.....x...|12 7 3|m7
 Rhodium|pw=.12 con=1 cmi=.4 l2a=.2 l2r=5|Barhocker|ssw=.25|x..x..x.....x...|0 0 -2 -4|m9 m9 9 maj9
 Spieluhr|coc=1 ad=.6 cty=0 o2l=.1|Aufgezogen||x.x.x.x.x.x.x.x.|12 15 19 22 19 15 14 10|Einzelton
@@ -168,7 +168,7 @@ Schlittenglocken|o1l=.6 noi=.12 coc=1 ad=.2 as=0|Schlittenfahrt|bpm=124|x.x.x.x.
 Dubpiano|ese=.8 efb=.72 ad=.35 cut=2200|Studio Zwei||....x.......x.T.|0 0 -2|m7 m7 Dur
 Fernmelder|pw=.95 cty=2 ad=.1 as=0 ese=.6|Morsezeichen||x.x.x-..x-x-..x.|12 12 12 19 19 12|Oktave
 Zuckerguss|cty=13 con=1 vsh=.3 cut=3800|Dessert||x..x..x...x.....|0 0 5 3|6/9 6/9 maj7 maj9
-@Dunkel & Industrie|o1w=1 o2w=0 o2o=-1 pw=.25 sub=.4 cut=420 res=.45 fen=.5 fd=.25 fs=.1 fdr=.5 ad=.35 as=.15 ar=.3 cty=4 dam=.6 dto=.4 eon=1 eti=2 emo=6 efb=.65 ese=.45 ele=.55 etr=.3 vda=.75 vde=4 vmi=.3 pon=0|bpm=130 g=.7
+@Dark & Industrial|o1w=1 o2w=0 o2o=-1 pw=.25 sub=.4 cut=420 res=.45 fen=.5 fd=.25 fs=.1 fdr=.5 ad=.35 as=.15 ar=.3 cty=4 dam=.6 dto=.4 eon=1 eti=2 emo=6 efb=.65 ese=.45 ele=.55 etr=.3 vda=.75 vde=4 vmi=.3 pon=0|bpm=130 g=.7
 Heizkraftwerk||Schichtbeginn||x..x..x...x..x..|0 0 1 0 0|m7
 Schwerindustrie|dam=.9 lon=1 lbi=8 lra=9000|Walzstraße||x...x.x.x...x.T.|0 0 0 0 1|m
 Abraumhalde|cut=260 coc=-1 vde=8|Tagebau||x.......x..x....|0 -1 0|m9

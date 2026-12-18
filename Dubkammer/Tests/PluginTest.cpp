@@ -37,6 +37,9 @@ int main (int argc, char** argv)
         DubkammerProcessor a, c; juce::Random r (7); for (int i = 0; i < dub::NP; ++i) a.param (i)->setValueNotifyingHost (r.nextFloat()); a.setStep (5, 1, -7); a.setStep (5, 4, 3.5f); a.uiInfo = "{\"sN\":\"Löwe\"}"; juce::MemoryBlock m; a.getStateInformation (m); c.setStateInformation (m.getData(), (int) m.getSize());
         bool ok = true; for (int i = 0; i < dub::NP; ++i) { const float x = a.value (i), y = c.value (i); if (std::abs (x - y) > 1e-3f * juce::jmax (1.f, std::abs (x))) { ok = false; std::cout << dub::kParams[i].id << " " << x << " " << y << "\n"; } } float s[dub::MAXSTEP][dub::STEPF]; c.getSteps (s);
         check (ok, "Alle Regler kommen aus dem Projekt zurück"); check (s[5][1] == -7 && s[5][4] == 3.5f && c.uiInfo == a.uiInfo, "Sequenz und Namen kommen zurück"); c.setStateInformation ("Quatsch", 7); check (true, "Defekter Zustand stürzt nicht ab");
+        {   // Projekt aus 1.1: 64 x 8 Werte, keine Modulations-Regler
+            if (auto x = juce::AudioProcessor::getXmlFromBinary (m.getData(), (int) m.getSize())) { juce::StringArray o; for (int i = 0; i < 64; ++i) for (int f = 0; f < 8; ++f) o.add (i == 40 && f == 1 ? "5" : f == 2 ? "-1" : "0"); x->setAttribute ("steps", o.joinIntoString (" ")); juce::MemoryBlock old; juce::AudioProcessor::copyXmlToBinary (*x, old); DubkammerProcessor q; q.setStateInformation (old.getData(), (int) old.getSize()); q.getSteps (s); check (s[40][1] == 5 && s[40][8] == 1 && s[40][9] == .5f, "Projekt aus Version 1.1 lädt richtig"); } else check (false, "XML");
+        }
     }
     {
         DubkammerProcessor p; Head h; h.bpm = 97; p.setPlayHead (&h); p.setPlayConfigDetails (0, 2, 48000, 480); p.prepareToPlay (48000, 480); p.param (idx ("son"))->setValueNotifyingHost (1); juce::AudioBuffer<float> b (2, 480); auto run = [&] (int n) { for (int k = 0; k < n; ++k) { juce::MidiBuffer m; p.processBlock (b, m); h.ppq += 480. / 48000 * h.bpm / 60; } };

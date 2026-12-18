@@ -4,7 +4,7 @@
 static dub::Engine* e; static dub::Render* r; static float L[128], R[128]; 
 X(init) void init(float sr) { e = new dub::Engine(); e->prepare(sr); }
 X(par) void par(int i, float v) { if (i >= 0 && i < dub::NP) e->P[i] = v; }
-X(stp) void stp(int s, int f, float v) { if (s >= 0 && s < dub::MAXSTEP && f >= 0 && f < 8) e->step[s][f] = v; }
+X(stp) void stp(int s, int f, float v) { if (s >= 0 && s < dub::MAXSTEP && f >= 0 && f < dub::STEPF) e->step[s][f] = v; }
 X(note) void note(int n, float v) { e->noteOn(n, v); }
 X(alloff) void alloff() { e->allOff(); }
 X(restart) void restart() { e->restart(); }

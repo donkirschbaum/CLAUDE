@@ -12,6 +12,7 @@ def opts(s):
     return d
 lev=json.load(open(H+"/levels.json")) if os.path.exists(H+"/levels.json") else {}
 cats,snd,seq=[],[],[]
+ALIAS={"Einzelton":"Single Note","Quinte":"Fifth","Oktave":"Octave","Dur":"maj","Quarten":"Quartal"}
 for ln in open(H+"/bank.txt",encoding="utf-8"):
     ln=ln.rstrip("\n")
     if not ln or ln[0]=="#": continue
@@ -20,7 +21,7 @@ for ln in open(H+"/bank.txt",encoding="utf-8"):
     n,o,qn,qo,rh,no,ch=f; ci=len(cats)-1
     s={**cb,**opts(o)}; s["cut"]=round(min(18000,s["cut"]*1.45),1); s["lev"]=lev.get(n,0.0); snd.append((n,ci,s))
     q={**cs,**opts(qo)}; gate=q.pop("g",.8); q["sle"]=len(rh); assert len(rh) in (12,16,32),(qn,len(rh))
-    notes=[int(x) for x in no.split()]; cho=[CN.index(c) for c in ch.split()] if ch.split() else [-1]
+    notes=[int(x) for x in no.split()]; cho=[CN.index(ALIAS.get(c,c)) for c in ch.split()] if ch.split() else [-1]
     # "m7 offen" enthält ein Leerzeichen und wird in bank.txt nicht benutzt
     steps=[[0,0,-1,.8,gate,0,0,1] for _ in range(32)]; k=0; last=None
     for i,c in enumerate(rh):

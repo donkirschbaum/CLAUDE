@@ -8,7 +8,7 @@ static juce::AudioProcessorValueTreeState::ParameterLayout layout()
     for (const auto& k : kParams)
     {
         const juce::ParameterID id (k.id, 1);
-        static const std::pair<const char*, const char*> gn[] = { { "osc1", "Osz 1" }, { "osc2", "Osz 2" }, { "mix", "Mischung" }, { "filter", "Filter" }, { "fenv", "Filter-Hülle" }, { "aenv", "Lautstärke-Hülle" }, { "lfo1", "LFO 1" }, { "lfo2", "LFO 2" }, { "chord", "Akkord" }, { "drive", "Drive" }, { "phaser", "Phaser" }, { "chorus", "Chorus" }, { "reverse", "Reverse" }, { "echo", "Space Echo" }, { "tape", "Tape Delay" }, { "reverb", "Hall" }, { "pan", "Auto-Pan" }, { "pump", "Pump" }, { "lofi", "Lo-Fi" }, { "out", "Ausgang" }, { "seq", "Sequencer" }, { "global", "" } };
+        static const std::pair<const char*, const char*> gn[] = { { "osc1", "Osc 1" }, { "osc2", "Osc 2" }, { "mix", "Mix" }, { "filter", "Filter" }, { "fenv", "Filter Env" }, { "aenv", "Amp Env" }, { "lfo1", "LFO 1" }, { "lfo2", "LFO 2" }, { "chord", "Chord" }, { "drive", "Drive" }, { "phaser", "Phaser" }, { "chorus", "Chorus" }, { "reverse", "Reverse" }, { "echo", "Space Echo" }, { "tape", "Tape Delay" }, { "reverb", "Reverb" }, { "pan", "Auto Pan" }, { "pump", "Pump" }, { "lofi", "Lo-Fi" }, { "out", "Output" }, { "seq", "Sequencer" }, { "global", "" } };
         juce::String name = juce::String::fromUTF8 (k.name);
         for (auto& g : gn) if (juce::String (g.first) == k.group) { const auto t = juce::String::fromUTF8 (g.second); if (t.isNotEmpty() && t != name) name = t + ": " + name; }
         if (k.kind == 'c')      l.add (std::make_unique<juce::AudioParameterChoice> (id, name, juce::StringArray::fromTokens (juce::String::fromUTF8 (k.info), "|", ""), (int) k.def));
@@ -35,7 +35,7 @@ DubkammerProcessor::DubkammerProcessor()
     const auto& s = kSounds[0]; const auto& q = kSeqs[0];
     for (int k = 0; k < s.n; ++k) par[(size_t) s.set[k].p]->setValueNotifyingHost (par[(size_t) s.set[k].p]->convertTo0to1 (s.set[k].v));
     for (int k = 0; k < NSEQP; ++k) par[(size_t) (SEQ0 + k)]->setValueNotifyingHost (par[(size_t) (SEQ0 + k)]->convertTo0to1 (q.p[k]));
-    for (int i = 0; i < MAXSTEP; ++i) for (int f = 0; f < STEPF; ++f) steps[i][f] = i < (int) q.p[1] ? q.s[i].v[f] : (f == 2 ? -1.f : f == 3 || f == 4 ? .8f : f == 7 ? 1.f : 0.f);
+    for (int i = 0; i < MAXSTEP; ++i) for (int f = 0; f < STEPF; ++f) steps[i][f] = i < (int) q.p[1] && f < 8 ? q.s[i].v[f] : (f == 2 ? -1.f : f == 3 || f == 4 ? .8f : f == 7 || f == 8 ? 1.f : f == 9 ? .5f : 0.f);
 }
 
 void DubkammerProcessor::prepareToPlay (double sr, int) { for (int i = 0; i < NP; ++i) engine.P[i] = value (i); engine.prepare (sr); dirty = true; }
@@ -77,10 +77,11 @@ void DubkammerProcessor::setStateInformation (const void* d, int n)
 {
     const auto x = getXmlFromBinary (d, n); if (x == nullptr || ! x->hasTagName (apvts.state.getType())) return; const auto t = juce::ValueTree::fromXml (*x);
     apvts.replaceState (t); const auto s = juce::StringArray::fromTokens (t["steps"].toString(), " ", "");
-    if (s.size() == MAXSTEP * STEPF || s.size() == 32 * STEPF)      // Projekte aus 1.0 hatten 32 Schritte
+    const int w = s.size() == MAXSTEP * STEPF ? STEPF : 8;             // Projekte aus 1.0 (32 x 8) und 1.1 (64 x 8) weiter laden
+    if (s.size() == MAXSTEP * STEPF || s.size() == MAXSTEP * 8 || s.size() == 32 * 8)
     {
-        float a[MAXSTEP][STEPF] {}; for (auto& r : a) { r[2] = -1; r[3] = r[4] = .8f; r[7] = 1; }
-        for (int i = 0; i < s.size(); ++i) a[i / STEPF][i % STEPF] = s[i].getFloatValue(); setSteps (a);
+        float a[MAXSTEP][STEPF] {}; for (auto& r : a) { r[2] = -1; r[3] = r[4] = .8f; r[7] = r[8] = 1; r[9] = .5f; }
+        for (int i = 0; i < s.size(); ++i) a[i / w][i % w] = s[i].getFloatValue(); setSteps (a);
     }
     uiInfo = t["info"].toString(); editorW = juce::jlimit (760, 2400, (int) t.getProperty ("w", 1180)); editorH = juce::jlimit (560, 1600, (int) t.getProperty ("h", 880)); ++stateVersion;
 }
@@ -89,7 +90,7 @@ DubkammerProcessor::Job DubkammerProcessor::exportJob (int bars, bool loop) cons
     Job j; for (int i = 0; i < NP; ++i) j.p[(size_t) i] = value (i); for (int i : { pson, phst, phol, pthr, pfrz }) j.p[(size_t) i] = 0; getSteps (j.steps); const float b = meter[12].load(); j.bpm = meter[14].load() > .5f && b > 20 ? b : value (pbpm); j.p[pbpm] = (float) j.bpm;
     j.rate = getSampleRate() > 0 ? getSampleRate() : 48000.0; j.bars = bars; j.loop = loop; j.trans = value (pson) > .5f ? (int) meter[15].load() : 0;
     auto n = juce::JSON::parse (uiInfo)["sN"].toString(); if (n.isEmpty()) n = juce::String::fromUTF8 (kSounds[0].name);
-    j.name = juce::File::createLegalFileName ("Dubkammer " + n + " " + juce::String (juce::roundToInt (j.bpm)) + " BPM " + juce::String (bars) + (bars == 1 ? " Takt" : " Takte") + (loop ? "" : " Ausklang")); return j;
+    j.name = juce::File::createLegalFileName ("Dubkammer " + n + " " + juce::String (juce::roundToInt (j.bpm)) + " BPM " + juce::String (bars) + (bars == 1 ? " Bar" : " Bars") + (loop ? "" : " Tail")); return j;
 }
 juce::String DubkammerProcessor::Job::key() const
 {
