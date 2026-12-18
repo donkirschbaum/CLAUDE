@@ -19,6 +19,8 @@ EMSCRIPTEN_KEEPALIVE float* vk_r() { return R; }
 EMSCRIPTEN_KEEPALIVE uint8_t* vk_in() { return in; }
 EMSCRIPTEN_KEEPALIVE const char* vk_text() { return txt; }
 EMSCRIPTEN_KEEPALIVE void vk_factory(int i) { toFlat(factory(i)); }
+EMSCRIPTEN_KEEPALIVE void vk_pattern(int i) { Patch p; applyPattern(p, pattern(i)); toFlat(p); }
+EMSCRIPTEN_KEEPALIVE void vk_restart() { E->restart = true; }
 EMSCRIPTEN_KEEPALIVE void vk_neutral() { toFlat(Patch()); }
 EMSCRIPTEN_KEEPALIVE int vk_import(int n) { Patch p; if (!importXd(in, (size_t)n, p)) return 0; toFlat(p); return 1; }
 EMSCRIPTEN_KEEPALIVE void vk_apply() {
@@ -38,6 +40,7 @@ EMSCRIPTEN_KEEPALIVE const char* vk_json() {                       // Parametert
     auto s = [](const char* t) { return "\"" + std::string(t ? t : "") + "\""; }; js = "{\"defs\":[";
     for (int i = 0; i < NUM_PARAMS; ++i) { const Def& d = defs()[i]; js += std::string(i ? "," : "") + "[" + s(d.id) + "," + s(d.name) + "," + std::to_string(d.kind) + "," + std::to_string(d.lo) + "," + std::to_string(d.hi) + "," + std::to_string(d.def) + "," + s(d.choices) + "]"; }
     js += "],\"bank\":["; for (int i = 0; i < 128; ++i) { const std::string b = kBank[i]; js += (i ? "," : "") + s(b.substr(0, b.find(';')).c_str()); }
-    js += "],\"cats\":["; for (int i = 0; i < 8; ++i) js += (i ? "," : "") + s(kCats[i]); js += "],\"chords\":["; for (int i = 0; i < 14; ++i) js += (i ? "," : "") + s(kChordNames[i]); js += "],\"arps\":["; for (int i = 0; i < 13; ++i) js += (i ? "," : "") + s(kArpNames[i]); js += "]}"; return js.c_str();
+    js += "],\"cats\":["; for (int i = 0; i < 8; ++i) js += (i ? "," : "") + s(kCats[i]); js += "],\"chords\":["; for (int i = 0; i < 14; ++i) js += (i ? "," : "") + s(kChordNames[i]); js += "],\"arps\":["; for (int i = 0; i < 13; ++i) js += (i ? "," : "") + s(kArpNames[i]); js += "],\"pats\":["; for (int i = 0; i < 128; ++i) js += (i ? "," : "") + s(pattern(i).name.c_str());
+    js += "],\"tool\":["; for (int i = 0; i < TOOLCHORDS; ++i) { js += std::string(i ? "," : "") + "[" + s(kTool[i].name) + "," + s(kTool[i].suffix); for (int k = 0; k < kTool[i].n; ++k) js += "," + std::to_string(kTool[i].iv[k]); js += "]"; } js += "]}"; return js.c_str();
 }
 }

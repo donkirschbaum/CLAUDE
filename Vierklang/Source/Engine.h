@@ -56,6 +56,7 @@ public:
     float p[NUM_PARAMS];                                                         // Reglerwerte (vom Prozessor gesetzt)
     float e[NUM_PARAMS];                                                         // wirksame Werte nach Motion/Modrad/Glättung
     Seq seq;
+    std::atomic<bool> restart { false };                                            // Sequencer von vorn
     std::atomic<int> uiStep { -1 }, uiVoices { 0 }, recStep { -1 };
     static constexpr int SCOPE = 1024;
     std::atomic<float> scope[4][SCOPE]; std::atomic<int> scopePos { 0 };
@@ -66,7 +67,7 @@ public:
         sr = (float)rate; osr = sr * 2;
         uint32_t k = 1;
         for (auto& v : vo) { v = Voice(); v.rng.s = 977u * k + 31u; v.mu.init(osr, k); v.d1 = v.rng.bi(); v.d2 = v.rng.bi(); v.dc = v.rng.bi(); ++k; }
-        mf.init(sr); df.init(sr); rf.init(sr); nHeld = nSeq = nLatch = recKeys = 0; ctl = 0; pos = 0; lastStep = -1; arpRun = seqWas = sustain = false; glideFrom = -1;
+        mf.init(sr); df.init(sr); rf.init(sr); nHeld = nSeq = nLatch = recKeys = 0; ctl = 0; pos = 0; lastStep = -1; arpRun = seqWas = sustain = false; glideFrom = -1; uiStep = -1;
         for (int i = 0; i < NUM_PARAMS; ++i) e[i] = p[i];
         lastVM = ic(pVMode); scEvery = std::max(1, (int)(sr / 24000.f + 0.5f));
     }
@@ -142,7 +143,7 @@ private:
     int ic(P i) const { return (int)(e[i] + 0.5f); }
     int nv() const { return e[pVoices] > 0.5f ? 8 : 4; }
     bool arpOn() const { return ic(pVMode) == 3; }
-    bool keySeq() const { return ic(pSMode) == 3; }
+    bool keySeq() const { return (int)(p[pSMode] + 0.5f) == 2 && p[pSRun] > 0.5f; }
 
     void addHeld(int n, float v) {
         for (int i = 0; i < nHeld; ++i) if (held[i] == n) { hvel[i] = v; return; }
@@ -199,11 +200,12 @@ private:
 
     // ---- Sequencer / Arp
     void seqNotes(int s, double stepSamples) {
+        const double gf = p[pSGate] <= 0.5f ? 0.1 + 1.8 * p[pSGate] : 2.0 * p[pSGate];            // Notenlänge 10..200 %
         if (!seq.on[s]) { for (int i = 0; i < nSeq; ++i) if (sn[i].tie) sn[i].left = 0; return; }
         bool cont[POLY] {};
         for (int i = 0; i < nSeq; ++i) if (sn[i].tie) {
             bool c = false;
-            for (int k = 0; k < POLY; ++k) if (seq.vel[s][k] && seq.note[s][k] + seqTr == sn[i].note) { cont[k] = c = true; const int g = seq.gate[s][k]; sn[i].tie = g >= TIE; sn[i].left = g >= TIE ? 1e12 : stepSamples * g * 0.01; }
+            for (int k = 0; k < POLY; ++k) if (seq.vel[s][k] && seq.note[s][k] + seqTr == sn[i].note) { cont[k] = c = true; const int g = seq.gate[s][k]; sn[i].tie = g >= TIE; sn[i].left = g >= TIE ? 1e12 : stepSamples * g * 0.01 * gf; }
             if (!c) sn[i].left = 0;
         }
         for (int i = 0; i < nSeq;) if (sn[i].left <= 0) { release(sn[i].note); sn[i] = sn[--nSeq]; } else ++i;
@@ -212,21 +214,22 @@ private:
             const int n = std::min(127, std::max(0, (int)seq.note[s][k] + seqTr)), g = seq.gate[s][k];
             for (int i = 0; i < nSeq;) if (sn[i].note == n) sn[i] = sn[--nSeq]; else ++i;
             start(n, (float)v / 127.f);
-            if (nSeq < 32) sn[nSeq++] = { n, g >= TIE ? 1e12 : std::max(32.0, stepSamples * g * 0.01), g >= TIE };
+            if (nSeq < 32) sn[nSeq++] = { n, g >= TIE ? 1e12 : std::max(32.0, stepSamples * g * 0.01 * gf), g >= TIE };
         }
     }
     void stopSeqNotes() { for (int i = 0; i < nSeq; ++i) release(sn[i].note); nSeq = 0; }
 
     void clocks(const Transport& tp, double bpm) {
         for (int i = 0; i < nSeq;) { sn[i].left -= CT; if (sn[i].left <= 0) { release(sn[i].note); sn[i] = sn[--nSeq]; } else ++i; }
-        const int sm = (int)(p[pSMode] + 0.5f); const double beats = CT / (double)sr * bpm / 60.0;
+        const int sm = p[pSRun] > 0.5f ? (int)(p[pSMode] + 0.5f) + 1 : 0; const double beats = CT / (double)sr * bpm / 60.0;
         if (recStep.load() < 0 && recKeys) recKeys = 0;
         const bool latched = p[pLatch] > 0.5f && nLatch > 0;
         const bool run = recStep.load() < 0 && (sm == 1 ? tp.playing : sm == 2 ? true : sm == 3 ? (nHeld > 0 || latched) : false);
         float lanePos = -1;
+        if (restart.exchange(false)) { pos = 0; lastStep = -1; if (!run) uiStep.store(-1); }
         if (run) {
-            static const double sl[5] = {0.25,0.5,1,2,4}; const double len = sl[(int)(p[pSRes] + 0.5f)]; const int N = std::max(1, (int)(p[pSLen] + 0.5f));
-            if (!seqWas) { pos = 0; lastStep = -1; }
+            static const double sl[10] = {0.125,1/6.0,0.25,1/3.0,0.375,0.5,0.75,1,2,4}; const double len = sl[std::min(9, std::max(0, (int)(p[pSRes] + 0.5f)))]; const int N = std::max(1, (int)(p[pSLen] + 0.5f));
+            if (!seqWas) { pos = sm == 3 ? 0 : std::floor(pos / len + 1e-6) * len; lastStep = -1; }          // Pause hält die Position
             double x = (sm == 1 ? tp.ppq : pos) / len; if (x < 0) x = x - N * std::floor(x / N);
             const double pair = std::floor(x / 2) * 2, in = x - pair, sw = 1.0 + 0.5 * p[pSSwing];       // Swing verschiebt jeden zweiten Step
             const long long abs = (long long)pair + (in + 1e-6 >= sw ? 1 : 0);
@@ -241,7 +244,7 @@ private:
                 if (seq.laneSmooth[l]) v = lerp(v, seq.lval[l][b], (float)frac);
                 const Def& df_ = defs()[t]; motion[t] = df_.lo + v * (df_.hi - df_.lo); hasMotion[t] = true;
             }
-        } else if (seqWas) { stopSeqNotes(); lastStep = -1; uiStep.store(-1); }
+        } else if (seqWas) { stopSeqNotes(); lastStep = -1; if (sm != 0) uiStep.store(-1); }
         seqWas = run;
 
         if (arpOn() && sm != 3) {
@@ -292,7 +295,7 @@ private:
     }
     void control(const Transport& tp) {
         for (auto& h : hasMotion) h = false;
-        const double bpm = (p[pSMode] > 1.5f || tp.bpm <= 0) ? p[pBpm] : tp.bpm;
+        const double bpm = ((p[pSMode] > 0.5f && p[pSRun] > 0.5f) || tp.bpm <= 0) ? p[pBpm] : tp.bpm;
         clocks(tp, bpm);
         const float sm = 1.f - std::exp(-(float)CT / (0.006f * sr));
         for (int i = 0; i < NUM_PARAMS; ++i) {

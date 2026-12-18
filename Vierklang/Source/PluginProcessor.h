@@ -27,7 +27,7 @@ public:
 
     // Presets
     struct User { juce::String name, group; juce::File file; };
-    void loadPatch(const vk::Patch&, int factoryIndex);
+    void loadPatch(const vk::Patch&, int factoryIndex, bool keepTransport = true);
     vk::Patch currentPatch() const;
     void loadUser(const juce::File&);
     void saveUser(const juce::String& name, const juce::String& group = "Eigene");
@@ -35,6 +35,20 @@ public:
     juce::Array<User> listUser() const;
     static juce::File userDir();
     void step(int dir);
+
+    // Sequenzen (nur Noten, Raster und Swing; der Klang bleibt)
+    void usePattern(const vk::Pattern&);
+    bool loadUserPattern(const juce::File&);
+    void saveUserPattern(const juce::String&);
+    juce::Array<juce::File> listPatterns() const;
+    static juce::File patternDir() { return userDir().getSiblingFile("Sequenzen"); }
+    void stepPattern(int dir);
+    void edited() { if (!patternName.endsWith(" *")) { patternName << " *"; ++patchSerial; } }
+    juce::String patternName;
+
+    // Verlauf: Zurück / Vor durch alle Änderungen
+    void commit(); void travel(int dir);
+    bool canUndo() const { return hpos > 0; } bool canRedo() const { return hpos + 1 < (int)hist.size(); }
 
     juce::AudioProcessorValueTreeState apvts;
     vk::Engine engine;
@@ -48,6 +62,8 @@ private:
     static bool fromXml(const juce::XmlElement&, vk::Patch&);
     std::atomic<float>* raw[vk::NUM_PARAMS] {};
     std::atomic<int> program { 0 }; std::atomic<bool> resetFlag { false };
+    struct Snap { vk::Patch p; int program; juce::File file; }; std::vector<Snap> hist; int hpos = -1;
+    static bool same(const vk::Patch&, const vk::Patch&);
     juce::String bankNames[128]; juce::File currentFile;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(VierklangProcessor)
 };

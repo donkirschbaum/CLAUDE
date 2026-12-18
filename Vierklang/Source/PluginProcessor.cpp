@@ -24,7 +24,8 @@ VierklangProcessor::VierklangProcessor()
 {
     for (int i = 0; i < NUM_PARAMS; ++i) raw[i] = apvts.getRawParameterValue(defs()[i].id);
     for (int i = 0; i < 128; ++i) bankNames[i] = u8(factory(i).name);
-    loadPatch(factory(32), 32);
+    auto first = factory(32); if (wrapperType != wrapperType_Standalone) first.p[pSMode] = 0;      // in der DAW folgt der Sequencer dem Host
+    loadPatch(first, 32, false);
 }
 bool VierklangProcessor::isBusesLayoutSupported(const BusesLayout& b) const { return b.getMainOutputChannelSet() == juce::AudioChannelSet::stereo() || b.getMainOutputChannelSet() == juce::AudioChannelSet::mono(); }
 void VierklangProcessor::prepareToPlay(double sr, int) { for (int i = 0; i < NUM_PARAMS; ++i) engine.p[i] = raw[i]->load(); engine.prepare(sr); }
@@ -65,22 +66,22 @@ void VierklangProcessor::processBlock(juce::AudioBuffer<float>& buf, juce::MidiB
 }
 
 // ---- Presets und Zustand
-void VierklangProcessor::loadPatch(const Patch& p, int idx)
+void VierklangProcessor::loadPatch(const Patch& p, int idx, bool keep)
 {
     engine.recStep = -1;
-    for (int i = 0; i < NUM_PARAMS; ++i) if (auto* q = apvts.getParameter(defs()[i].id)) q->setValueNotifyingHost(q->convertTo0to1(p.p[i]));
-    engine.seq = p.seq; patchName = u8(p.name); patchGroup = u8(p.cat); if (idx >= 0) { program = idx; currentFile = juce::File(); } ++patchSerial;
+    for (int i = 0; i < NUM_PARAMS; ++i) if (keep && (i == pSRun || i == pSMode)) continue; else if (auto* q = apvts.getParameter(defs()[i].id)) q->setValueNotifyingHost(q->convertTo0to1(p.p[i]));
+    engine.seq = p.seq; patchName = u8(p.name); patchGroup = u8(p.cat); patternName = u8(p.pat); if (idx >= 0) { program = idx; currentFile = juce::File(); } ++patchSerial; commit();
 }
 Patch VierklangProcessor::currentPatch() const
 {
     Patch p; for (int i = 0; i < NUM_PARAMS; ++i) p.p[i] = raw[i]->load();
-    p.seq = engine.seq; p.name = patchName.toStdString(); p.cat = patchGroup.toStdString(); return p;
+    p.seq = engine.seq; p.name = patchName.toStdString(); p.cat = patchGroup.toStdString(); p.pat = patternName.toStdString(); return p;
 }
 void VierklangProcessor::setCurrentProgram(int i) { if (juce::isPositiveAndBelow(i, 128) && i != program.load()) loadPatch(factory(i), i); }
 
 std::unique_ptr<juce::XmlElement> VierklangProcessor::toXml(const Patch& p)
 {
-    auto x = std::make_unique<juce::XmlElement>("VIERKLANG"); x->setAttribute("name", u8(p.name)); x->setAttribute("group", u8(p.cat));
+    auto x = std::make_unique<juce::XmlElement>("VIERKLANG"); x->setAttribute("name", u8(p.name)); x->setAttribute("group", u8(p.cat)); x->setAttribute("pattern", u8(p.pat));
     auto* q = x->createNewChildElement("P"); for (int i = 0; i < NUM_PARAMS; ++i) q->setAttribute(defs()[i].id, p.p[i]);
     auto* s = x->createNewChildElement("SEQ"); juce::StringArray on;
     for (int i = 0; i < STEPS; ++i) { on.add(juce::String((int)p.seq.on[i])); juce::StringArray nn; for (int k = 0; k < POLY; ++k) if (p.seq.vel[i][k]) nn.add(juce::String((int)p.seq.note[i][k]) + ":" + juce::String((int)p.seq.vel[i][k]) + ":" + juce::String((int)p.seq.gate[i][k])); s->setAttribute("s" + juce::String(i), nn.joinIntoString(" ")); }
@@ -92,7 +93,8 @@ bool VierklangProcessor::fromXml(const juce::XmlElement& x, Patch& p)
 {
     if (!x.hasTagName("VIERKLANG")) return false;
     p = Patch(); p.name = x.getStringAttribute("name", "Ohne Namen").toStdString(); p.cat = x.getStringAttribute("group", "Eigene").toStdString();
-    if (auto* q = x.getChildByName("P")) for (int i = 0; i < NUM_PARAMS; ++i) { const Def& d = defs()[i]; p.p[i] = juce::jlimit(d.lo, d.hi, (float)q->getDoubleAttribute(d.id, d.def)); }
+    if (auto* q = x.getChildByName("P")) for (int i = 0; i < NUM_PARAMS; ++i) { const Def& d = defs()[i]; p.p[i] = juce::jlimit(d.lo, i == pSMode ? 3.f : d.hi, (float)q->getDoubleAttribute(d.id, d.def)); if (i == NUM_PARAMS - 1 && !q->hasAttribute("srun")) migrate10(p.p); }
+    p.pat = x.getStringAttribute("pattern", "Eigenes Muster").toStdString(); p.p[pSMode] = juce::jmin(2.f, p.p[pSMode]);
     if (auto* s = x.getChildByName("SEQ")) {
         const auto on = juce::StringArray::fromTokens(s->getStringAttribute("on"), " ", "");
         for (int i = 0; i < STEPS; ++i) { p.seq.on[i] = i < on.size() ? (on[i].getIntValue() ? 1 : 0) : 1;
@@ -104,7 +106,7 @@ bool VierklangProcessor::fromXml(const juce::XmlElement& x, Patch& p)
 void VierklangProcessor::getStateInformation(juce::MemoryBlock& m) { auto x = toXml(currentPatch()); x->setAttribute("program", program.load()); copyXmlToBinary(*x, m); }
 void VierklangProcessor::setStateInformation(const void* d, int n)
 {
-    Patch p; if (auto x = getXmlFromBinary(d, n)) if (fromXml(*x, p)) { loadPatch(p, -1); program = juce::jlimit(0, 127, x->getIntAttribute("program")); }
+    Patch p; if (auto x = getXmlFromBinary(d, n)) if (fromXml(*x, p)) { loadPatch(p, -1, false); program = juce::jlimit(0, 127, x->getIntAttribute("program")); }
 }
 
 juce::File VierklangProcessor::userDir()
@@ -123,7 +125,7 @@ juce::Array<VierklangProcessor::User> VierklangProcessor::listUser() const
 }
 void VierklangProcessor::loadUser(const juce::File& f)
 {
-    Patch p; if (auto x = juce::parseXML(f)) if (fromXml(*x, p)) { loadPatch(p, -1); currentFile = f; }
+    Patch p; if (auto x = juce::parseXML(f)) if (fromXml(*x, p)) { loadPatch(p, -1); currentFile = f; if (hpos >= 0) hist[(size_t)hpos].file = f; }
 }
 void VierklangProcessor::saveUser(const juce::String& name, const juce::String& group)
 {
@@ -155,6 +157,53 @@ void VierklangProcessor::step(int dir)
 {
     if (currentFile != juce::File()) { const auto l = listUser(); for (int i = 0; i < l.size(); ++i) if (l[i].file == currentFile) { loadUser(l[(i + dir + l.size()) % l.size()].file); return; } }
     const int i = (program.load() + dir + 128) % 128; loadPatch(factory(i), i);
+}
+
+// ---- Sequenzen
+void VierklangProcessor::usePattern(const Pattern& q)
+{
+    engine.recStep = -1; Patch p = currentPatch(); applyPattern(p, q); engine.seq = p.seq; patternName = u8(q.name);
+    for (int i : { (int)pSLen, (int)pSRes, (int)pSSwing }) { auto* r = apvts.getParameter(defs()[i].id); r->setValueNotifyingHost(r->convertTo0to1(p.p[i])); }
+    ++patchSerial; commit();
+}
+bool VierklangProcessor::loadUserPattern(const juce::File& f)
+{
+    Patch p; auto x = juce::parseXML(f); if (!x || !fromXml(*x, p)) return false;
+    Pattern q; q.name = f.getFileNameWithoutExtension().toStdString(); q.seq = p.seq; q.slen = p.p[pSLen]; q.sres = p.p[pSRes]; q.swing = p.p[pSSwing]; usePattern(q); return true;
+}
+void VierklangProcessor::saveUserPattern(const juce::String& n)
+{
+    patternDir().createDirectory(); const auto legal = juce::File::createLegalFileName(n); patternName = legal; toXml(currentPatch())->writeTo(patternDir().getChildFile(legal + ".vkseq")); ++patchSerial; commit();
+}
+juce::Array<juce::File> VierklangProcessor::listPatterns() const { auto l = patternDir().findChildFiles(juce::File::findFiles, false, "*.vkseq"); l.sort(); return l; }
+void VierklangProcessor::stepPattern(int dir)
+{
+    const auto own = listPatterns(); const auto base = patternName.upToFirstOccurrenceOf(" *", false, false); const int n = 128 + own.size(); int at = dir > 0 ? -1 : 0;
+    for (int i = 0; i < 128 && at <= 0; ++i) if (u8(pattern(i).name) == base) { at = i; break; }
+    for (int i = 0; i < own.size(); ++i) if (own[i].getFileNameWithoutExtension() == base) at = 128 + i;
+    at = (at + dir + n) % n; if (at < 128) usePattern(pattern(at)); else loadUserPattern(own[at - 128]);
+}
+
+// ---- Verlauf
+bool VierklangProcessor::same(const Patch& a, const Patch& b)
+{
+    if (a.name != b.name || a.pat != b.pat) return false;
+    for (int i = 0; i < NUM_PARAMS; ++i) if (i != pSRun && std::abs(a.p[i] - b.p[i]) > 1e-6f) return false;
+    for (int s = 0; s < STEPS; ++s) { if (a.seq.on[s] != b.seq.on[s]) return false; for (int k = 0; k < POLY; ++k) if (a.seq.vel[s][k] != b.seq.vel[s][k] || a.seq.note[s][k] != b.seq.note[s][k] || a.seq.gate[s][k] != b.seq.gate[s][k]) return false; }
+    for (int l = 0; l < LANES; ++l) { if (a.seq.lane[l] != b.seq.lane[l] || a.seq.laneSmooth[l] != b.seq.laneSmooth[l]) return false; for (int s = 0; s < STEPS; ++s) if (a.seq.lval[l][s] != b.seq.lval[l][s]) return false; }
+    return true;
+}
+void VierklangProcessor::commit()
+{
+    const auto p = currentPatch(); if (hpos >= 0 && same(hist[(size_t)hpos].p, p)) return;
+    hist.resize((size_t)(hpos + 1)); hist.push_back({ p, program.load(), currentFile }); if (hist.size() > 200) hist.erase(hist.begin()); hpos = (int)hist.size() - 1;
+}
+void VierklangProcessor::travel(int dir)
+{
+    commit(); const int t = hpos + dir; if (t < 0 || t >= (int)hist.size()) return;
+    hpos = t; const Snap s = hist[(size_t)t]; engine.recStep = -1;
+    for (int i = 0; i < NUM_PARAMS; ++i) if (i != pSRun) { auto* q = apvts.getParameter(defs()[i].id); q->setValueNotifyingHost(q->convertTo0to1(s.p.p[i])); }
+    engine.seq = s.p.seq; patchName = u8(s.p.name); patchGroup = u8(s.p.cat); patternName = u8(s.p.pat); program = s.program; currentFile = s.file; hist[(size_t)t].p = currentPatch(); ++patchSerial;
 }
 
 juce::AudioProcessorEditor* VierklangProcessor::createEditor() { return new VierklangEditor(*this); }

@@ -33,7 +33,7 @@ void Look::drawButtonBackground(juce::Graphics& g, juce::Button& b, const juce::
 }
 void Look::drawButtonText(juce::Graphics& g, juce::TextButton& b, bool, bool)
 {
-    const bool big = b.getName() == "preset"; g.setFont(font(big ? 19.f : 13.f, big)); g.setColour(ink); g.drawFittedText(b.getButtonText(), b.getLocalBounds().reduced(big ? 12 : 3, 0), big ? juce::Justification::centredLeft : juce::Justification::centred, 1, .8f);
+    const bool big = b.getName() == "preset" || b.getName() == "pattern"; g.setFont(font(big ? 19.f : 13.f, big)); g.setColour(ink); g.drawFittedText(b.getButtonText(), b.getLocalBounds().reduced(big ? 12 : 3, 0), big ? juce::Justification::centredLeft : juce::Justification::centred, 1, .8f);
 }
 
 Knob::Knob(VierklangProcessor& p, int i, const char* l, juce::Colour c) : proc(p), id(i), label(u8(l)), slider(juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::NoTextBox), att(p.apvts, defs()[i].id, slider)
@@ -63,6 +63,8 @@ juce::String Knob::text() const
         case pLRate: return par(pLMode) > 1.5f ? juce::String(bars[juce::jmin(15, (int)(v * 15.999f))]) : juce::String(0.05f * std::pow(600.f, v), 2) + " Hz";
         case pDTime: return par(pDSync) > .5f ? juce::String(dl[juce::jmin(11, (int)(v * 11.999f))]) : sec(0.002f * std::pow(700.f, v));
         case pVDepth: { const int m = juce::roundToInt(par(pVMode)); if (m == 0) return v < .25f ? juce::String("Poly") : juce::String("Duo ") + juce::String(juce::roundToInt((v - .25f) / .75f * 50)) + " ct"; if (m == 1) return juce::String(juce::roundToInt(v * 50)) + " ct"; return u8(m == 2 ? kChordNames[juce::jmin(13, (int)(v * 13.999f))] : kArpNames[juce::jmin(12, (int)(v * 12.999f))]); }
+        case pSRes: return juce::StringArray::fromTokens(u8(defs()[id].choices), "|", "")[(int)v];
+        case pSGate: return juce::String(juce::roundToInt((v <= .5f ? .1f + 1.8f * v : 2 * v) * 100)) + " %";
         default: return juce::String(juce::roundToInt(v * 100)) + " %";
     }
 }
@@ -102,63 +104,98 @@ void Scope::paint(juce::Graphics& g)
     }
 }
 
+static juce::String noteName(int n) { return juce::MidiMessage::getMidiNoteName(n, true, true, 3); }
+static bool isBlack(int n) { return juce::MidiMessage::isMidiNoteBlack(n); }
+
+void Mini::paint(juce::Graphics& g)                                // Vorschau auf der Klangseite
+{
+    auto& q = proc.engine.seq; auto b = getLocalBounds().toFloat(); g.setColour(well); g.fillRoundedRectangle(b, 4); int lo = 127, hi = 0; const int play = proc.engine.uiStep.load();
+    for (int s = 0; s < STEPS; ++s) for (int k = 0; k < POLY; ++k) if (q.vel[s][k]) { lo = juce::jmin(lo, (int)q.note[s][k]); hi = juce::jmax(hi, (int)q.note[s][k]); }
+    const float w = b.getWidth() / 16.f, sp = (float)juce::jmax(12, hi - lo + 2);
+    for (int s = 0; s < STEPS; ++s) { g.setColour(juce::Colours::white.withAlpha(s == play ? .2f : .05f)); g.fillRect(w * (float)s + 1.5f, 3.f, w - 3, b.getHeight() - 6);
+        for (int k = 0; k < POLY; ++k) if (q.vel[s][k]) { g.setColour(voice[s / 4].brighter(.15f).withAlpha(q.on[s] ? 1.f : .3f)); g.fillRoundedRectangle(w * (float)s + 1.5f, 8 + (b.getHeight() - 24) * (1.f - ((float)q.note[s][k] - (float)lo + .5f) / sp), juce::jmax(4.f, (w - 3) * (float)q.gate[s][k] * .01f), 6, 2); } }
+}
+
+void Steps::fit()
+{
+    auto& q = proc.engine.seq; int lo = 999, hi = 0; for (int s = 0; s < STEPS; ++s) for (int k = 0; k < POLY; ++k) if (q.vel[s][k]) { lo = juce::jmin(lo, (int)q.note[s][k]); hi = juce::jmax(hi, (int)q.note[s][k]); }
+    if (lo > 900) return; low = lo / 12 * 12; if (hi > low + 23 && lo % 12 >= 6) low += 6;
+}
 void Steps::paint(juce::Graphics& g)
 {
-    auto& lf = static_cast<Look&>(getLookAndFeel()); auto& q = proc.engine.seq; const auto r = roll(); const float w = colW(); const int play = proc.engine.uiStep.load(), rs = proc.engine.recStep.load(), len = juce::roundToInt(proc.apvts.getRawParameterValue("slen")->load());
-    g.setColour(well); g.fillRoundedRectangle(r.toFloat(), 4);
-    for (int s = 0; s < 16; ++s) {
-        const auto c = voice[s / 4]; auto col_ = juce::Rectangle<float>(w * (float)s, 0, w, (float)r.getHeight()).reduced(1.5f, 2); const bool in = s < len;
-        g.setColour(juce::Colours::white.withAlpha(s == play ? .20f : s == rs ? .16f : in ? .055f : .015f)); g.fillRect(col_);
-        if (lane < 0) {
-            g.setColour(juce::Colours::white.withAlpha(.08f)); for (int n = 36; n < 96; n += 12) g.fillRect(col_.getX(), (96.f - (float)n) / 72.f * (float)r.getHeight(), col_.getWidth(), 1.f);
-            int lo = 999; float ly = 0; const bool on = q.on[s] && in;
-            for (int k = 0; k < POLY; ++k) if (q.vel[s][k]) {
-                const int n = q.note[s][k]; const float y = juce::jlimit(4.f, (float)r.getHeight() - 8, (96.f - (float)n) / 72.f * (float)r.getHeight()), gw = juce::jmax(5.f, (col_.getWidth() + (q.gate[s][k] >= TIE ? 4.f : 0.f)) * (float)q.gate[s][k] * .01f);
-                g.setColour(c.brighter(.15f).withAlpha(on ? .45f + .55f * (float)q.vel[s][k] / 127.f : .2f)); g.fillRoundedRectangle(col_.getX(), y - 3, gw, 6, 2); if (n < lo) { lo = n; ly = y; }
-            }
-            if (lo < 999) { g.setColour(light.withAlpha(on ? .9f : .35f)); g.setFont(lf.font(11.5f)); g.drawText(juce::MidiMessage::getMidiNoteName(lo, true, true, 3), juce::Rectangle<float>(col_.getX(), ly < (float)r.getHeight() - 24 ? ly + 4 : ly - 18, col_.getWidth(), 14), juce::Justification::centred); }
-            auto btn = juce::Rectangle<float>(w * (float)s, (float)r.getBottom() + 4, w, 20).reduced(1.5f, 0); g.setColour(on ? c : light.withAlpha(in ? 1.f : .4f)); g.fillRoundedRectangle(btn, 3); g.setColour(on ? (s / 4 == 1 ? ink : light) : ink.withAlpha(in ? 1.f : .4f)); g.setFont(lf.font(12.5f, true)); g.drawText(juce::String(s + 1), btn, juce::Justification::centred);
-            int gt = 0; for (int k = 0; k < POLY; ++k) if (q.vel[s][k]) gt = juce::jmax(gt, (int)q.gate[s][k]);
-            auto gb = juce::Rectangle<float>(w * (float)s, (float)r.getBottom() + 28, w, 10).reduced(1.5f, 0); g.setColour(ink.withAlpha(.15f)); g.fillRect(gb); g.setColour(gt >= TIE ? c : ink.withAlpha(.7f)); g.fillRect(gb.withWidth(gb.getWidth() * (float)gt * .01f));
-        } else {
-            const bool act = q.lane[lane] >= 0; const float v = q.lval[lane][s]; g.setColour(voice[lane].withAlpha(act && in ? .95f : .25f)); auto bar = col_; g.fillRect(bar.removeFromBottom(juce::jmax(2.f, col_.getHeight() * v)));
-        }
+    auto& lf = static_cast<Look&>(getLookAndFeel()); auto& q = proc.engine.seq; const float w = colW(), rh = rowH(), R = (float)rollH(); const int play = proc.engine.uiStep.load(), rs = proc.engine.recStep.load(), len = juce::roundToInt(proc.apvts.getRawParameterValue("slen")->load());
+    g.setColour(well); g.fillRoundedRectangle(0, 0, (float)getWidth(), R, 4);
+    if (lane < 0) for (int i = 0; i < ROWS; ++i) {                  // Tastenspalte und Halbtonzeilen
+        const int n = low + ROWS - 1 - i; const float y = (float)i * rh; const bool bl = isBlack(n); g.setColour(bl ? ink.brighter(.12f) : light); g.fillRect(0.f, y, (float)GUT - 3, rh - 1);
+        g.setColour(bl ? ground : ink); g.setFont(lf.font(12.5f, n % 12 == 0)); g.drawText(noteName(n), juce::Rectangle<float>(0, y, (float)GUT - 3, rh), juce::Justification::centred);
+        if (bl) { g.setColour(juce::Colours::black.withAlpha(.28f)); g.fillRect((float)GUT, y, (float)(getWidth() - GUT), rh); } g.setColour(juce::Colours::white.withAlpha(n % 12 == 0 ? .28f : .06f)); g.fillRect((float)GUT, y + rh - 1, (float)(getWidth() - GUT), 1.f);
     }
-    if (lane >= 0 && q.lane[lane] < 0) { g.setColour(light); g.setFont(lf.font(15)); g.drawText(u8("Oben ein Ziel für diese Spur wählen, dann Werte einzeichnen"), r, juce::Justification::centred); }
+    for (int s = 0; s < 16; ++s) {
+        const auto c = voice[s / 4]; const float x = (float)GUT + w * (float)s; const bool in = s < len, on = q.on[s] && in;
+        g.setColour(juce::Colours::white.withAlpha(s == play ? .22f : s == rs ? .2f : in ? ((s / 4) % 2 ? .10f : .06f) : .015f)); g.fillRect(x + 1.5f, 0.f, w - 3, R); if (s % 4 == 0) { g.setColour(juce::Colours::white.withAlpha(.3f)); g.fillRect(x - .5f, 0.f, 1.f, R); }
+        int gt = 0, up = 0, dn = 0;
+        if (lane >= 0) { g.setColour(voice[lane].withAlpha(q.lane[lane] >= 0 && in ? .95f : .25f)); const float h = juce::jmax(3.f, (R - 4) * q.lval[lane][s]); g.fillRect(x + 1.5f, R - 2 - h, w - 3, h); }
+        for (int k = 0; k < POLY; ++k) if (q.vel[s][k]) {
+            const int n = q.note[s][k], G = q.gate[s][k]; gt = juce::jmax(gt, G); if (lane >= 0) continue; if (n > low + ROWS - 1) { ++up; continue; } if (n < low) { ++dn; continue; }
+            g.setColour(c.brighter(.1f).withAlpha(on ? .6f + .4f * (float)q.vel[s][k] / 127.f : .25f)); g.fillRoundedRectangle(x + 1.5f, (float)(low + ROWS - 1 - n) * rh + 1, juce::jmax(6.f, (w - 3 + (G >= TIE ? 3.f : 0.f)) * (float)G * .01f), rh - 3, 2);
+        }
+        g.setColour(light); g.setFont(lf.font(13, true)); if (up) g.drawText("+" + juce::String(up) + u8(" höher"), juce::Rectangle<float>(x, 2, w, 16), juce::Justification::centred); if (dn) g.drawText("+" + juce::String(dn) + " tiefer", juce::Rectangle<float>(x, R - 18, w, 16), juce::Justification::centred);
+        g.setColour(ink); g.setFont(lf.font(13, true)); g.drawFittedText(u8(chordName(q, s).c_str()), juce::Rectangle<float>(x, R + 1, w, 18).toNearestInt(), juce::Justification::centred, 1, .7f);
+        const juce::Rectangle<float> btn(x + 1.5f, R + 21, w - 3, 26); g.setColour(on ? c : light.withAlpha(in ? 1.f : .4f)); g.fillRoundedRectangle(btn, 3); g.setColour(on ? (s / 4 == 1 ? ink : light) : ink.withAlpha(in ? 1.f : .4f)); g.drawText(juce::String(s + 1), btn, juce::Justification::centred);
+        const juce::Rectangle<float> gb(x + 1.5f, R + 51, w - 3, 13); g.setColour(ink.withAlpha(.15f)); g.fillRect(gb); g.setColour(gt >= TIE ? c : ink.withAlpha(.8f)); g.fillRect(gb.withWidth(gb.getWidth() * (float)gt * .01f));
+    }
+    g.setColour(ink); g.setFont(lf.font(12.5f)); g.drawText("Step", 0, rollH() + 21, GUT - 3, 26, juce::Justification::centred); g.drawText(u8("Länge"), 0, rollH() + 49, GUT - 3, 17, juce::Justification::centred);
+    if (lane >= 0 && q.lane[lane] < 0) { g.setColour(light); g.setFont(lf.font(17)); g.drawText(u8("Oben ein Ziel für diese Spur wählen, dann Werte einzeichnen"), getLocalBounds().withTrimmedBottom(STRIP), juce::Justification::centred); }
+}
+std::vector<int> Steps::shape(int n) const { if (chord < 0) return { n }; int o[5]; const int c = chordNotes(chord, n, inv, o); std::vector<int> v; for (int i = 0; i < c; ++i) if (o[i] < 128) v.push_back(o[i]); return v; }
+void Steps::ping(const std::vector<int>& v)                         // kurz vorhören, solange die Sequenz steht
+{
+    if (proc.apvts.getRawParameterValue("srun")->load() > .5f || proc.engine.recStep.load() >= 0) return;
+    timerCallback(); sounding = v; for (int n : v) proc.keys.noteOn(1, n, .7f); startTimer(260);
+}
+void Steps::put(int s)
+{
+    if (doneMask & (1 << s)) return; doneMask |= 1 << s; auto& q = proc.engine.seq;
+    if (chord >= 0) q.clearStep(s);
+    else if (erase) { for (int k = 0; k < POLY; ++k) if (q.vel[s][k] && q.note[s][k] == dragNote) q.vel[s][k] = (uint8_t)0; }
+    if (!erase) { const auto v = shape(dragNote); for (int n : v) q.add(s, n, 100); q.on[s] = 1; ping(v); }
+    proc.edited();
 }
 void Steps::mouseDown(const juce::MouseEvent& e)
 {
-    auto& q = proc.engine.seq; col = juce::jlimit(0, 15, (int)((float)e.x / colW()));
-    if (lane >= 0) { part = 3; mouseDrag(e); return; }
-    if (e.y < roll().getBottom()) {
-        part = 0; if (e.mods.isRightButtonDown() || e.mods.isAltDown()) { q.clearStep(col); part = -1; repaint(); return; }
-        startNote = yToNote((float)e.y); if (q.empty(col)) q.add(col, startNote, 100); else if (e.mods.isShiftDown()) q.add(col, startNote, 100);
-        q.on[col] = 1; for (int k = 0; k < POLY; ++k) orig[k] = q.note[col][k];
-    } else if (e.y < roll().getBottom() + 26) { part = 1; setOn = !q.on[col]; q.on[col] = setOn ? 1 : 0; } else { part = 2; mouseDrag(e); }
-    repaint();
+    auto& q = proc.engine.seq; col = colAt(e.x); doneMask = 0;
+    if (e.y < rollH()) {
+        if (lane >= 0) part = 3;
+        else {
+            dragNote = low + ROWS - 1 - juce::jlimit(0, ROWS - 1, (int)((float)e.y / rowH())); if (e.x < GUT) { part = -1; ping({ dragNote }); return; }
+            part = 0; erase = e.mods.isRightButtonDown() || e.mods.isAltDown(); for (int k = 0; k < POLY; ++k) if (q.vel[col][k] && q.note[col][k] == dragNote) erase = true;
+        }
+    } else if (e.y < rollH() + 49) { part = 1; setOn = !q.on[col]; } else part = 2;
+    mouseDrag(e);
 }
 void Steps::mouseDrag(const juce::MouseEvent& e)
 {
-    auto& q = proc.engine.seq; const int c = juce::jlimit(0, 15, (int)((float)e.x / colW()));
-    if (part == 0) { const int d = yToNote((float)e.y) - startNote; for (int k = 0; k < POLY; ++k) if (q.vel[col][k]) q.note[col][k] = (uint8_t)juce::jlimit(0, 127, orig[k] + d); }
-    else if (part == 1) q.on[c] = setOn ? 1 : 0;
-    else if (part == 2) { const int g = juce::jlimit(3, TIE, juce::roundToInt(((float)e.x / colW() - (float)col) * 106.f)); for (int k = 0; k < POLY; ++k) q.gate[col][k] = (uint8_t)g; }
-    else if (part == 3 && q.lane[lane] >= 0) q.lval[lane][c] = juce::jlimit(0.f, 1.f, 1.f - ((float)e.y - 2) / (float)(getHeight() - 4));
+    auto& q = proc.engine.seq; const int c = colAt(e.x);
+    if (part == 0) put(c);
+    else if (part == 1) { q.on[c] = setOn ? 1 : 0; proc.edited(); }
+    else if (part == 2) { const int g = juce::jlimit(3, TIE, juce::roundToInt(((float)(e.x - GUT) / colW() - (float)col) * 106.f)); for (int k = 0; k < POLY; ++k) q.gate[col][k] = (uint8_t)g; proc.edited(); }
+    else if (part == 3 && q.lane[lane] >= 0) q.lval[lane][c] = juce::jlimit(0.f, 1.f, 1.f - ((float)e.y - 2) / (float)(rollH() - 4));
     repaint();
 }
+void Steps::mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& d) { wheelAcc += d.deltaY * 12.f; const int n = (int)wheelAcc; if (n) { wheelAcc -= (float)n; low = juce::jlimit(12, 103, low + n); repaint(); } }
 } // namespace ui
 
 // ==================================================================== Editor
 using namespace ui;
-VierklangEditor::VierklangEditor(VierklangProcessor& p) : AudioProcessorEditor(p), proc(p), page(*this), scope(p), steps(p), kb(p.keys, juce::MidiKeyboardComponent::horizontalKeyboard)
+VierklangEditor::VierklangEditor(VierklangProcessor& p) : AudioProcessorEditor(p), proc(p), page(*this), scope(p), mini(p), steps(p), kb(p.keys, juce::MidiKeyboardComponent::horizontalKeyboard)
 {
     setLookAndFeel(&look); addAndMakeVisible(page); page.setSize(W, H);
-    auto add = [&](std::unique_ptr<juce::Component> c, juce::Rectangle<int> r, int id) { c->setBounds(r); page.addAndMakeVisible(*c); by[id] = c.get(); items.push_back(std::move(c)); };
-    auto knob = [&](int id, const char* l, juce::Colour c, int x, int y, int s, bool always = false) { auto k = std::make_unique<ui::Knob>(p, id, l, c); knobs.push_back(k.get()); k->always = always; add(std::move(k), { x, y, s, s + (always ? 30 : 16) }, id); };
+    auto add = [&](std::unique_ptr<juce::Component> c, juce::Rectangle<int> r, int id) { c->setBounds(r); page.addAndMakeVisible(*c); by[id] = c.get(); perView.push_back({ c.get(), view }); items.push_back(std::move(c)); };
+    auto knob = [&](int id, const char* l, juce::Colour c, int x, int y, int s, bool always = false) { auto k = std::make_unique<ui::Knob>(p, id, l, c); knobs.push_back(k.get()); k->always = always; const int m = always && s < 50 ? 16 : 0; add(std::move(k), { x - m, y, s + 2 * m, s + (always ? 30 : 16) }, id); };
     auto seg = [&](int id, juce::StringArray s, juce::Colour c, int x, int y, int w, int h = 24) { add(std::make_unique<Seg>(p, id, std::move(s), c), { x, y, w, h }, id); };
     auto combo = [&](int id, int x, int y, int w) { add(std::make_unique<Combo>(p, id), { x, y, w, 24 }, id); };
-    auto sec = [&](int x, int y, int w, int h, const char* n, juce::Colour c) { secs.push_back({ { x, y, w, h }, u8(n), c }); };
-    auto cap = [&](int x, int y, int w, const char* t) { caps.push_back({ { x, y, w, 14 }, u8(t) }); };
+    auto sec = [&](int x, int y, int w, int h, const char* n, juce::Colour c) { secs.push_back({ { x, y, w, h }, u8(n), c, view }); };
+    auto cap = [&](int x, int y, int w, const char* t) { caps.push_back({ { x, y, w, 14 }, u8(t), view }); };
     const auto A = voice[0], B = voice[1], C = voice[2], D = voice[3]; const juce::StringArray waves { "~p", "~d", "~s" }, oct { "16'", "8'", "4'", "2'" };
 
     // Reihe 1: Klangquellen -> Mixer -> Filter
@@ -187,30 +224,47 @@ VierklangEditor::VierklangEditor(VierklangProcessor& p) : AudioProcessorEditor(p
     knob(pVDepth, "Modus-Tiefe", A, 36, y + 70, 70, true); x = 124; for (auto k : { std::pair<int, const char*>{ pGlide, "Glide" }, { pDrift, "Drift" }, { pBend, "Bend" }, { pWAmt, "Modrad" } }) { knob(k.first, k.second, k.first == pWAmt ? C : A, x, y + 76, 50); x += 66; }
     x = 124; combo(pArpRate, 32, y + 184, 78); cap(32, y + 210, 78, "Arp-Rate"); for (auto k : { std::pair<int, const char*>{ pArpGate, "Arp-Gate" }, { pOct, "Oktave" }, { pTrans, "Transp." }, { pTune, "Fein" } }) { knob(k.first, k.second, A, x, y + 150, 50); x += 66; }
     combo(pWTgt, 276, y + 216, 104); cap(178, y + 221, 94, "Modrad-Ziel:");
-    sec(400, y, 820, h3, "Sequencer", B); seg(pSMode, { "Aus", "Host", "Frei", "Taste" }, B, 500, y + 8, 180); combo(pSRes, 688, y + 8, 64); knob(pSLen, "Steps", B, 764, y + 2, 34); knob(pSSwing, "Swing", B, 812, y + 2, 34); knob(pBpm, "Tempo", B, 860, y + 2, 34);
-    for (auto* b : { &rec, &rest, &clear, &smooth }) page.addAndMakeVisible(*b);
-    rec.setBounds(912, y + 8, 82, 24); rest.setBounds(1000, y + 8, 60, 24); clear.setBounds(1066, y + 8, 60, 24); rec.setColour(juce::TextButton::buttonOnColourId, A); smooth.setColour(juce::TextButton::buttonOnColourId, B);
-    for (int i = 0; i < 5; ++i) { tabs[i].setButtonText(i ? "Spur " + juce::String(i) : "Noten"); tabs[i].setBounds(412 + i * 60, y + 56, 56, 22); tabs[i].setColour(juce::TextButton::buttonOnColourId, i ? voice[i - 1] : B); page.addAndMakeVisible(tabs[i]); tabs[i].onClick = [this, i] { setLane(i - 1); }; }
-    laneTgt.setBounds(722, y + 55, 190, 24); smooth.setBounds(920, y + 55, 74, 24); page.addAndMakeVisible(laneTgt); laneTgt.addItem("Kein Ziel", 1); for (int i = 0; i < NUM_PARAMS; ++i) if (defs()[i].kind == vk::Knob || defs()[i].kind == vk::Bip || i == pV1Pitch || i == pV2Pitch) { if (i == pLevel || i == pSSwing) continue; laneIds.push_back(i); laneTgt.addItem(u8(defs()[i].name), (int)laneIds.size() + 1); }
+    auto put = [&](juce::Component& c, int px, int py, int w, int h) { c.setBounds(px, py, w, h); page.addAndMakeVisible(c); perView.push_back({ &c, view }); };
+    sec(400, y, 820, h3, "Sequenz", B); put(mini, 412, y + 40, 796, h3 - 52); mini.onClick = [this] { setView(1); };
+
+    // Seite 2: Sequencer über die ganze Fläche
+    view = 1; y = 104; sec(20, y, 1200, 692, "Sequencer", B);
+    put(play, 132, y + 8, 92, 32); put(pause, 230, y + 8, 92, 32); put(restart, 328, y + 8, 84, 32); seg(pSMode, { "Host", "Frei", "Taste" }, B, 424, y + 12, 170);
+    put(patPrev, 612, y + 8, 30, 32); put(patName, 646, y + 8, 262, 32); put(patNext, 912, y + 8, 30, 32); put(patSave, 948, y + 8, 80, 32); put(rec, 1040, y + 12, 84, 24); put(rest, 1130, y + 12, 78, 24);
+    for (int i = 0; i < 5; ++i) { tabs[i].setButtonText(i ? "Spur " + juce::String(i) : "Noten"); put(tabs[i], 32 + i * 62, y + 64, 58, 26); tabs[i].setColour(juce::TextButton::buttonOnColourId, i ? voice[i - 1] : B); tabs[i].onClick = [this, i] { setLane(i - 1); }; }
+    put(chordBox, 356, y + 64, 168, 26); put(invBox, 530, y + 64, 120, 26); put(octDn, 660, y + 64, 30, 26); put(octUp, 694, y + 64, 30, 26); cap(656, y + 92, 72, "Oktave"); put(clear, 738, y + 64, 70, 26);
+    x = 830; for (auto k : { std::pair<int, const char*>{ pSRes, "Step-Länge" }, { pSLen, "Steps" }, { pSGate, "Notenlänge" }, { pSSwing, "Swing" }, { pBpm, "Tempo" } }) { knob(k.first, k.second, B, x, y + 44, 42, true); x += 78; }
+    put(steps, 32, y + 124, 1176, 558); put(laneTgt, 356, y + 64, 210, 26); put(smooth, 574, y + 64, 80, 26); view = 0;
+    rec.setColour(juce::TextButton::buttonOnColourId, A); smooth.setColour(juce::TextButton::buttonOnColourId, B); play.setColour(juce::TextButton::buttonOnColourId, C); play.setButtonText("Play"); pause.setButtonText("Pause"); restart.setButtonText("Von vorn"); patName.setName("pattern");
+    auto run = [this](bool on) { auto* q = proc.apvts.getParameter("srun"); q->beginChangeGesture(); q->setValueNotifyingHost(on ? 1.f : 0.f); q->endChangeGesture(); proc.engine.recStep = -1; const int m = juce::roundToInt(proc.apvts.getRawParameterValue("smode")->load());
+        say(!on ? u8("Pause. Play macht an derselben Stelle weiter.") : m == 0 && !proc.hostPlaying ? u8("Takt = Host: startet, sobald die DAW läuft. „Frei“ läuft sofort.") : m == 2 ? u8("Halte eine Taste, dann läuft die Sequenz in dieser Tonlage.") : u8("Sequencer läuft.")); };
+    play.onClick = [run] { run(true); }; pause.onClick = [run] { run(false); }; restart.onClick = [this] { proc.engine.restart = true; };
+    patPrev.onClick = [this] { proc.stepPattern(-1); steps.fit(); }; patNext.onClick = [this] { proc.stepPattern(1); steps.fit(); }; patName.onClick = [this] { patternMenu(); }; patSave.onClick = [this] { startNaming(true); };
+    chordBox.addItem("Einzelnote", 1); for (int i = 0; i < TOOLCHORDS; ++i) chordBox.addItem(u8(kTool[i].name), i + 2); chordBox.setSelectedId(1, juce::dontSendNotification); for (int i = 0; i < 4; ++i) invBox.addItem(i ? juce::String(i) + ". Umkehrung" : "Grundstellung", i + 1); invBox.setSelectedId(1, juce::dontSendNotification);
+    chordBox.onChange = [this] { steps.chord = chordBox.getSelectedId() - 2; say(steps.chord < 0 ? u8("Klick setzt einzelne Noten. Mehrere übereinander ergeben einen Akkord.") : u8("Klick setzt den Akkord auf den Grundton in dieser Zeile.")); }; invBox.onChange = [this] { steps.inv = invBox.getSelectedId() - 1; };
+    octDn.onClick = [this] { steps.low = juce::jmax(12, steps.low - 12); }; octUp.onClick = [this] { steps.low = juce::jmin(96, steps.low + 12); };
+    laneTgt.addItem("Kein Ziel", 1); for (int i = 0; i < NUM_PARAMS; ++i) if (defs()[i].kind == vk::Knob || defs()[i].kind == vk::Bip || i == pV1Pitch || i == pV2Pitch) { if (i == pLevel || i == pSSwing || i == pSGate) continue; laneIds.push_back(i); laneTgt.addItem(u8(defs()[i].name), (int)laneIds.size() + 1); }
     laneTgt.onChange = [this] { if (steps.lane < 0) return; const int k = laneTgt.getSelectedId() - 2; auto& q = proc.engine.seq; const int t = k >= 0 ? laneIds[(size_t)k] : -1; if (t == q.lane[steps.lane]) return; q.lane[steps.lane] = t; if (t >= 0) { const auto& d = defs()[t]; const float v = (proc.apvts.getRawParameterValue(d.id)->load() - d.lo) / (d.hi - d.lo); for (auto& f : q.lval[steps.lane]) f = v; } steps.repaint(); };
     smooth.onClick = [this] { if (steps.lane >= 0) { auto& s = proc.engine.seq.laneSmooth[steps.lane]; s = s ? 0 : 1; } };
     rec.onClick = [this] { auto& r = proc.engine.recStep; r = r.load() >= 0 ? -1 : 0; if (r.load() >= 0) setLane(-1); };
-    rest.onClick = [this] { auto& r = proc.engine.recStep; const int s = r.load(); if (s >= 0) { proc.engine.seq.clearStep(s); r = (s + 1) % juce::jmax(1, juce::roundToInt(proc.apvts.getRawParameterValue("slen")->load())); } };
-    clear.onClick = [this] { auto& q = proc.engine.seq; if (steps.lane < 0) for (int i = 0; i < STEPS; ++i) { q.clearStep(i); q.on[i] = 1; } else for (auto& f : q.lval[steps.lane]) f = .5f; steps.repaint(); };
-    steps.setBounds(412, y + 88, 796, 146); page.addAndMakeVisible(steps);
+    rest.onClick = [this] { auto& r = proc.engine.recStep; const int s = r.load(); if (s >= 0) { proc.engine.seq.clearStep(s); proc.edited(); r = (s + 1) % juce::jmax(1, juce::roundToInt(proc.apvts.getRawParameterValue("slen")->load())); } };
+    clear.onClick = [this] { auto& q = proc.engine.seq; if (steps.lane < 0) { for (int i = 0; i < STEPS; ++i) { q.clearStep(i); q.on[i] = 1; } proc.edited(); } else for (auto& f : q.lval[steps.lane]) f = .5f; steps.repaint(); };
 
     // Kopfzeile
     for (auto* b : { &prev, &next, &name, &save, &import }) page.addAndMakeVisible(*b);
     name.setName("preset"); prev.setBounds(262, 22, 30, 34); name.setBounds(296, 22, 290, 34); next.setBounds(590, 22, 30, 34); save.setBounds(628, 22, 84, 34); import.setBounds(718, 22, 72, 34);
-    prev.onClick = [this] { proc.step(-1); }; next.onClick = [this] { proc.step(1); }; name.onClick = [this] { presetMenu(); }; save.onClick = [this] { saveDialog(); }; import.onClick = [this] { doImport(); };
-    scope.setBounds(806, 14, 414, 78); page.addAndMakeVisible(scope); page.addChildComponent(nameEdit); nameEdit.setBounds(name.getBounds()); nameEdit.setFont(look.font(18)); nameEdit.setIndents(10, 6);
-    nameEdit.onReturnKey = [this] { const auto t = nameEdit.getText().trim(); nameEdit.setVisible(false); if (t.isNotEmpty()) { proc.saveUser(t); say("Gespeichert: " + t); } }; nameEdit.onEscapeKey = [this] { nameEdit.setVisible(false); }; nameEdit.onFocusLost = nameEdit.onEscapeKey;
+    undo.setButtonText(u8("Zurück")); redo.setButtonText("Vor"); undo.setBounds(806, 22, 78, 34); redo.setBounds(888, 22, 78, 34); viewTab[0].setButtonText("Klang"); viewTab[1].setButtonText("Sequencer"); viewTab[0].setBounds(628, 62, 84, 30); viewTab[1].setBounds(718, 62, 96, 30);
+    for (auto* b : { &undo, &redo, &viewTab[0], &viewTab[1] }) page.addAndMakeVisible(*b); for (int i = 0; i < 2; ++i) { viewTab[i].setColour(juce::TextButton::buttonOnColourId, B); viewTab[i].onClick = [this, i] { setView(i); }; }
+    undo.onClick = [this] { proc.travel(-1); steps.fit(); say(u8("Einen Schritt zurück")); }; redo.onClick = [this] { proc.travel(1); steps.fit(); say("Einen Schritt vor"); };
+    prev.onClick = [this] { proc.step(-1); steps.fit(); }; next.onClick = [this] { proc.step(1); steps.fit(); }; name.onClick = [this] { presetMenu(); }; save.onClick = [this] { saveDialog(); }; import.onClick = [this] { doImport(); };
+    scope.setBounds(976, 14, 244, 78); page.addAndMakeVisible(scope); page.addChildComponent(nameEdit); nameEdit.setBounds(name.getBounds()); nameEdit.setFont(look.font(18)); nameEdit.setIndents(10, 6);
+    nameEdit.onReturnKey = [this] { const auto t = nameEdit.getText().trim(); nameEdit.setVisible(false); if (t.isNotEmpty()) { if (namingPattern) { proc.saveUserPattern(t); say("Sequenz gesichert: " + t); } else { proc.saveUser(t); say("Klang gespeichert: " + t); } } }; nameEdit.onEscapeKey = [this] { nameEdit.setVisible(false); }; nameEdit.onFocusLost = nameEdit.onEscapeKey;
 
     kb.setBounds(20, H - 72, 1200, 64); kb.setAvailableRange(24, 96); kb.setKeyWidth(1200.f / 43.f); kb.setScrollButtonsVisible(false); kb.setOctaveForMiddleC(3); kb.setColour(juce::MidiKeyboardComponent::whiteNoteColourId, light); kb.setColour(juce::MidiKeyboardComponent::blackNoteColourId, ink); kb.setColour(juce::MidiKeyboardComponent::keyDownOverlayColourId, voice[0].withAlpha(.8f)); kb.setColour(juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, voice[1].withAlpha(.4f)); kb.setColour(juce::MidiKeyboardComponent::keySeparatorLineColourId, soft); kb.setColour(juce::MidiKeyboardComponent::textLabelColourId, soft); page.addAndMakeVisible(kb);
-    setLane(-1); timerCallback(); startTimerHz(30);
+    page.addMouseListener(this, true); steps.fit(); setLane(-1); setView(0); timerCallback(); startTimerHz(30);
     setResizable(true, true); getConstrainer()->setFixedAspectRatio((double)W / H); setResizeLimits(W * 6 / 10, H * 6 / 10, W * 2, H * 2); setSize(W * 9 / 10, H * 9 / 10);
 }
-VierklangEditor::~VierklangEditor() { proc.engine.recStep = -1; stopTimer(); setLookAndFeel(nullptr); }
+VierklangEditor::~VierklangEditor() { page.removeMouseListener(this); proc.engine.recStep = -1; stopTimer(); setLookAndFeel(nullptr); }
 void VierklangEditor::paint(juce::Graphics& g) { g.fillAll(ground); }
 void VierklangEditor::resized() { page.setTransform(juce::AffineTransform::scale((float)getWidth() / (float)W)); }
 
@@ -219,29 +273,38 @@ void VierklangEditor::Page::paint(juce::Graphics& g)
     auto& lf = e.look; g.fillAll(ground);
     g.setColour(ink); g.setFont(lf.font(31, true).withExtraKerningFactor(.02f)); g.drawText("VIERKLANG", 20, 18, 230, 34, juce::Justification::centredLeft);
     for (int i = 0; i < 4; ++i) { g.setColour(voice[i]); g.fillRect(21 + i * 48, 56, 45, 5); }        // vier Stimmen
-    g.setFont(lf.font(13)); g.setColour(e.msgTicks > 0 ? ink : soft); g.drawFittedText(e.msgTicks > 0 ? e.message : e.proc.patchGroup, 298, 60, 490, 20, juce::Justification::centredLeft, 1);
+    g.setFont(lf.font(13)); g.setColour(e.msgTicks > 0 ? ink : soft); g.drawFittedText(e.msgTicks > 0 ? e.message : e.proc.patchGroup + u8("  ·  Sequenz: ") + e.proc.patternName, 298, 60, 324, 34, juce::Justification::centredLeft, 1);
     for (auto& s : e.secs) {
+        if (s.view != e.view) continue;
         g.setColour(panel); g.fillRoundedRectangle(s.r.toFloat(), 5); g.setColour(s.c); g.fillRect(s.r.getX() + 12, s.r.getY() + 13, 9, 9);
         g.setColour(ink); g.setFont(lf.font(15, true)); g.drawText(s.name, s.r.getX() + 27, s.r.getY() + 7, s.r.getWidth() - 34, 20, juce::Justification::centredLeft);
     }
-    g.setFont(lf.font(12.5f)); g.setColour(soft); for (auto& c : e.caps) g.drawFittedText(c.t, c.r, juce::Justification::centred, 1, .8f);
+    g.setFont(lf.font(12.5f)); g.setColour(soft); for (auto& c : e.caps) if (c.view == e.view && !(c.view == 1 && e.steps.lane >= 0)) g.drawFittedText(c.t, c.r, juce::Justification::centred, 1, .8f);
 }
 void VierklangEditor::setLane(int l)
 {
     steps.lane = l; for (int i = 0; i < 5; ++i) tabs[i].setToggleState(i == l + 1, juce::dontSendNotification);
-    laneTgt.setVisible(l >= 0); smooth.setVisible(l >= 0);
+    const bool seq = view == 1; laneTgt.setVisible(seq && l >= 0); smooth.setVisible(seq && l >= 0); for (juce::Component* c : { (juce::Component*)&chordBox, (juce::Component*)&invBox, (juce::Component*)&octDn, (juce::Component*)&octUp }) c->setVisible(seq && l < 0); page.repaint();
     if (l >= 0) { int id = 1; for (size_t i = 0; i < laneIds.size(); ++i) if (laneIds[i] == proc.engine.seq.lane[l]) id = (int)i + 2; laneTgt.setSelectedId(id, juce::dontSendNotification); }
     steps.repaint();
 }
-void VierklangEditor::say(const juce::String& m) { message = m; msgTicks = 150; page.repaint(290, 56, 500, 30); }
+void VierklangEditor::setView(int v)
+{
+    view = v; for (auto& c : perView) c.first->setVisible(c.second == v); for (int i = 0; i < 2; ++i) viewTab[i].setToggleState(i == v, juce::dontSendNotification);
+    lastType = -1; setLane(steps.lane); page.repaint();
+}
+void VierklangEditor::say(const juce::String& m) { message = m; msgTicks = 150; page.repaint(290, 56, 336, 42); }
 void VierklangEditor::timerCallback()
 {
-    scope.repaint(); steps.repaint(); for (auto* k : knobs) k->refresh();
-    if (msgTicks > 0 && --msgTicks == 0) page.repaint(290, 56, 500, 30);
-    const int t = juce::roundToInt(proc.apvts.getRawParameterValue("mtype")->load()); if (t != lastType) { lastType = t; by[pMNoise]->setVisible(t == 0); by[pMVpm]->setVisible(t == 1); by[pMWave]->setVisible(t == 2); }
+    scope.repaint(); if (view) steps.repaint(); else mini.repaint();
+    if (touched > 0 && !juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown() && --touched == 0) proc.commit();
+    undo.setEnabled(proc.canUndo()); redo.setEnabled(proc.canRedo()); undo.setAlpha(proc.canUndo() ? 1.f : .5f); redo.setAlpha(proc.canRedo() ? 1.f : .5f);
+    { const bool on = proc.apvts.getRawParameterValue("srun")->load() > .5f; play.setToggleState(on, juce::dontSendNotification); pause.setEnabled(on); pause.setAlpha(on ? 1.f : .5f); invBox.setEnabled(steps.chord >= 0); invBox.setAlpha(steps.chord >= 0 ? 1.f : .5f); } for (auto* k : knobs) k->refresh();
+    if (msgTicks > 0 && --msgTicks == 0) page.repaint(290, 56, 336, 42);
+    const int t = juce::roundToInt(proc.apvts.getRawParameterValue("mtype")->load()); if (t != lastType) { lastType = t; by[pMNoise]->setVisible(!view && t == 0); by[pMVpm]->setVisible(!view && t == 1); by[pMWave]->setVisible(!view && t == 2); }
     for (int i : { (int)pVDepth, (int)pLRate, (int)pDTime }) by[i]->repaint();
     const bool r = proc.engine.recStep.load() >= 0; rec.setToggleState(r, juce::dontSendNotification); rest.setEnabled(r); rest.setAlpha(r ? 1.f : .5f); if (steps.lane >= 0) smooth.setToggleState(proc.engine.seq.laneSmooth[steps.lane] != 0, juce::dontSendNotification);
-    const int s = proc.patchSerial.load(); if (s != serial) { serial = s; name.setButtonText(proc.patchName); page.repaint(290, 56, 500, 30); setLane(steps.lane); }
+    const int s = proc.patchSerial.load(); if (s != serial) { serial = s; name.setButtonText(proc.patchName); patName.setButtonText(proc.patternName); page.repaint(290, 56, 336, 42); setLane(steps.lane); }
 }
 void VierklangEditor::presetMenu()
 {
@@ -249,9 +312,20 @@ void VierklangEditor::presetMenu()
     const auto l = proc.listUser(); if (!l.isEmpty()) { m.addSeparator(); m.addSectionHeader("Meine Bibliothek"); juce::StringArray gs; for (auto& u : l) gs.addIfNotAlreadyThere(u.group); for (auto& g : gs) { juce::PopupMenu s; for (int i = 0; i < l.size(); ++i) if (l[i].group == g) s.addItem(1000 + i, l[i].name); m.addSubMenu(g, s); } }
     m.addSeparator(); m.addItem(500, "Neutraler Startklang"); m.addItem(501, u8("Presetordner öffnen"));
     m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(name).withParentComponent(this), [this, l](int r) {
-        if (r >= 1 && r <= 128) proc.loadPatch(factory(r - 1), r - 1); else if (r == 500) proc.loadPatch(Patch(), -1); else if (r == 501) { VierklangProcessor::userDir().createDirectory(); VierklangProcessor::userDir().revealToUser(); } else if (r >= 1000 && r - 1000 < l.size()) proc.loadUser(l[r - 1000].file); });
+        if (r >= 1 && r <= 128) { proc.loadPatch(factory(r - 1), r - 1); steps.fit(); } else if (r == 500) proc.loadPatch(Patch(), -1); else if (r == 501) { VierklangProcessor::userDir().createDirectory(); VierklangProcessor::userDir().revealToUser(); } else if (r >= 1000 && r - 1000 < l.size()) proc.loadUser(l[r - 1000].file); });
 }
-void VierklangEditor::saveDialog() { nameEdit.setText(proc.patchName, false); nameEdit.setVisible(true); nameEdit.toFront(true); nameEdit.grabKeyboardFocus(); nameEdit.selectAll(); say(u8("Namen eingeben und Enter drücken")); }
+void VierklangEditor::saveDialog() { startNaming(false); }
+void VierklangEditor::startNaming(bool pat)
+{
+    namingPattern = pat; nameEdit.setBounds((pat ? patName : name).getBounds()); nameEdit.setText((pat ? proc.patternName.upToFirstOccurrenceOf(" *", false, false) : proc.patchName), false);
+    nameEdit.setVisible(true); nameEdit.toFront(true); nameEdit.grabKeyboardFocus(); nameEdit.selectAll(); say(u8("Namen eingeben und Enter drücken"));
+}
+void VierklangEditor::patternMenu()
+{
+    juce::PopupMenu m; for (int c = 0; c < 8; ++c) { juce::PopupMenu s; for (int i = 0; i < 16; ++i) { const auto n = u8(pattern(c * 16 + i).name.c_str()); s.addItem(1 + c * 16 + i, n, true, n == proc.patternName); } m.addSubMenu(u8(kCats[c]), s); }
+    const auto l = proc.listPatterns(); if (!l.isEmpty()) { m.addSeparator(); m.addSectionHeader("Meine Sequenzen"); for (int i = 0; i < l.size(); ++i) m.addItem(1000 + i, l[i].getFileNameWithoutExtension()); }
+    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(patName).withParentComponent(this), [this, l](int r) { if (r >= 1 && r <= 128) proc.usePattern(pattern(r - 1)); else if (r >= 1000 && r - 1000 < l.size()) proc.loadUserPattern(l[r - 1000]); steps.fit(); });
+}
 void VierklangEditor::doImport()
 {
     chooser = std::make_unique<juce::FileChooser>(u8("Klänge importieren"), juce::File(), "*.mnlgxdprog;*.mnlgxdlib;*.vierklang;*.prog_bin");

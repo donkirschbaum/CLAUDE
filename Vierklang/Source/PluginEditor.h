@@ -30,13 +30,18 @@ struct Seg : juce::Component {                                    // Auswahl als
 };
 struct Combo : juce::ComboBox { Combo(VierklangProcessor&, int param); std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> att; };
 struct Scope : juce::Component { explicit Scope(VierklangProcessor& p) : proc(p) {} void paint(juce::Graphics&) override; VierklangProcessor& proc; };
-struct Steps : juce::Component {                                  // Notenraster bzw. Motion-Spur
+struct Mini : juce::Component { explicit Mini(VierklangProcessor& p) : proc(p) {} void paint(juce::Graphics&) override; void mouseUp(const juce::MouseEvent&) override { if (onClick) onClick(); } VierklangProcessor& proc; std::function<void()> onClick; };
+struct Steps : juce::Component, private juce::Timer {            // großes Notenraster bzw. Motion-Spur
     explicit Steps(VierklangProcessor& p) : proc(p) {}
     void paint(juce::Graphics&) override; void mouseDown(const juce::MouseEvent&) override; void mouseDrag(const juce::MouseEvent&) override;
-    VierklangProcessor& proc; int lane = -1, part = 0, col = 0, startNote = 0; int orig[vk::POLY] {}; bool setOn = false;
-    juce::Rectangle<int> roll() const { return getLocalBounds().withTrimmedBottom(lane < 0 ? 40 : 0); }
-    float colW() const { return (float)getWidth() / 16.f; }
-    int yToNote(float y) const { return juce::jlimit(24, 96, juce::roundToInt(96.f - 72.f * y / (float)roll().getHeight())); }
+    void mouseUp(const juce::MouseEvent&) override { part = -1; } void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
+    static constexpr int ROWS = 24, GUT = 44, STRIP = 66;
+    VierklangProcessor& proc; int lane = -1, part = -1, col = 0, low = 48, chord = -1, inv = 0, dragNote = 0, doneMask = 0; bool setOn = false, erase = false; float wheelAcc = 0;
+    int rollH() const { return getHeight() - STRIP; } float rowH() const { return (float)rollH() / (float)ROWS; } float colW() const { return (float)(getWidth() - GUT) / 16.f; }
+    int colAt(int x) const { return juce::jlimit(0, 15, (int)((float)(x - GUT) / colW())); }
+    void fit(); void put(int s); void ping(const std::vector<int>&); std::vector<int> shape(int n) const; std::vector<int> sounding;
+    void timerCallback() override { stopTimer(); for (int n : sounding) proc.keys.noteOff(1, n, 0); sounding.clear(); }
+    ~Steps() override { for (int n : sounding) proc.keys.noteOff(1, n, 0); }
 };
 } // namespace ui
 
@@ -48,16 +53,18 @@ public:
     bool isInterestedInFileDrag(const juce::StringArray&) override { return true; }
     void filesDropped(const juce::StringArray& f, int, int) override { say(proc.importFiles(f)); }
     static constexpr int W = 1240, H = 884;
-    void setLane(int l);
+    void setLane(int l); void setView(int v); ui::Steps& grid() { return steps; }
+    void mouseDown(const juce::MouseEvent&) override { touched = 8; }
 private:
     void timerCallback() override; void presetMenu(); void saveDialog(); void doImport(); void say(const juce::String&);
     VierklangProcessor& proc; ui::Look look;
     struct Page : juce::Component { VierklangEditor& e; explicit Page(VierklangEditor& x) : e(x) {} void paint(juce::Graphics&) override; } page;
-    struct Sec { juce::Rectangle<int> r; juce::String name; juce::Colour c; }; std::vector<Sec> secs;
+    struct Sec { juce::Rectangle<int> r; juce::String name; juce::Colour c; int view; }; std::vector<Sec> secs;
     std::vector<std::unique_ptr<juce::Component>> items; std::vector<ui::Knob*> knobs; std::map<int, juce::Component*> by;
-    struct Cap { juce::Rectangle<int> r; juce::String t; }; std::vector<Cap> caps;
-    juce::TextButton prev { "<" }, next { ">" }, name, save { "Speichern" }, import { "Import" }, rec { "Aufnahme" }, clear { "Leeren" }, rest { "Pause" }, tabs[5], smooth { "Gleitend" };
-    juce::ComboBox laneTgt; ui::Scope scope; ui::Steps steps; juce::MidiKeyboardComponent kb; juce::TextEditor nameEdit;
-    std::unique_ptr<juce::FileChooser> chooser; juce::String message; int msgTicks = 0, serial = -1, lastType = -1; std::vector<int> laneIds;
+    struct Cap { juce::Rectangle<int> r; juce::String t; int view; }; std::vector<Cap> caps;
+    juce::TextButton prev { "<" }, next { ">" }, name, save { "Speichern" }, import { "Import" }, rec { "Aufnahme" }, clear { "Leeren" }, rest { "Auslassen" }, tabs[5], smooth { "Gleitend" },
+        undo, redo, viewTab[2], play, pause, restart, patPrev { "<" }, patNext { ">" }, patName, patSave { "Sichern" }, octDn { "-" }, octUp { "+" };
+    juce::ComboBox laneTgt, chordBox, invBox; ui::Scope scope; ui::Mini mini; ui::Steps steps; juce::MidiKeyboardComponent kb; juce::TextEditor nameEdit;
+    std::unique_ptr<juce::FileChooser> chooser; juce::String message; int msgTicks = 0, serial = -1, lastType = -1, view = 0, touched = 0; bool namingPattern = false; std::vector<std::pair<juce::Component*, int>> perView; void patternMenu(); void startNaming(bool pattern); std::vector<int> laneIds;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(VierklangEditor)
 };

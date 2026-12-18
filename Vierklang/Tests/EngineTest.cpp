@@ -49,12 +49,12 @@ int main(int argc, char** argv) {
         p = plain(); load(e, p); e.prepare(48000); e.noteOn(60, 1); e.setSustain(true); e.noteOff(60); run(e, 1); CHECK(e.activeVoices() == 1, "Sustain"); e.setSustain(false); run(e, 4); CHECK(e.activeVoices() == 0, "Sustain los");
     }
     { // Sequencer: Step 1 auf Taktanfang, 16 Anschläge pro Takt
-        Patch p = plain(); p.p[pAS] = 0; p.p[pAD] = .36f; p.p[pAA] = 0; p.p[pSMode] = 1; for (int s = 0; s < 16; ++s) p.seq.add(s, 60, 127, 40);
+        Patch p = plain(); p.p[pAS] = 0; p.p[pAD] = .36f; p.p[pAA] = 0; p.p[pSRun] = 1; p.p[pSMode] = 0; for (int s = 0; s < 16; ++s) p.seq.add(s, 60, 127, 40);
         load(e, p); e.prepare(48000); L.clear(); R.clear(); Transport t; t.playing = true; t.bpm = 120; run(e, 2, t); int hits = 0; float env = 0; bool hi = false; std::vector<size_t> at;
         for (size_t i = 0; i < L.size(); ++i) { env = std::max(std::fabs(L[i]), env * .9985f); if (!hi && env > .1f) { hi = true; ++hits; at.push_back(i); } if (hi && env < .03f) hi = false; }
         CHECK(hits == 16, "Sequencer: %d Anschläge", hits); if (at.size() > 4) { std::printf("Step 1 bei %.2f ms, Step 5 bei %.2f ms\n", at[0] / 48.0, at[4] / 48.0); CHECK(at[0] < 240 && std::fabs((double)at[4] - 24000) < 300, "Timing"); }
         L.clear(); R.clear(); run(e, .5f); run(e, 1); CHECK(rms(L.size() - 4800, L.size()) < 1e-3, "Seq stoppt nicht");
-        p.p[pSMode] = 0; p.p[pVMode] = 3; p.p[pVDepth] = .2f; load(e, p); e.prepare(48000); run(e, .01f); e.noteOn(60, 1); e.noteOn(64, 1); std::set<int> ac; for (int i = 0; i < 50; ++i) { run(e, .02f); ac.insert(e.activeVoices()); } CHECK(*ac.rbegin() >= 1, "Arp stumm"); e.noteOff(60); e.noteOff(64); run(e, 3); CHECK(e.activeVoices() == 0, "Arp hängt");
+        p.p[pSRun] = 0; p.p[pVMode] = 3; p.p[pVDepth] = .2f; load(e, p); e.prepare(48000); run(e, .01f); e.noteOn(60, 1); e.noteOn(64, 1); std::set<int> ac; for (int i = 0; i < 50; ++i) { run(e, .02f); ac.insert(e.activeVoices()); } CHECK(*ac.rbegin() >= 1, "Arp stumm"); e.noteOff(60); e.noteOff(64); run(e, 3); CHECK(e.activeVoices() == 0, "Arp hängt");
     }
     { // Import: selbst erzeugte Datei im Geräteformat
         std::vector<uint8_t> b(1024, 0); std::memcpy(&b[0], "PROG", 4); std::memcpy(&b[4], "Testklang", 9); std::memcpy(&b[156], "PRED", 4); std::memcpy(&b[160], "SQ", 2);
@@ -69,11 +69,23 @@ int main(int argc, char** argv) {
             for (int s = 0; s < 16; ++s) p.seq.add(s, 24 + (int)(r.u() % 80u), 100, (int)(r.u() % 101u)); load(e, p); if (k % 20 == 0) e.prepare(k % 40 ? 44100 : 96000); L.clear(); R.clear(); e.noteOn(36 + k % 60, 1); run(e, .12f); e.noteOff(36 + k % 60); run(e, .06f);
             bool ok = true; for (size_t i = 0; i < L.size(); ++i) ok &= std::isfinite(L[i]) && std::isfinite(R[i]) && std::fabs(L[i]) <= 1.51f; CHECK(ok, "nicht endlich bei %d", k); if (!ok) e.prepare(48000); e.allOff(); }
     }
+    { // Pause hält die Position, Von vorn setzt sie zurück; Notenlänge und Step-Länge wirken
+        Patch p = plain(); p.p[pSRun] = 1; p.p[pBpm] = 120; for (int s = 0; s < 16; ++s) p.seq.add(s, 60, 127, 40); load(e, p); e.prepare(48000); run(e, 1.3f); const int at = e.uiStep; CHECK(at == 10, "Step %d statt 10", at);
+        e.p[pSRun] = 0; run(e, 1); CHECK(e.uiStep == at && e.activeVoices() == 0, "Pause: Step %d, %d Stimmen", (int)e.uiStep, e.activeVoices()); e.p[pSRun] = 1; run(e, .02f); CHECK(e.uiStep == at, "Weiter bei %d", (int)e.uiStep);
+        e.restart = true; run(e, .02f); CHECK(e.uiStep == 0, "Von vorn: %d", (int)e.uiStep); e.p[pSRes] = 7; e.restart = true; run(e, 1.2f); CHECK(e.uiStep == 2, "1/4: %d", (int)e.uiStep);
+        float old[NUM_PARAMS] {}; old[pSMode] = 2; old[pSRes] = 1; migrate10(old); CHECK(old[pSRun] == 1 && old[pSMode] == 1 && old[pSRes] == 5, "Migration");
+    }
+    { // 128 verschiedene Muster, jedes klingt
+        std::set<std::string> seqs, pn; for (int i = 0; i < 128; ++i) { const Pattern q = pattern(i); std::string k = std::to_string(q.slen) + "/" + std::to_string(q.sres); int c = 0; for (int s = 0; s < 16; ++s) for (int j = 0; j < POLY; ++j) if (q.seq.vel[s][j]) { ++c; k += ";" + std::to_string(s) + ":" + std::to_string(q.seq.note[s][j]); CHECK(q.seq.note[s][j] >= 24 && q.seq.note[s][j] <= 100, "Note außerhalb in %s", q.name.c_str()); }
+            CHECK(c > 0, "Muster leer: %s", q.name.c_str()); CHECK(seqs.insert(k).second, "Muster doppelt: %s", q.name.c_str()); CHECK(pn.insert(q.name).second, "Mustername doppelt: %s", q.name.c_str());
+            Patch p = factory(i); CHECK(p.p[pSRun] == 0, "startet von selbst"); p.p[pSRun] = 1; load(e, p); e.prepare(48000); L.clear(); R.clear(); run(e, 2.5f); const float m = 20 * std::log10(maxWindow() + 1e-9f); CHECK(m > -40 && m < -2, "Sequenz %s: %.1f dB", p.name.c_str(), m); }
+        int o[5]; Seq q; const int n = chordNotes(4, 60, 1, o); for (int i = 0; i < n; ++i) q.add(0, o[i], 100); CHECK(n == 4 && chordName(q, 0) == "Cmaj7/E", "Akkordname %s", chordName(q, 0).c_str());
+    }
     // Werksbank
     std::set<std::string> names; std::vector<float> lv; double cpu = 0, aud = 0;
     for (int i = 0; i < 128; ++i) {
         const Patch p = factory(i); CHECK(p.name.rfind("FEHLER", 0) != 0, "Preset %d: %s", i, p.name.c_str()); CHECK(names.insert(p.name).second, "Name doppelt %s", p.name.c_str());
-        load(e, p); e.prepare(48000); L.clear(); R.clear(); run(e, .02f); const bool mono = p.p[pVMode] == 1 || p.p[pVMode] == 2; const int cat = i / 16, root = cat == 0 ? 48 : 60; const bool sq = p.p[pSMode] > 0;
+        load(e, p); e.prepare(48000); L.clear(); R.clear(); run(e, .02f); const bool mono = p.p[pVMode] == 1 || p.p[pVMode] == 2; const int cat = i / 16, root = cat == 0 ? 48 : 60; const bool sq = i >= 96 && std::string(kBank[i]).find(',') != std::string::npos; if (sq) e.p[pSRun] = 1;
         const auto t0 = std::chrono::steady_clock::now();
         if (!sq) { e.noteOn(root, .8f); if (!mono && cat != 0 && cat != 7) { e.noteOn(root + 4, .8f); e.noteOn(root + 7, .8f); } }
         run(e, 3); if (!sq) { e.noteOff(root); e.noteOff(root + 4); e.noteOff(root + 7); } run(e, 1);

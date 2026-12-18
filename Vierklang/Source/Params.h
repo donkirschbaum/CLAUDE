@@ -21,6 +21,7 @@ enum P {
     pROn, pRType, pRTime, pRDepth, pRMix,
     pArpRate, pArpGate, pLatch,
     pSMode, pSRes, pSLen, pSSwing, pBpm,
+    pSRun, pSGate,                                                               // ab 1.1, hinten angehängt
     NUM_PARAMS
 };
 
@@ -72,8 +73,9 @@ inline const Def* defs()
         {"ron","Reverb",Choice,0,1,0,onoff}, {"rtype","Reverb Typ",Choice,0,9,0,"Saal|Weich|Arena|Platte|Raum|Frühe Refl.|Weite|Schimmer|Tiefsee|Unheimlich"},
         {"rtime","Reverb Zeit",Knob,0,1,0.5f,nullptr}, {"rdepth","Reverb Tiefe",Knob,0,1,0.6f,nullptr}, {"rmix","Reverb Anteil",Knob,0,1,0.3f,nullptr},
         {"arprate","Arp Rate",Choice,0,7,4,arpDiv}, {"arpgate","Arp Gate",Knob,0,1,0.6f,nullptr}, {"latch","Latch",Choice,0,1,0,onoff},
-        {"smode","Sequencer",Choice,0,3,0,"Aus|Host|Frei|Taste"}, {"sres","Step-Länge",Choice,0,4,0,"1/16|1/8|1/4|1/2|1/1"},
+        {"smode","Sequencer-Takt",Choice,0,2,1,"Host|Frei|Taste"}, {"sres","Step-Länge",Choice,0,9,2,"1/32|1/16T|1/16|1/8T|1/16.|1/8|1/8.|1/4|1/2|1/1"},
         {"slen","Step-Anzahl",IntK,1,16,16,nullptr}, {"sswing","Swing",Bip,-1,1,0,nullptr}, {"bpm","Tempo",IntK,40,240,120,nullptr},
+        {"srun","Sequencer Play",Choice,0,1,0,onoff}, {"sgate","Notenlänge",Knob,0,1,0.5f,nullptr},
     };
     return d;
 }
@@ -82,6 +84,13 @@ inline int findParam(const char* id)
 {
     for (int i = 0; i < NUM_PARAMS; ++i) if (std::strcmp(defs()[i].id, id) == 0) return i;
     return -1;
+}
+
+// Werte aus Version 1.0: smode 0..3 = Aus/Host/Frei/Taste, sres 0..4 = 1/16..1/1
+inline void migrate10(float* p)
+{
+    static const float r[5] = {2,5,7,8,9}; const int m = (int)(p[pSMode] + 0.5f), s = (int)(p[pSRes] + 0.5f);
+    p[pSRun] = m > 0 ? 1.f : 0.f; p[pSMode] = m > 0 ? (float)(m - 1) : 1.f; p[pSRes] = r[s < 0 ? 0 : s > 4 ? 4 : s]; p[pSGate] = 0.5f;
 }
 
 } // namespace vk

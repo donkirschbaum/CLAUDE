@@ -30,13 +30,27 @@ Multi        Rauschen, FM (16 Algorithmen) oder Digital (8 Modelle), vor oder na
 Filter       2-Pol-Tiefpass mit Drive, schwingt bei voller Resonanz selbst
 Spielweise   Poly (Modus-Tiefe ab 25 % = zwei Stimmen pro Taste), Unison, Akkord, Arp.
              "Modus-Tiefe" wählt Verstimmung, Akkordtyp oder Arp-Muster.
-Sequencer    Host  = läuft mit der DAW, Step 1 auf dem Taktanfang
+
+Sequencer (oben auf "Sequencer" klicken)
+----------------------------------------
+Play / Pause Pause merkt sich die Position, "Von vorn" springt auf Step 1.
+Takt         Host  = läuft mit der DAW, Step 1 auf dem Taktanfang
              Frei  = läuft sofort im eigenen Tempo
              Taste = läuft, solange eine Taste gehalten wird, und transponiert (C3 = original)
-             Raster: klicken und ziehen setzt Noten, Umschalt+Klick ergänzt eine Note,
-             Rechts- oder Alt-Klick löscht. Zahlenreihe = Step an/aus, Balken darunter =
-             Notenlänge (ganz voll = gebunden).
-             Aufnahme: Noten oder Akkorde spielen, nach dem Loslassen geht es weiter.
-             Spur 1-4: Ziel wählen und Reglerbewegungen einzeichnen.
+Sequenzen    Jeder Klang bringt eine eigene Sequenz mit. Über das Feld in der Mitte oder
+             < > wählst du eine andere, der Klang bleibt. "Sichern" speichert deine eigene.
+             Ein * am Namen heißt: verändert.
+Raster       Klick setzt eine Note, Klick auf eine Note löscht sie, Ziehen malt über mehrere
+             Steps. Mehrere Noten übereinander ergeben einen Akkord (bis zu 8).
+             Mausrad oder Oktave +/- verschiebt den Ausschnitt.
+Akkorde      Statt "Einzelnote" einen Akkordtyp und eine Umkehrung wählen: ein Klick setzt den
+             ganzen Akkord. Unter dem Raster steht der erkannte Akkordname.
+Regler       Step-Länge (1/32 bis 1/1, auch Triolen und punktiert), Steps, Notenlänge, Swing, Tempo
+Zahlenreihe  Step an/aus. Balken darunter = Länge der Note (ganz voll = gebunden)
+Aufnahme     Noten oder Akkorde spielen, nach dem Loslassen geht es zum nächsten Step.
+Spur 1-4     Ziel wählen und Reglerbewegungen einzeichnen.
+
+Zurück / Vor (oben) machen Änderungen rückgängig oder stellen sie wieder her.
 Doppelklick auf einen Regler = Grundwert.
-Eigene Presets: ~/Library/Application Support/VIERKLANG/Presets
+Eigene Presets:   ~/Library/Application Support/VIERKLANG/Presets
+Eigene Sequenzen: ~/Library/Application Support/VIERKLANG/Sequenzen

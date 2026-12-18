@@ -3,6 +3,7 @@
 Polyphoner Synthesizer für den Mac (Apple Silicon und Intel). Der Aufbau orientiert sich am Korg minilogue xd: zwei VCOs, ein dritter digitaler Oszillator, 2-Pol-Filter, drei Effekte gleichzeitig, 16-Step-Sequencer mit vier Motion-Spuren. Klangmodelle, Oberfläche, Name und Presets sind eigenständig; es besteht keine Verbindung zu Korg.
 
 ![VIERKLANG](docs/screenshot.png)
+![Sequencer](docs/sequencer.png)
 
 ## Plugin bekommen
 **Releases** → `vierklang-latest` → `VIERKLANG-macOS.zip`. ZIP entpacken, Rechtsklick auf `Install.command` → Öffnen. Details und Bedienung: [`INSTALLIEREN.txt`](INSTALLIEREN.txt).
@@ -15,13 +16,15 @@ Polyphoner Synthesizer für den Mac (Apple Silicon und Intel). Der Aufbau orient
 - Multi-Oszillator: 4 Rauscharten, 16 FM-Algorithmen, 8 digitale Modelle
 - 4 oder 8 Stimmen; Poly/Duo, Unison, 14 Akkorde, 13 Arp-Muster, Latch, Portamento
 - Mod-FX (Chorus, Ensemble, Phaser, Flanger), 7 Delays, 10 Halltypen
-- Sequencer: 16 Steps mit bis zu 8 Noten, Swing, Bindungen, Step-Aufnahme, 4 Motion-Spuren, Host-Sync
+- Sequencer mit großem Notenraster: 16 Steps mit bis zu 8 Noten, 20 Akkordtypen mit Umkehrungen, Play/Pause, Step-Länge 1/32 bis 1/1, Swing, Bindungen, Aufnahme, 4 Motion-Spuren, Host-Sync
+- 128 eigene Sequenzen, eine pro Klang, frei austauschbar und um eigene erweiterbar
+- Zurück/Vor durch alle Änderungen
 - 128 eigene Presets in 8 Gruppen, eigene Presets speichern
 - Import eigener `.mnlgxdprog`- und `.mnlgxdlib`-Dateien (es liegen keine fremden Klänge bei)
 
 ## Aufbau
 - `Source/Params.h`, `Dsp.h`, `Multi.h`, `Engine.h` – Klangerzeugung ohne JUCE
-- `Source/Import.h`, `Presets.h`, `PresetLevels.inc` – Dateiimport, Werksbank, Pegelausgleich
+- `Source/Import.h`, `Presets.h`, `Patterns.h`, `PresetLevels.inc` – Dateiimport, Werksbank, Sequenzen und Akkorde, Pegelausgleich
 - `Source/PluginProcessor.*`, `PluginEditor.*` – Plugin und Oberfläche
 - `Tests/EngineTest.cpp` (läuft im CI), `Tests/PluginTest.cpp` (`-DVK_TESTS=ON`)
 

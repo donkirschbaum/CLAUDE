@@ -1,7 +1,7 @@
 // VIERKLANG – eigene Werksbank: 128 Klänge in 8 Gruppen. Format: Name;Regler=Wert ...;[Sequenz]
 // Sequenz: Steps durch Komma, "-" = Pause, "60" Note, "60+64" Akkord, "!" = Akzent, "_" = gebunden. Spur: @regler:werte
 #pragma once
-#include "Import.h"
+#include "Patterns.h"
 #include <cstdlib>
 
 namespace vk {
@@ -111,22 +111,22 @@ static const char* const kBank[128] = {
 "Bogenstrich;mix1=.5 mix3=.8 mtype=2 mwave=6 mshape=.35 cut=.52 aa=.35 ar=.45 lint=.06 ltgt=2 lrate=.6 lvoice=1 ron=1 rmix=.3",
 "Nebelhorn;v1oct=0 v2oct=0 mix2=.8 v2pitch=-702 cut=.32 eint=.2 ea=.5 ed=.8 aa=.4 ar=.6 drive=1 ron=1 rtype=2 rtime=.7 rmix=.45",
 // ---- Sequenz & Arp
-"Fließband;v1oct=0 cut=.35 res=.5 eint=.35 ed=.35 as=.2 ad=.4 drive=1 smode=2 bpm=124 don=1 dsync=1 dtime=.6 dmix=.2;48!,48,60,48,51!,48,58,48,48!,48,60,55,51!,46,48,58@cut:.3,.32,.35,.4,.42,.45,.5,.55,.6,.55,.5,.45,.4,.36,.33,.3",
-"U-Bahn;v1wave=0 v1oct=0 cut=.3 res=.6 eint=.4 ed=.32 as=0 ad=.4 drive=2 smode=2 bpm=130 slen=12;36!,-,48,36,-,39,36!,-,48,-,34,36@res:.4,.5,.6,.7,.8,.7,.6,.5,.4,.5,.6,.7,.6,.6,.6,.6",
-"Laternenumzug;v1wave=1 v1oct=2 ad=.45 as=0 ar=.4 cut=.6 smode=2 bpm=108 sres=0 don=1 dtype=2 dsync=1 dtime=.6 dmix=.35 ron=1 rmix=.3;60,67,72,75,67,72,79,75,58,65,70,74,65,70,77,74",
-"Akkordarbeit;mix2=.7 v2pitch=9 cut=.4 eint=.3 ed=.35 ad=.42 as=0 ar=.3 smode=2 bpm=122 sres=0 mfon=1 ron=1 rmix=.25;57+60+64!,-,-,57+60+64,-,-,55+59+64!,-,-,55+59+64,-,-,53+57+60!,-,53+57+60,-",
-"Uhrmacher;v1wave=0 v1shape=.5 v1oct=2 ad=.3 as=0 ar=.2 cut=.6 smode=2 bpm=116 sswing=.3 don=1 dsync=1 dtime=.4 dmix=.2;60,72,60,-,67,60,-,72,63,75,63,-,70,63,-,75",
-"Nachtzug;v1oct=0 v2oct=0 mix2=.6 v2pitch=8 cut=.32 eint=.25 ed=.3 as=.4 ad=.4 smode=2 bpm=96 ron=1 rtype=1 rmix=.25;45!,45,52,45,57,45,52,45,41!,41,48,41,53,41,48,43@cut:.25,.27,.3,.33,.36,.4,.45,.5,.5,.45,.4,.36,.33,.3,.27,.25",
+"Fließband;v1oct=0 cut=.35 res=.5 eint=.35 ed=.35 as=.2 ad=.4 drive=1 bpm=124 don=1 dsync=1 dtime=.6 dmix=.2;48!,48,60,48,51!,48,58,48,48!,48,60,55,51!,46,48,58@cut:.3,.32,.35,.4,.42,.45,.5,.55,.6,.55,.5,.45,.4,.36,.33,.3",
+"U-Bahn;v1wave=0 v1oct=0 cut=.3 res=.6 eint=.4 ed=.32 as=0 ad=.4 drive=2 bpm=130 slen=12;36!,-,48,36,-,39,36!,-,48,-,34,36@res:.4,.5,.6,.7,.8,.7,.6,.5,.4,.5,.6,.7,.6,.6,.6,.6",
+"Laternenumzug;v1wave=1 v1oct=2 ad=.45 as=0 ar=.4 cut=.6 bpm=108 don=1 dtype=2 dsync=1 dtime=.6 dmix=.35 ron=1 rmix=.3;60,67,72,75,67,72,79,75,58,65,70,74,65,70,77,74",
+"Akkordarbeit;mix2=.7 v2pitch=9 cut=.4 eint=.3 ed=.35 ad=.42 as=0 ar=.3 bpm=122 mfon=1 ron=1 rmix=.25;57+60+64!,-,-,57+60+64,-,-,55+59+64!,-,-,55+59+64,-,-,53+57+60!,-,53+57+60,-",
+"Uhrmacher;v1wave=0 v1shape=.5 v1oct=2 ad=.3 as=0 ar=.2 cut=.6 bpm=116 sswing=.3 don=1 dsync=1 dtime=.4 dmix=.2;60,72,60,-,67,60,-,72,63,75,63,-,70,63,-,75",
+"Nachtzug;v1oct=0 v2oct=0 mix2=.6 v2pitch=8 cut=.32 eint=.25 ed=.3 as=.4 ad=.4 bpm=96 ron=1 rtype=1 rmix=.25;45!,45,52,45,57,45,52,45,41!,41,48,41,53,41,48,43@cut:.25,.27,.3,.33,.36,.4,.45,.5,.5,.45,.4,.36,.33,.3,.27,.25",
 "Wendeltreppe;vmode=3 vdepth=.5 v1wave=0 v1shape=.2 cut=.45 eint=.3 ed=.35 ad=.4 as=.1 ar=.3 arprate=4 don=1 dtype=2 dsync=1 dtime=.6 dmix=.3",
 "Sternschnuppen;vmode=3 vdepth=.88 mix1=0 mix3=.9 mtype=1 mvpm=12 mshape=.4 moct=2 ad=.5 as=0 ar=.5 cut=.8 arprate=4 ron=1 rtype=7 rmix=.4 don=1 dtype=2 dsync=1 dtime=.5 dmix=.3",
 "Morgengymnastik;vmode=3 vdepth=.2 mix2=.8 v2pitch=10 cut=.4 eint=.35 ed=.35 as=.2 ad=.4 ar=.25 arprate=4 arpgate=.5 mfon=1 ron=1 rmix=.2",
 "Stottermotor;vmode=3 vdepth=.65 v1oct=0 cut=.35 res=.4 eint=.4 ed=.3 as=.2 ad=.35 ar=.15 arprate=4 arpgate=.35 drive=2",
-"Einschlafhilfe;smode=2 bpm=72 sres=1 slen=8 v1wave=1 v1shape=.2 aa=.2 ad=.6 as=.3 ar=.6 cut=.5 ron=1 rtype=1 rtime=.7 rmix=.45 don=1 dtype=4 dmix=.25 dsync=1 dtime=.7;60,64,67,71,69,64,62,59",
-"Gleichstrom;v1oct=0 v1wave=0 cut=.35 res=.3 eint=.3 ed=.3 as=0 ad=.38 smode=2 bpm=126 drive=1;36,36,48,36,36,48,36,36,48,36,36,48,36,48,36,48@v1shape:0,.05,.1,.2,.3,.4,.5,.6,.7,.6,.5,.4,.3,.2,.1,0",
-"Tauchfahrt;smode=2 bpm=90 sres=1 mix2=.8 v2pitch=-7 cut=.35 aa=.3 ar=.6 as=.8 lint=.1 ron=1 rtype=8 rtime=.5 rmix=.4;45+52+60_,45+52+60_,45+52+60_,45+52+60,41+48+57_,41+48+57_,41+48+57_,41+48+57,43+50+59_,43+50+59_,43+50+59_,43+50+59,40+47+55_,40+47+55_,40+47+55_,40+47+55",
-"Bitparade;mix1=0 mix3=1 mtype=2 mwave=5 mshape=.8 ad=.35 as=0 ar=.15 cut=.8 smode=2 bpm=140;60,64,67,72,64,67,72,76,62,65,69,74,65,69,74,77@mshift:0,0,.1,.1,.2,.2,.3,.3,.2,.2,.1,.1,0,0,.2,.4",
+"Einschlafhilfe;bpm=72 sres=5 slen=8 v1wave=1 v1shape=.2 aa=.2 ad=.6 as=.3 ar=.6 cut=.5 ron=1 rtype=1 rtime=.7 rmix=.45 don=1 dtype=4 dmix=.25 dsync=1 dtime=.7;60,64,67,71,69,64,62,59",
+"Gleichstrom;v1oct=0 v1wave=0 cut=.35 res=.3 eint=.3 ed=.3 as=0 ad=.38 bpm=126 drive=1;36,36,48,36,36,48,36,36,48,36,36,48,36,48,36,48@v1shape:0,.05,.1,.2,.3,.4,.5,.6,.7,.6,.5,.4,.3,.2,.1,0",
+"Tauchfahrt;bpm=90 sres=5 mix2=.8 v2pitch=-7 cut=.35 aa=.3 ar=.6 as=.8 lint=.1 ron=1 rtype=8 rtime=.5 rmix=.4;45+52+60_,45+52+60_,45+52+60_,45+52+60,41+48+57_,41+48+57_,41+48+57_,41+48+57,43+50+59_,43+50+59_,43+50+59_,43+50+59,40+47+55_,40+47+55_,40+47+55_,40+47+55",
+"Bitparade;mix1=0 mix3=1 mtype=2 mwave=5 mshape=.8 ad=.35 as=0 ar=.15 cut=.8 bpm=140;60,64,67,72,64,67,72,76,62,65,69,74,65,69,74,77@mshift:0,0,.1,.1,.2,.2,.3,.3,.2,.2,.1,.1,0,0,.2,.4",
 "Kettenkarussell;vmode=3 vdepth=.45 mix1=.2 mix3=.8 mtype=2 mwave=3 mshape=.75 ad=.7 as=0 ar=.5 cut=.7 arprate=5 ron=1 rtype=0 rmix=.3",
-"Wackelkontakt;xmod=.5 mix2=.8 v2wave=1 ad=.35 as=.1 ar=.2 cut=.5 res=.3 smode=2 bpm=118 sswing=.4 don=1 dtype=2 dsync=1 dtime=.4 dmix=.3;48!,-,60,51,-,48,63!,-,46,-,58,48,-,55!,-,60@xmod:.1,.8,.3,.6,0,.9,.2,.5,.7,.1,.4,.9,.3,.6,0,.5",
+"Wackelkontakt;xmod=.5 mix2=.8 v2wave=1 ad=.35 as=.1 ar=.2 cut=.5 res=.3 bpm=118 sswing=.4 don=1 dtype=2 dsync=1 dtime=.4 dmix=.3;48!,-,60,51,-,48,63!,-,46,-,58,48,-,55!,-,60@xmod:.1,.8,.3,.6,0,.9,.2,.5,.7,.1,.4,.9,.3,.6,0,.5",
 // ---- Perkussion & FX
 "Bassschlag;v1wave=1 v1oct=0 cut=.6 eint=.8 etgt=2 ed=.16 ad=.42 as=0 ar=.3 drive=2 lkey=1 avel=.3",
 "Teppichklopfer;v1wave=1 v1oct=1 mix1=.6 mix3=.8 mtype=0 mnoise=1 mshape=.7 eint=.55 etgt=2 ed=.12 ad=.35 as=0 ar=.25 cut=.75 ron=1 rtype=5 rmix=.2",
@@ -160,21 +160,17 @@ inline Patch factory(int idx)
     }
     // Pegel = level^2, daher halbe dB im Exponenten
     o.p[pLevel] = clampf(0.5f * std::pow(10.f, kLevelDb[idx] / 40.f), 0.1f, 1.f);
-    if (!sq.empty()) {
-        std::string lanes; const size_t at = sq.find('@'); if (at != std::string::npos) { lanes = sq.substr(at + 1); sq = sq.substr(0, at); }
-        int st = 0; size_t j = 0;
-        while (j <= sq.size() && st < STEPS) {
-            size_t e = sq.find(',', j); if (e == std::string::npos) e = sq.size(); std::string t = sq.substr(j, e - j);
-            if (t != "-") {
-                const bool acc = t.find('!') != std::string::npos, tie = t.find('_') != std::string::npos; size_t k = 0;
-                while (k < t.size() && std::isdigit((unsigned char)t[k])) { o.seq.add(st, std::atoi(t.c_str() + k), acc ? 120 : 88, tie ? TIE : 65); k = t.find('+', k); if (k == std::string::npos) break; ++k; }
-            }
-            ++st; j = e + 1;
-        }
+    if (!sq.empty()) {                                                                 // Motion-Spur gehört zum Klang, die Noten zum Muster
+        const size_t at = sq.find('@'); const std::string lanes = at == std::string::npos ? "" : sq.substr(at + 1);
+        parseNotes(sq.substr(0, at), o.seq);
         const size_t c = lanes.find(':');
         if (c != std::string::npos) { o.seq.lane[0] = findParam(lanes.substr(0, c).c_str()); size_t k = c + 1; for (int n = 0; n < STEPS && k < lanes.size(); ++n) { o.seq.lval[0][n] = (float)std::atof(lanes.c_str() + k); k = lanes.find(',', k); if (k == std::string::npos) break; ++k; } }
-    }
+        o.pat = kPat[idx]; o.pat = o.pat.substr(0, o.pat.find('|'));
+    } else applyPattern(o, writtenPattern(idx));
     return o;
 }
+
+// Muster Nr. idx = die Sequenz, die Klang Nr. idx mitbringt
+inline Pattern pattern(int idx) { const Patch p = factory(idx); Pattern q; q.name = p.pat; q.seq = p.seq; q.slen = p.p[pSLen]; q.sres = p.p[pSRes]; q.swing = p.p[pSSwing]; return q; }
 
 } // namespace vk

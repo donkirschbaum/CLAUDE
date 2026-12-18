@@ -7,7 +7,7 @@
 namespace vk {
 
 struct Patch {
-    std::string name = "Init", cat = "Eigene"; float p[NUM_PARAMS]; Seq seq;
+    std::string name = "Init", cat = "Eigene", pat = "Eigenes Muster"; float p[NUM_PARAMS]; Seq seq;
     Patch() { for (int i = 0; i < NUM_PARAMS; ++i) p[i] = defs()[i].def; }
 };
 
@@ -63,7 +63,7 @@ inline bool importXd(const uint8_t* b, size_t n, Patch& o)
     p[pMOct] = c(130, 3); p[pMRoute] = c(131, 1); p[pLegato] = on(132); p[pLevel] = clampf(0.5f * std::pow(10.f, ((float)b[135] - 102.f) / 100.f * 0.5f), 0.2f, 1.f);
     p[pTrans] = clampf((float)b[150] - 13.f, -12, 12); p[pDMix] = f(151); p[pRMix] = f(153);
     if (n < 1022 || std::memcmp(b + 160, "SQ", 2) != 0) return true;
-    p[pBpm] = clampf((float)(b[164] | (b[165] << 8)) / 10.f, 40, 240); p[pSLen] = clampf((float)b[166], 1, 16); p[pSRes] = c(167, 4);
+    p[pBpm] = clampf((float)(b[164] | (b[165] << 8)) / 10.f, 40, 240); p[pSLen] = clampf((float)b[166], 1, 16); { static const float r[5] = {2,5,7,8,9}; p[pSRes] = r[std::min(4, (int)b[167])]; } o.pat = o.name;
     p[pSSwing] = clampf((float)(int8_t)b[168] / 75.f, -1, 1);
     const int active = b[162] | (b[163] << 8), onBits = b[170] | (b[171] << 8), mot = b[172] | (b[173] << 8);
     for (int l = 0; l < LANES; ++l) {
