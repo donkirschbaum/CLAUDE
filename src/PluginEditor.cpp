@@ -12,7 +12,7 @@ const int rowsY = 166, rowH = 100, detailY = 570;
 void fillSampleBox (juce::ComboBox& box, SampleLibrary& lib)
 {
     box.clear (juce::dontSendNotification);
-    for (auto* cat : { "Shaker", "Cabasa", "Maracas", "Eigene" })
+    for (auto* cat : { "Shaker", "Cabasa", "Maracas", "Custom" })
     {
         std::vector<int> ids;
         for (int i = 0; i < lib.size(); ++i)
@@ -246,7 +246,7 @@ void StepGrid::mouseDrag (const juce::MouseEvent& e)
     const float v = velAt (e.position.y);
     proc.engine.shared[t].pat[(size_t) i].store (v);
     lastVel = v;
-    info = "Schritt " + juce::String (i + 1) + ": " + juce::String (juce::roundToInt (v * 100)) + "%";
+    info = "Step " + juce::String (i + 1) + ": " + juce::String (juce::roundToInt (v * 100)) + "%";
     infoUntil = juce::Time::getMillisecondCounterHiRes() + 900;
     repaint();
 }
@@ -259,7 +259,7 @@ void StepGrid::mouseUp (const juce::MouseEvent&)
         auto& a = proc.engine.shared[t].pat[(size_t) downIdx];
         const float v = a.load() > 0 ? 0.0f : lastVel;
         a.store (v);
-        info = "Schritt " + juce::String (downIdx + 1) + ": " + (v > 0 ? juce::String (juce::roundToInt (v * 100)) + "%" : juce::String ("aus"));
+        info = "Step " + juce::String (downIdx + 1) + ": " + (v > 0 ? juce::String (juce::roundToInt (v * 100)) + "%" : juce::String ("off"));
         infoUntil = juce::Time::getMillisecondCounterHiRes() + 900;
     }
     levelMode = false;
@@ -290,8 +290,8 @@ TrackRow::TrackRow (ShakerProcessor& p, int track, std::function<void (int)> sel
     plus.onClick = [this] { proc.setSteps (t, juce::roundToInt (proc.getParam (ShakerProcessor::tid (t, "steps"))) + 1); proc.pushHistory(); };
     pm.onClick = [this] { proc.setParam (ShakerProcessor::tid (t, "mode"), 0.0f); proc.pushHistory(); };
     pr.onClick = [this] { proc.setParam (ShakerProcessor::tid (t, "mode"), 1.0f); proc.pushHistory(); };
-    edit.setTooltip ("Sample-Editor");
-    dice.setTooltip ("Pattern dieser Spur neu wuerfeln");
+    edit.setTooltip ("Sample editor");
+    dice.setTooltip ("Re-roll this track's pattern");
 
     for (int i = 0; i < kNumRates; ++i) rateBox.addItem (kRates[i].label, i + 1);
     addAndMakeVisible (rateBox);
@@ -378,7 +378,7 @@ void TrackRow::tick()
         pr.setToggleState (mode == 1, juce::dontSendNotification);
         long n, d;
         cycleFraction (steps, mode, rate, n, d);
-        cycLbl.setText ("= " + fracText (n, d * 4) + (n <= d * 4 ? " Takt" : " Takte"), juce::dontSendNotification);
+        cycLbl.setText ("= " + fracText (n, d * 4) + (n <= d * 4 ? " bar" : " bars"), juce::dontSendNotification);
         grid.repaint();
     }
     auto& sh = proc.engine.shared[t];
@@ -396,13 +396,13 @@ DetailPanel::DetailPanel (ShakerProcessor& p) : proc (p)
     static const Def defs[] = {
         { "gain", "Gain", 0, 0, true }, { "tune", "Tune", 0, 0, true }, { "fine", "Finetune", 0, 0, true },
         { "attack", "Attack", 0, 1, false }, { "decay", "Decay", 0, 1, false }, { "sustain", "Sustain", 0, 1, false }, { "release", "Release", 0, 1, false },
-        { "lowcut", "Low Cut", 0, 2, false }, { "highcut", "High Cut", 0, 2, false }, { "reso", "Resonanz", 0, 2, false }, { "bodyf", "Korpus-Freq.", 0, 2, false },
-        { "body", "Korpus", 0, 2, true }, { "air", "Glanz", 0, 2, true }, { "drive", "Saettigung", 0, 2, false }, { "comp", "Kompressor", 0, 2, false },
-        { "width", "Stereo-Breite", 0, 2, false },
-        { "vol", "Lautstaerke", 1, 0, false }, { "pan", "Panorama", 1, 0, true }, { "rev", "Hall-Send", 1, 0, false },
-        { "rprob", "Wuerfel-Hits", 2, 0, false }, { "rtime", "Timing", 2, 0, false }, { "rvel", "Dynamik", 2, 0, false }, { "rpitch", "Pitch-Zufall", 2, 0, false },
-        { "rlen", "Huellk.-Zufall", 2, 0, false }, { "rstart", "Start-Zufall", 2, 0, false }, { "rrev", "Reverse-Chance", 2, 0, false },
-        { "rpan", "Stereo-Streuung", 2, 0, false }, { "rratchet", "Ratchets", 2, 0, false },
+        { "lowcut", "Low Cut", 0, 2, false }, { "highcut", "High Cut", 0, 2, false }, { "reso", "Resonance", 0, 2, false }, { "bodyf", "Body Freq", 0, 2, false },
+        { "body", "Body", 0, 2, true }, { "air", "Air", 0, 2, true }, { "drive", "Drive", 0, 2, false }, { "comp", "Compressor", 0, 2, false },
+        { "width", "Stereo Width", 0, 2, false },
+        { "vol", "Volume", 1, 0, false }, { "pan", "Pan", 1, 0, true }, { "rev", "Reverb Send", 1, 0, false }, { "groove", "Groove", 1, 0, false },
+        { "rprob", "Random Hits", 2, 0, false }, { "rtime", "Timing", 2, 0, false }, { "rvel", "Velocity", 2, 0, false }, { "rpitch", "Pitch Random", 2, 0, false },
+        { "rlen", "Env. Random", 2, 0, false }, { "rstart", "Start Random", 2, 0, false }, { "rrev", "Reverse Chance", 2, 0, false },
+        { "rpan", "Stereo Spread", 2, 0, false }, { "rratchet", "Ratchets", 2, 0, false },
     };
     for (auto& d : defs)
     {
@@ -453,13 +453,13 @@ void DetailPanel::paint (juce::Graphics& g)
     g.drawRoundedRectangle (r, 12.0f, 1.0f);
     g.setColour (ui::track[track]);
     g.setFont (ui::font (14.0f, true));
-    g.drawText ("Spur " + juce::String (track + 1), getWidth() - 330, 8, 100, 24, juce::Justification::centredRight);
+    g.drawText ("Track " + juce::String (track + 1), getWidth() - 330, 8, 100, 24, juce::Justification::centredRight);
     if (tab == 0)
     {
         g.setFont (ui::font (11.0f, true));
         g.drawText ("SAMPLE", 20, 44, 200, 14, juce::Justification::left);
-        g.drawText ("HUELLKURVE (ADSR)", 20 + 3 * 82 + 30, 44, 200, 14, juce::Justification::left);
-        g.drawText ("KLANGFORMUNG", 20, 160, 200, 14, juce::Justification::left);
+        g.drawText ("ENVELOPE (ADSR)", 20 + 3 * 82 + 30, 44, 200, 14, juce::Justification::left);
+        g.drawText ("TONE SHAPING", 20, 160, 200, 14, juce::Justification::left);
     }
 }
 
@@ -554,7 +554,7 @@ SampleEditorView::SampleEditorView (ShakerProcessor& p) : proc (p)
     eR.onClick = [nudge] { nudge (false, 1); };
     load.onClick = [this]
     {
-        chooser = std::make_unique<juce::FileChooser> ("Eigene Samples laden", juce::File(), "*.wav;*.aif;*.aiff;*.flac;*.mp3;*.m4a;*.caf");
+        chooser = std::make_unique<juce::FileChooser> ("Load your own samples", juce::File(), "*.wav;*.aif;*.aiff;*.flac;*.mp3;*.m4a;*.caf");
         chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::canSelectMultipleItems,
                               [this] (const juce::FileChooser& fc)
                               {
@@ -582,7 +582,7 @@ const SampleData* SampleEditorView::sample() const { return proc.lib.get (proc.e
 void SampleEditorView::open (int track)
 {
     t = track;
-    title.setText ("Sample-Editor  -  Spur " + juce::String (t + 1), juce::dontSendNotification);
+    title.setText ("Sample Editor  -  Track " + juce::String (t + 1), juce::dontSendNotification);
     title.setColour (juce::Label::textColourId, ui::track[t]);
     for (auto* b : { &prev })
         b->setColour (juce::TextButton::buttonColourId, ui::track[t].withAlpha (0.35f));
@@ -686,7 +686,7 @@ void SampleEditorView::paint (juce::Graphics& g)
     }
     sVal.setText (msText (start), juce::dontSendNotification);
     eVal.setText (msText (end), juce::dontSendNotification);
-    meta.setText (s->name + "  -  " + msText (s->lengthSeconds()) + "  -  " + (nc == 1 ? "mono" : "stereo") + "  -  Ausschnitt " + msText (end - start),
+    meta.setText (s->name + "  -  " + msText (s->lengthSeconds()) + "  -  " + (nc == 1 ? "mono" : "stereo") + "  -  region " + msText (end - start),
                   juce::dontSendNotification);
     del.setVisible (s->custom);
 }
@@ -778,7 +778,7 @@ void DragOutButton::paint (juce::Graphics& g)
     g.setColour (ui::text);
     g.fillPath (p);
     g.setFont (ui::font (13.0f, true));
-    g.drawText (busy ? "Rendert ..." : "In Ableton ziehen", r.withTrimmedLeft (28), juce::Justification::centredLeft);
+    g.drawText (busy ? "Rendering ..." : "Drag to Ableton", r.withTrimmedLeft (28), juce::Justification::centredLeft);
 }
 
 void DragOutButton::mouseDown (const juce::MouseEvent&)
@@ -810,7 +810,7 @@ void DragOutButton::mouseUp (const juce::MouseEvent& e)
 {
     pressed = false;
     if (! dragging && e.getDistanceFromDragStart() < 4 && onHint)
-        onHint (ready ? "Gedrueckt halten und auf eine Ableton-Spur ziehen" : "Export fehlgeschlagen");
+        onHint (ready ? "Hold and drag onto an Ableton track" : "Export failed");
     repaint();
 }
 
@@ -846,19 +846,19 @@ void ExportTile::paint (juce::Graphics& g)
     {
         g.setColour (ui::text);
         g.setFont (ui::font (13.0f, true));
-        g.drawText (st == 3 ? "Export fehlgeschlagen" : "Loop-Export", txt.removeFromTop (18), juce::Justification::left);
+        g.drawText (st == 3 ? "Export failed" : "Loop Export", txt.removeFromTop (18), juce::Justification::left);
         g.setColour (ui::mute);
         g.setFont (ui::font (11.5f));
         const double beats = proc.loopBeats (true), bpm = proc.exportBpm();
-        g.drawFittedText ("Export rendert " + juce::String (beats / 4.0, std::abs (beats / 4.0 - std::round (beats / 4.0)) < 1e-6 ? 0 : 2)
-                          + " Takte bei " + juce::String (bpm, 1) + " BPM als WAV, bis sich alle Spuren wiederholen.",
+        g.drawFittedText ("Export renders " + juce::String (beats / 4.0, std::abs (beats / 4.0 - std::round (beats / 4.0)) < 1e-6 ? 0 : 2)
+                          + " bars at " + juce::String (bpm, 1) + " BPM as WAV, until all tracks repeat.",
                           txt.toNearestInt(), juce::Justification::topLeft, 4);
     }
     else if (st == 1)
     {
         g.setColour (ui::text);
         g.setFont (ui::font (13.0f, true));
-        g.drawText ("Rendere ...", txt.removeFromTop (18), juce::Justification::left);
+        g.drawText ("Rendering ...", txt.removeFromTop (18), juce::Justification::left);
         g.setColour (ui::mute);
         g.setFont (ui::font (11.5f));
         g.drawText (proc.exportInfo, txt.removeFromTop (16), juce::Justification::left);
@@ -872,7 +872,7 @@ void ExportTile::paint (juce::Graphics& g)
     {
         g.setColour (acc);
         g.setFont (ui::font (14.0f, true));
-        g.drawText ("WAV in Ableton ziehen", txt.removeFromTop (20), juce::Justification::left);
+        g.drawText ("Drag WAV into Ableton", txt.removeFromTop (20), juce::Justification::left);
         g.setColour (ui::text);
         g.setFont (ui::font (11.5f));
         g.drawText (proc.exportInfo, txt.removeFromTop (16), juce::Justification::left);
@@ -915,14 +915,14 @@ ShakerEditor::ShakerEditor (ShakerProcessor& p) : AudioProcessorEditor (&p), pro
     addAndMakeVisible (undoB);
     addAndMakeVisible (redoB);
     addAndMakeVisible (dragB);
-    undoB.setTooltip ("Zurueck");
-    redoB.setTooltip ("Vor");
+    undoB.setTooltip ("Back");
+    redoB.setTooltip ("Forward");
     undoB.onClick = [this] { proc.undo(); refreshAll(); };
     redoB.onClick = [this] { proc.redo(); refreshAll(); };
     dragB.onHint = [this] (const juce::String& h) { exportTile.setHint (h); };
     playB.setClickingTogglesState (true);
     playB.setColour (juce::TextButton::buttonOnColourId, ui::track[1]);
-    playB.setTooltip ("Interner Play, wenn der Host gestoppt ist");
+    playB.setTooltip ("Internal play while the host is stopped");
     playB.onClick = [this] { proc.internalPlay.store (playB.getToggleState()); };
     randB.onClick = [this] { proc.randomAll (false); refreshAll(); };
     patB.onClick = [this] { proc.patternsOnly(); refreshAll(); };
@@ -931,11 +931,20 @@ ShakerEditor::ShakerEditor (ShakerProcessor& p) : AudioProcessorEditor (&p), pro
     randB.setColour (juce::TextButton::buttonColourId, ui::track[0].withAlpha (0.3f));
 
     addAndMakeVisible (polyDice);
+    for (int i = 0; i < kNumGrooves; ++i) grooveBox.addItem (kGrooves[i].name, i + 1);
+    addAndMakeVisible (grooveBox);
+    grooveAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, "groovesel", grooveBox);
+    grooveBox.onChange = [this] { juce::MessageManager::callAsync ([this] { proc.pushHistory(); }); };
+    grooveLbl.setText ("Groove", juce::dontSendNotification);
+    grooveLbl.setFont (ui::font (12.0f));
+    grooveLbl.setColour (juce::Label::textColourId, ui::mute);
+    grooveLbl.setJustificationType (juce::Justification::centredRight);
+    addAndMakeVisible (grooveLbl);
     polyAtt = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, "polydice", polyDice);
 
     struct G { const char* id; const char* label; };
-    for (auto& gd : { G { "swing", "Swing" }, G { "chaos", "Chaos" }, G { "evolve", "Evolution" }, G { "drift", "Pitch-Drift" }, G { "density", "Dichte" },
-                      G { "ghost", "Ghosts" }, G { "room", "Raum" }, G { "roomsize", "Raumgroesse" }, G { "master", "Master" }, G { "tempo", "Tempo intern" } })
+    for (auto& gd : { G { "swing", "Swing" }, G { "chaos", "Chaos" }, G { "evolve", "Evolution" }, G { "drift", "Pitch Drift" }, G { "density", "Density" },
+                      G { "ghost", "Ghosts" }, G { "room", "Room" }, G { "roomsize", "Room Size" }, G { "master", "Master" }, G { "tempo", "Int. Tempo" }, G { "grooveamt", "Groove Amt" } })
     {
         auto k = std::make_unique<Knob> (gd.label, ui::track[0]);
         k->attach (proc.apvts, gd.id);
@@ -995,11 +1004,13 @@ void ShakerEditor::resized()
     expB.setBounds (650, 8, 72, 32);
     dragB.setBounds (726, 8, 152, 32);
     status.setBounds (W - 172, 10, 156, 28);
-    polyDice.setBounds (600, 136, 240, 24);
+    grooveLbl.setBounds (392, 136, 56, 22);
+    grooveBox.setBounds (452, 136, 130, 22);
+    polyDice.setBounds (594, 135, 246, 24);
     exportTile.setBounds (848, 50, 198, 108);
     for (size_t i = 0; i < globals.size(); ++i)
-        globals[i]->setBounds (18 + (int) i * 82, 50, 78, 92);
-    ratio.setBounds (20, 140, 570, 18);
+        globals[i]->setBounds (14 + (int) i * 75, 48, 74, 86);
+    ratio.setBounds (20, 140, 370, 18);
     for (int t = 0; t < kTracks; ++t)
         rows[t]->setBounds (8, rowsY + t * rowH, W - 16, rowH - 6);
     detail.setBounds (8, detailY, W - 16, H - detailY - 8);
@@ -1047,7 +1058,7 @@ void ShakerEditor::timerCallback()
 
     // Status und gemeinsamer Zyklus
     const bool hp = proc.hostPlaying.load();
-    status.setText (hp ? "Host: " + juce::String (proc.hostBpm.load(), 1) + " BPM" : (proc.internalPlay.load() ? "intern: " + juce::String (juce::roundToInt (proc.getParam ("tempo"))) + " BPM" : "gestoppt"),
+    status.setText (hp ? "Host: " + juce::String (proc.hostBpm.load(), 1) + " BPM" : (proc.internalPlay.load() ? "internal: " + juce::String (juce::roundToInt (proc.getParam ("tempo"))) + " BPM" : "stopped"),
                     juce::dontSendNotification);
     long N = 1, D = 0;
     for (int t = 0; t < kTracks; ++t)
@@ -1059,7 +1070,7 @@ void ShakerEditor::timerCallback()
         D = D == 0 ? d : std::gcd (D, d);
     }
     const auto bars = fracText (N, D * 4);
-    ratio.setText ("Alle vier Spuren treffen sich wieder nach " + bars + (N <= D * 4 ? " Takt" : " Takten"), juce::dontSendNotification);
+    ratio.setText ("All four tracks line up again after " + bars + (N <= D * 4 ? " bar" : " bars"), juce::dontSendNotification);
 
     // Rasterbreite = Loop-Länge im Verhältnis zur längsten Spur
     double maxC = 0, cyc[kTracks];

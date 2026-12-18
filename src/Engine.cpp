@@ -222,11 +222,26 @@ void Engine::scheduleTrack (int ti, const TrackParams& p, const GlobalParams& g,
         rt.lastSb = sb;
     }
     const double swingAmt = (p.mode == Polymeter && steps % 2 == 0) ? g.swing * sb * 0.5 : 0.0;
+    const int gi = juce::jlimit (0, kNumGrooves - 1, g.groove);
+    const float ga = gi > 0 ? g.grooveAmt * p.groove : 0.0f;
     for (int guard = 0; guard < 512; ++guard)
     {
         const long gs = rt.lastGs + 1;
         const int idx = (int) (((gs % steps) + steps) % steps);
-        const double tBeat = gs * sb + ((idx % 2 == 1) ? swingAmt : 0.0);
+        double tBeat = gs * sb + ((idx % 2 == 1) ? swingAmt : 0.0);
+        float vm = 1.0f;
+        if (ga > 0.0f)
+        {
+            // Groove nur für Schritte, die auf dem 16tel-Raster liegen
+            const double q = gs * sb * 4.0, r = std::round (q);
+            if (std::abs (q - r) < 1e-6)
+            {
+                const auto& gt = kGrooves[gi];
+                const int pos = (int) ((((long) r % 16) + 16) % 16);
+                tBeat += gt.t[pos % gt.n] * ga * 0.25;
+                vm = 1.0f + (gt.v[pos % gt.n] - 1.0f) * ga;
+            }
+        }
         if (tBeat >= b1)
             break;
         rt.lastGs = gs;
@@ -234,11 +249,11 @@ void Engine::scheduleTrack (int ti, const TrackParams& p, const GlobalParams& g,
             continue;
         const int offset = juce::jlimit (0, numSamples - 1, (int) std::floor ((tBeat - b0) * spb));
         const long cycle = (long) std::floor ((double) gs / steps);
-        playStep (ti, idx, offset, sb * spb / sr, p, g, cycle);
+        playStep (ti, idx, offset, sb * spb / sr, p, g, cycle, vm);
     }
 }
 
-void Engine::playStep (int ti, int idx, int offset, double stepSecIn, const TrackParams& p, const GlobalParams& g, long cycle)
+void Engine::playStep (int ti, int idx, int offset, double stepSecIn, const TrackParams& p, const GlobalParams& g, long cycle, float vm)
 {
     auto& rt = tr[ti];
     auto& sh = shared[ti];
@@ -277,7 +292,7 @@ void Engine::playStep (int ti, int idx, int offset, double stepSecIn, const Trac
         if (rng.nextFloat() < p.rProb * C * 0.12f) v = 0.12f + rng.nextFloat() * 0.2f;
         else return;
     }
-    const float vel = juce::jlimit (0.05f, 1.0f, v * (1.0f + gauss() * p.rVel * C * 0.6f));
+    const float vel = juce::jlimit (0.05f, 1.0f, v * vm * (1.0f + gauss() * p.rVel * C * 0.6f));
     const double stepSec = stepSecIn;
     const int delay = offset + (int) (std::abs (gauss()) * p.rTime * C * 0.022f * sr);
 

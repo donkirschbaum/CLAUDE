@@ -6,12 +6,12 @@ using namespace shaker;
 namespace
 {
 enum TP { gain, tune, fine, attack, decay, sustain, release, lowcut, highcut, reso, bodyf, body, air, drive, comp, width,
-          vol, pan, rev, mute, solo, steps, mode, rate, rprob, rtime, rvel, rpitch, rlen, rstart, rrev, rpan, rratchet, TP_COUNT };
+          vol, pan, rev, mute, solo, steps, mode, rate, rprob, rtime, rvel, rpitch, rlen, rstart, rrev, rpan, rratchet, tgroove, TP_COUNT };
 const char* tpNames[TP_COUNT] = { "gain", "tune", "fine", "attack", "decay", "sustain", "release", "lowcut", "highcut", "reso", "bodyf",
                                   "body", "air", "drive", "comp", "width", "vol", "pan", "rev", "mute", "solo", "steps", "mode", "rate",
-                                  "rprob", "rtime", "rvel", "rpitch", "rlen", "rstart", "rrev", "rpan", "rratchet" };
-enum GP { swing, chaos, evolve, drift, density, ghost, room, roomsize, master, tempo, polydice, GP_COUNT };
-const char* gpNames[GP_COUNT] = { "swing", "chaos", "evolve", "drift", "density", "ghost", "room", "roomsize", "master", "tempo", "polydice" };
+                                  "rprob", "rtime", "rvel", "rpitch", "rlen", "rstart", "rrev", "rpan", "rratchet", "groove" };
+enum GP { swing, chaos, evolve, drift, density, ghost, room, roomsize, master, tempo, polydice, groovesel, grooveamt, GP_COUNT };
+const char* gpNames[GP_COUNT] = { "swing", "chaos", "evolve", "drift", "density", "ghost", "room", "roomsize", "master", "tempo", "polydice", "groovesel", "grooveamt" };
 
 juce::String fmtDb (float v, int) { return (v > 0 ? "+" : "") + juce::String (v, 1) + " dB"; }
 juce::String fmtMs (float v, int) { return v < 1000 ? juce::String (v < 10 ? v : (float) juce::roundToInt (v), v < 10 ? 1 : 0) + " ms" : juce::String (v / 1000.0f, 2) + " s"; }
@@ -38,10 +38,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout ShakerProcessor::createLayou
 
     for (int t = 0; t < kTracks; ++t)
     {
-        const juce::String pre = "Spur " + juce::String (t + 1) + " ";
+        const juce::String pre = "Track " + juce::String (t + 1) + " ";
         auto id = [t] (int k) { return tid (t, tpNames[k]); };
         L.add (fp (id (gain), pre + "Gain", -24, 12, 0, fmtDb));
-        L.add (fp (id (tune), pre + "Tune", -24, 24, 0, [] (float v, int) { return (v > 0 ? "+" : "") + juce::String (juce::roundToInt (v)) + " HT"; }, 0, 1));
+        L.add (fp (id (tune), pre + "Tune", -24, 24, 0, [] (float v, int) { return (v > 0 ? "+" : "") + juce::String (juce::roundToInt (v)) + " st"; }, 0, 1));
         L.add (fp (id (fine), pre + "Finetune", -100, 100, 0, [] (float v, int) { return (v > 0 ? "+" : "") + juce::String (juce::roundToInt (v)) + " ct"; }, 0, 1));
         L.add (fp (id (attack), pre + "Attack", 0, 500, 0, fmtMs, 60));
         L.add (fp (id (decay), pre + "Decay", 5, 3000, 180, fmtMs, 250));
@@ -49,42 +49,47 @@ juce::AudioProcessorValueTreeState::ParameterLayout ShakerProcessor::createLayou
         L.add (fp (id (release), pre + "Release", 5, 3000, 150, fmtMs, 250));
         L.add (fp (id (lowcut), pre + "Low Cut", 20, 4000, 20, fmtHz, 300));
         L.add (fp (id (highcut), pre + "High Cut", 1500, 20000, 20000, fmtHz, 6000));
-        L.add (fp (id (reso), pre + "Resonanz", 0.5f, 12, 0.707f, [] (float v, int) { return "Q " + juce::String (v, 1); }, 2));
-        L.add (fp (id (bodyf), pre + "Korpus-Freq", 120, 1500, 420, fmtHz, 450));
-        L.add (fp (id (body), pre + "Korpus", -12, 12, 0, fmtDb));
-        L.add (fp (id (air), pre + "Glanz", -12, 12, 0, fmtDb));
-        L.add (fp (id (drive), pre + "Saettigung", 0, 1, 0, fmtPct));
-        L.add (fp (id (comp), pre + "Kompressor", 0, 1, 0, fmtPct));
-        L.add (fp (id (width), pre + "Stereo-Breite", 0, 2, 1, [] (float v, int) { return v < 0.02f ? juce::String ("mono") : fmtPct (v, 0); }));
-        L.add (fp (id (vol), pre + "Lautstaerke", 0, 1, 0.8f, fmtPct));
-        L.add (fp (id (pan), pre + "Panorama", -1, 1, 0, [] (float v, int) { return std::abs (v) < 0.01f ? juce::String ("C") : (v < 0 ? "L " : "R ") + juce::String (juce::roundToInt (std::abs (v) * 100)); }));
-        L.add (fp (id (rev), pre + "Hall-Send", 0, 1, 0.15f, fmtPct));
+        L.add (fp (id (reso), pre + "Resonance", 0.5f, 12, 0.707f, [] (float v, int) { return "Q " + juce::String (v, 1); }, 2));
+        L.add (fp (id (bodyf), pre + "Body Freq", 120, 1500, 420, fmtHz, 450));
+        L.add (fp (id (body), pre + "Body", -12, 12, 0, fmtDb));
+        L.add (fp (id (air), pre + "Air", -12, 12, 0, fmtDb));
+        L.add (fp (id (drive), pre + "Drive", 0, 1, 0, fmtPct));
+        L.add (fp (id (comp), pre + "Compressor", 0, 1, 0, fmtPct));
+        L.add (fp (id (width), pre + "Stereo Width", 0, 2, 1, [] (float v, int) { return v < 0.02f ? juce::String ("mono") : fmtPct (v, 0); }));
+        L.add (fp (id (vol), pre + "Volume", 0, 1, 0.8f, fmtPct));
+        L.add (fp (id (pan), pre + "Pan", -1, 1, 0, [] (float v, int) { return std::abs (v) < 0.01f ? juce::String ("C") : (v < 0 ? "L " : "R ") + juce::String (juce::roundToInt (std::abs (v) * 100)); }));
+        L.add (fp (id (rev), pre + "Reverb Send", 0, 1, 0.15f, fmtPct));
         L.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { id (mute), 1 }, pre + "Mute", false));
         L.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { id (solo), 1 }, pre + "Solo", false));
-        L.add (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { id (steps), 1 }, pre + "Schritte", 1, kMaxSteps, 16));
-        L.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { id (mode), 1 }, pre + "Modus", juce::StringArray { "Polymeter", "Polyrhythmus" }, 0));
-        L.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { id (rate), 1 }, pre + "Tempo", rates, kRateX1));
-        L.add (fp (id (rprob), pre + "Wuerfel-Hits", 0, 1, 0, fmtPct));
+        L.add (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { id (steps), 1 }, pre + "Steps", 1, kMaxSteps, 16));
+        L.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { id (mode), 1 }, pre + "Mode", juce::StringArray { "Polymeter", "Polyrhythm" }, 0));
+        L.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { id (rate), 1 }, pre + "Rate", rates, kRateX1));
+        L.add (fp (id (rprob), pre + "Random Hits", 0, 1, 0, fmtPct));
         L.add (fp (id (rtime), pre + "Timing", 0, 1, 0.15f, [] (float v, int) { return "+" + juce::String (juce::roundToInt (v * 22)) + " ms"; }));
-        L.add (fp (id (rvel), pre + "Dynamik", 0, 1, 0.2f, fmtPct));
-        L.add (fp (id (rpitch), pre + "Pitch-Zufall", 0, 1, 0, [] (float v, int) { return "+/-" + juce::String (v * 2, 1) + " HT"; }));
-        L.add (fp (id (rlen), pre + "Huellkurven-Zufall", 0, 1, 0, fmtPct));
-        L.add (fp (id (rstart), pre + "Start-Zufall", 0, 1, 0, [] (float v, int) { return "+" + juce::String (juce::roundToInt (v * 30)) + " ms"; }));
-        L.add (fp (id (rrev), pre + "Reverse-Chance", 0, 1, 0, fmtPct));
-        L.add (fp (id (rpan), pre + "Stereo-Streuung", 0, 1, 0.1f, fmtPct));
+        L.add (fp (id (rvel), pre + "Velocity Random", 0, 1, 0.2f, fmtPct));
+        L.add (fp (id (rpitch), pre + "Pitch Random", 0, 1, 0, [] (float v, int) { return "+/-" + juce::String (v * 2, 1) + " st"; }));
+        L.add (fp (id (rlen), pre + "Envelope Random", 0, 1, 0, fmtPct));
+        L.add (fp (id (rstart), pre + "Start Random", 0, 1, 0, [] (float v, int) { return "+" + juce::String (juce::roundToInt (v * 30)) + " ms"; }));
+        L.add (fp (id (rrev), pre + "Reverse Chance", 0, 1, 0, fmtPct));
+        L.add (fp (id (rpan), pre + "Stereo Spread", 0, 1, 0.1f, fmtPct));
         L.add (fp (id (rratchet), pre + "Ratchets", 0, 1, 0, fmtPct));
+        L.add (fp (id (tgroove), pre + "Groove", 0, 1, 1, fmtPct));
     }
     L.add (fp ("swing", "Swing", 0, 1, 0.1f, fmtPct));
     L.add (fp ("chaos", "Chaos", 0, 2, 0, [] (float v, int) { return "x" + juce::String (v, 2); }));
     L.add (fp ("evolve", "Evolution", 0, 1, 0, fmtPct));
-    L.add (fp ("drift", "Pitch-Drift", 0, 1, 0, fmtPct));
-    L.add (fp ("density", "Dichte", 0, 1, 0, fmtPct));
+    L.add (fp ("drift", "Pitch Drift", 0, 1, 0, fmtPct));
+    L.add (fp ("density", "Density", 0, 1, 0, fmtPct));
     L.add (fp ("ghost", "Ghosts", 0, 1, 0, fmtPct));
-    L.add (fp ("room", "Raum", 0, 1, 0, fmtPct));
-    L.add (fp ("roomsize", "Raumgroesse", 0, 1, 0, fmtPct));
+    L.add (fp ("room", "Room", 0, 1, 0, fmtPct));
+    L.add (fp ("roomsize", "Room Size", 0, 1, 0, fmtPct));
     L.add (fp ("master", "Master", 0, 1, 0.8f, fmtPct));
-    L.add (fp ("tempo", "Tempo intern", 60, 180, 96, [] (float v, int) { return juce::String (juce::roundToInt (v)) + " bpm"; }, 0, 1));
-    L.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "polydice", 1 }, "Schritte mitwuerfeln", true));
+    L.add (fp ("tempo", "Internal Tempo", 60, 180, 96, [] (float v, int) { return juce::String (juce::roundToInt (v)) + " bpm"; }, 0, 1));
+    L.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "polydice", 1 }, "Re-roll Steps", true));
+    juce::StringArray grooves;
+    for (auto& gt : kGrooves) grooves.add (gt.name);
+    L.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "groovesel", 1 }, "Groove", grooves, 0));
+    L.add (fp ("grooveamt", "Groove Amount", 0, 1, 1, fmtPct));
     return L;
 }
 
@@ -129,11 +134,12 @@ void ShakerProcessor::readParams (TrackParams* out, GlobalParams& g) const
         p.mute = v (mute) > 0.5f; p.solo = v (solo) > 0.5f;
         p.steps = juce::roundToInt (v (steps)); p.mode = juce::roundToInt (v (mode)); p.rate = juce::roundToInt (v (rate));
         p.rProb = v (rprob); p.rTime = v (rtime); p.rVel = v (rvel); p.rPitch = v (rpitch); p.rLen = v (rlen); p.rStart = v (rstart);
-        p.rRev = v (rrev); p.rPan = v (rpan); p.rRatchet = v (rratchet);
+        p.rRev = v (rrev); p.rPan = v (rpan); p.rRatchet = v (rratchet); p.groove = v (tgroove);
     }
     g.swing = gptr[swing]->load(); g.chaos = gptr[chaos]->load(); g.evolve = gptr[evolve]->load(); g.drift = gptr[drift]->load();
     g.density = gptr[density]->load(); g.ghost = gptr[ghost]->load(); g.room = gptr[room]->load(); g.roomSize = gptr[roomsize]->load();
     g.master = gptr[master]->load(); g.tempo = gptr[tempo]->load();
+    g.groove = juce::roundToInt (gptr[groovesel]->load()); g.grooveAmt = gptr[grooveamt]->load();
 }
 
 // ---------------- Export ----------------
@@ -252,11 +258,11 @@ std::unique_ptr<juce::Thread> ShakerProcessor::makeExportJob()
     const double rate = getSampleRate() > 0 ? getSampleRate() : 48000.0;
     const double bars = beats / 4.0;
     const juce::String barsTxt = std::abs (bars - std::round (bars)) < 1e-6 ? juce::String ((int) std::round (bars)) : juce::String (bars, 2);
-    const auto name = "Shaker Lab - " + juce::String (juce::roundToInt (bpm)) + " BPM - " + barsTxt + (bars == 1.0 ? " Takt - " : " Takte - ")
+    const auto name = "Shaker Lab - " + juce::String (juce::roundToInt (bpm)) + " BPM - " + barsTxt + (bars == 1.0 ? " bar - " : " bars - ")
                       + juce::Time::getCurrentTime().formatted ("%Y-%m-%d %H%M%S") + ".wav";
     auto f = juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("Shaker Lab Exports").getChildFile (name);
-    exportInfo = barsTxt + (bars == 1.0 ? " Takt" : " Takte") + " @ " + juce::String (bpm, 1) + " BPM"
-                 + (loopBeats (false) > beats + 1e-6 ? " (auf " + juce::String ((int) maxExportBars) + " Takte gekuerzt)" : juce::String());
+    exportInfo = barsTxt + (bars == 1.0 ? " bar" : " bars") + " @ " + juce::String (bpm, 1) + " BPM"
+                 + (loopBeats (false) > beats + 1e-6 ? " (cut to " + juce::String ((int) maxExportBars) + " bars)" : juce::String());
     exportKey = currentKey();
     exportProgress.store (0.0f);
     exportState.store (1);

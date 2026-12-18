@@ -20,6 +20,8 @@ Manuell geht es auch: die beiden Bundles in die genannten Ordner kopieren und im
 - **Zufall**: wählt vier zueinander passende Samples (Rollen *Main, Akzent, Textur, Farbe*) und baut passende Spuren. Setzt Chaos, Evolution, Pitch-Drift, Dichte, Ghosts, Raum und Raumgröße auf 0.
   **Pattern** würfelt nur die Spuren, **Samples** nur die Samples, **Mutieren** verändert einzelne Schritte.
 - **Schritte**: antippen = an/aus, hoch/runter ziehen = Lautstärke des Schritts, seitlich weiterziehen = über mehrere Schritte malen.
+- **Groove** (oben in der Mitte): Vorlagen wie MPC 54–71 %, Triplet Feel, Laid Back, Push, Samba, Afro 6/8, Drunk. **Groove Amt** regelt die Stärke, jede Spur hat unter *Mix* einen eigenen Groove-Regler. Wirkt auf alle Schritte, die auf dem 16tel-Raster liegen.
+- Die Oberfläche und alle Parameter (auch in der Ableton-Automation) sind englisch beschriftet.
 - **PM / PR** pro Spur: Polymeter (jeder Schritt = 1/16) oder Polyrhythmus (alle Schritte teilen sich einen Takt). Daneben das **Tempo pro Spur** (/4 … x4).
 - Klick auf eine Spur zeigt unten ihre Regler: **Sound** (Gain, Tune, Finetune, ADSR, Klangformung), **Mix**, **Zufall**.
 - **Edit** öffnet den Sample-Editor: Sample wählen, eigene Dateien laden (WAV, AIFF, FLAC, MP3, M4A), Start- und Endpunkt ziehen, zoomen, vorhören.

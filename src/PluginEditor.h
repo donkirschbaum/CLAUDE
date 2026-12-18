@@ -75,7 +75,7 @@ private:
     ShakerProcessor& proc;
     int t;
     juce::ComboBox sampleBox, rateBox;
-    juce::TextButton edit { "Edit" }, aud { "Play" }, muteB { "M" }, soloB { "S" }, dice { "Neu" }, minus { "-" }, plus { "+" }, pm { "PM" }, pr { "PR" };
+    juce::TextButton edit { "Edit" }, aud { "Play" }, muteB { "M" }, soloB { "S" }, dice { "New" }, minus { "-" }, plus { "+" }, pm { "PM" }, pr { "PR" };
     juce::Label stepsLbl, cycLbl, roleLbl;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> muteAtt, soloAtt;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> rateAtt;
@@ -96,8 +96,8 @@ public:
 private:
     void showTab (int i);
     ShakerProcessor& proc;
-    juce::TextButton tabs[3] { juce::TextButton ("Sound"), juce::TextButton ("Mix"), juce::TextButton ("Zufall") };
-    juce::TextButton resetB { "Regler zuruecksetzen" };
+    juce::TextButton tabs[3] { juce::TextButton ("Sound"), juce::TextButton ("Mix"), juce::TextButton ("Random") };
+    juce::TextButton resetB { "Reset knobs" };
     int tab = 0;
     struct Item { std::unique_ptr<Knob> knob; const char* id; int tab; int group; };
     std::vector<Item> items;
@@ -126,8 +126,8 @@ private:
     double v0 = 0, v1 = 1;
     int drag = 0;
     juce::ComboBox sampleBox;
-    juce::TextButton load { "Eigene laden" }, del { "Loeschen" }, closeB { "Fertig" }, zSel { "Auswahl" }, zAll { "Ganz" }, zIn { "+" }, zOut { "-" },
-                     autoB { "Auto-Start" }, resetB { "Reset" }, prev { "Vorhoeren" }, sL { "<" }, sR { ">" }, eL { "<" }, eR { ">" };
+    juce::TextButton load { "Load your own" }, del { "Delete" }, closeB { "Done" }, zSel { "Selection" }, zAll { "Full" }, zIn { "+" }, zOut { "-" },
+                     autoB { "Auto-Start" }, resetB { "Reset" }, prev { "Preview" }, sL { "<" }, sR { ">" }, eL { "<" }, eR { ">" };
     juce::Label title, sVal, eVal, meta;
     std::unique_ptr<juce::FileChooser> chooser;
 };
@@ -136,7 +136,7 @@ private:
 class ArrowButton2 : public juce::Button
 {
 public:
-    ArrowButton2 (bool left) : juce::Button (left ? "Zurueck" : "Vor"), isLeft (left) {}
+    ArrowButton2 (bool left) : juce::Button (left ? "Back" : "Forward"), isLeft (left) {}
     void paintButton (juce::Graphics&, bool over, bool down) override;
 private:
     bool isLeft;
@@ -171,7 +171,7 @@ private:
     ShakerProcessor& proc;
     juce::String hint;
     double hintUntil = 0;
-    juce::TextButton finder { "Im Finder zeigen" };
+    juce::TextButton finder { "Show in Finder" };
     int lastState = -1;
     float lastProg = -1;
     bool dragging = false;
@@ -190,12 +190,15 @@ private:
     void refreshAll();
     ShakerProcessor& proc;
     ShakerLook look;
-    juce::TextButton playB { "Play" }, randB { "Zufall" }, patB { "Pattern" }, smpB { "Samples" }, mutB { "Mutieren" }, expB { "Export" };
+    juce::TextButton playB { "Play" }, randB { "Random" }, patB { "Pattern" }, smpB { "Samples" }, mutB { "Mutate" }, expB { "Export" };
     ArrowButton2 undoB { true }, redoB { false };
     DragOutButton dragB { proc };
     int tickCount = 0;
     ExportTile exportTile { proc };
-    juce::ToggleButton polyDice { "Schritte/Modus/Tempo mitwuerfeln" };
+    juce::ToggleButton polyDice { "Also re-roll steps, mode & rate" };
+    juce::ComboBox grooveBox;
+    juce::Label grooveLbl;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> grooveAtt;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> polyAtt;
     std::vector<std::unique_ptr<Knob>> globals;
     juce::Label status, ratio;

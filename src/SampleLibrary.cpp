@@ -90,7 +90,7 @@ int SampleLibrary::loadFile (const juce::File& f)
     auto s = std::make_unique<SampleData>();
     s->key = key;
     s->name = f.getFileNameWithoutExtension();
-    s->cat = "Eigene";
+    s->cat = "Custom";
     s->custom = true;
     s->file = f;
     s->sr = reader->sampleRate;

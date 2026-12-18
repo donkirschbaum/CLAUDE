@@ -8,7 +8,7 @@ namespace shaker
 {
 namespace Generator
 {
-const char* roleNames[kTracks] = { "MAIN", "AKZENT", "TEXTUR", "FARBE" };
+const char* roleNames[kTracks] = { "MAIN", "ACCENT", "TEXTURE", "COLOR" };
 const RoleMix roleMix[kTracks] = { { 0.85f, 0.0f, 100, 180 }, { 0.6f, 0.35f, 100, 160 }, { 0.45f, -0.4f, 140, 250 }, { 0.5f, 0.2f, 180, 250 } };
 
 namespace

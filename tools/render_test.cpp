@@ -41,9 +41,16 @@ int main (int argc, char** argv)
                      cfg.mode == Polymeter ? "PM" : "PR", kRates[cfg.rate].label, cycleBeats (cfg.steps, cfg.mode, cfg.rate));
     }
 
-    // Test 1: 8 Takte bei 96 BPM, Test 2: Chaos/Raum/Ratchets an
-    for (int pass = 0; pass < 2; ++pass)
+    // Test 1: 8 Takte bei 96 BPM, Test 2: Chaos/Raum/Ratchets an, Test 3: Groove-Timing
+    for (int pass = 0; pass < 3; ++pass)
     {
+        if (pass == 2)
+        {
+            g = GlobalParams(); g.swing = 0; g.groove = 6; g.grooveAmt = 1.0f;   // Triplet Feel
+            for (int t = 0; t < kTracks; ++t) { tp[t] = TrackParams(); tp[t].mute = t != 0; tp[t].rTime = 0; tp[t].rVel = 0; tp[t].rPan = 0; }
+            tp[0].steps = 16; tp[0].mode = Polymeter; tp[0].rate = kRateX1; tp[0].decay = 40;
+            for (int i = 0; i < kMaxSteps; ++i) eng.shared[0].pat[(size_t) i].store (i < 16 ? 1.0f : 0.0f);
+        }
         if (pass == 1)
         {
             g.chaos = 1.0f; g.room = 0.4f; g.roomSize = 0.5f; g.evolve = 0.3f;
@@ -78,7 +85,8 @@ int main (int argc, char** argv)
         auto f = outDir.getChildFile (juce::String ("render_") + juce::String (pass) + ".wav");
         f.deleteFile();
         juce::WavAudioFormat wav;
-        std::unique_ptr<juce::AudioFormatWriter> w (wav.createWriterFor (new juce::FileOutputStream (f), sr, 2, 16, {}, 0));
+        std::unique_ptr<juce::OutputStream> os = std::make_unique<juce::FileOutputStream> (f);
+        auto w = wav.createWriterFor (os, juce::AudioFormatWriterOptions{}.withSampleRate (sr).withNumChannels (2).withBitsPerSample (16));
         if (w) w->writeFromAudioSampleBuffer (all, 0, total);
         if (bad || pk <= 0.001f) return 2;
     }

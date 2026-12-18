@@ -9,7 +9,7 @@ struct SampleData
 {
     juce::String key;      // "b:<datei>" für eingebaute, "u:<pfad>" für eigene Samples
     juce::String name;
-    juce::String cat;      // Shaker, Cabasa, Maracas, Eigene
+    juce::String cat;      // Shaker, Cabasa, Maracas, Custom
     juce::AudioBuffer<float> buf;
     double sr = 44100.0;
     float onset = 0.0f;    // Auto-Start in Sekunden

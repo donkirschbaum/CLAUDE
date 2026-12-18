@@ -28,14 +28,35 @@ struct TrackParams
     bool mute = false, solo = false;
     int steps = 16, mode = Polymeter, rate = kRateX1;
     float rProb = 0, rTime = 0.15f, rVel = 0.2f, rPitch = 0, rLen = 0, rStart = 0, rRev = 0, rPan = 0.1f, rRatchet = 0;
+    float groove = 1.0f;   // wie stark der globale Groove auf dieser Spur wirkt
 };
 
 struct GlobalParams
 {
+    int groove = 0; float grooveAmt = 1.0f;
     float swing = 0.1f, chaos = 0, evolve = 0, drift = 0, density = 0, ghost = 0, room = 0, roomSize = 0, master = 0.8f, tempo = 96;
 };
 
 struct Transport { bool playing = false; double ppq = 0; double bpm = 120; };
+
+// Groove-Vorlagen: Zeitversatz in 16teln (positiv = später) und Lautstärke-Faktor je 16tel-Position
+struct GrooveTemplate { const char* name; int n; float t[16]; float v[16]; };
+constexpr GrooveTemplate kGrooves[] = {
+    { "Off", 1, { 0 }, { 1 } },
+    { "MPC 54%", 2, { 0, 0.08f }, { 1, 0.92f } },
+    { "MPC 58%", 2, { 0, 0.16f }, { 1, 0.9f } },
+    { "MPC 62%", 2, { 0, 0.24f }, { 1, 0.88f } },
+    { "MPC 66%", 2, { 0, 0.32f }, { 1, 0.86f } },
+    { "MPC 71%", 2, { 0, 0.42f }, { 1, 0.84f } },
+    { "Triplet Feel", 4, { 0, 0.333f, 0.667f, 0.333f }, { 1, 0.8f, 0.95f, 0.8f } },
+    { "Laid Back", 8, { 0, 0.14f, 0.2f, 0.18f, 0.06f, 0.16f, 0.22f, 0.2f }, { 1, 0.8f, 1.05f, 0.85f, 0.95f, 0.8f, 1.05f, 0.85f } },
+    { "Push", 4, { 0, -0.08f, -0.12f, -0.06f }, { 0.95f, 1.05f, 0.9f, 1.08f } },
+    { "Samba", 4, { 0, 0.1f, -0.04f, 0.12f }, { 1, 0.62f, 0.85f, 0.95f } },
+    { "Afro 6/8", 4, { 0, 0.25f, 0.42f, 0.3f }, { 1, 0.7f, 0.9f, 0.85f } },
+    { "Drunk", 16, { 0, 0.18f, 0.1f, 0.25f, 0.08f, 0.2f, 0.15f, 0.3f, 0, 0.15f, 0.12f, 0.22f, 0.1f, 0.22f, 0.18f, 0.3f },
+      { 1, 0.75f, 0.95f, 0.8f, 0.9f, 0.78f, 1, 0.82f, 1, 0.76f, 0.94f, 0.8f, 0.92f, 0.8f, 1, 0.85f } },
+};
+constexpr int kNumGrooves = (int) (sizeof (kGrooves) / sizeof (kGrooves[0]));
 
 // Zwischen UI und Audio-Thread geteilter Zustand einer Spur
 struct TrackShared
@@ -117,7 +138,7 @@ public:
 
 private:
     void scheduleTrack (int ti, const TrackParams& p, const GlobalParams& g, double b0, double b1, double spb, bool jumped, int numSamples);
-    void playStep (int ti, int idx, int offset, double stepSec, const TrackParams& p, const GlobalParams& g, long cycle);
+    void playStep (int ti, int idx, int offset, double stepSec, const TrackParams& p, const GlobalParams& g, long cycle, float vm);
     void startVoice (int ti, int offset, float vel, double gateSec, const TrackParams& p, float chaos, bool clean);
     void renderVoice (Voice& v, float* L, float* R, int n);
     void updateStrip (int ti, const TrackParams& p);
