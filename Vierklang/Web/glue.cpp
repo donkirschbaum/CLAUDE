@@ -1,6 +1,6 @@
 // VIERKLANG im Browser: dünne C-Schnittstelle um die Plugin-Engine.
 // Ein Klang ist ein flaches Float-Feld: Parameter | on[16] | note[128] | vel[128] | gate[128] | lane[4] | smooth[4] | lval[64]
-#include "../Source/Presets.h"
+#include "../Source/Bounce.h"
 #include <emscripten.h>
 using namespace vk;
 static Engine* E; static float F[NUM_PARAMS + 16 + 3 * 128 + 8 + 64], L[512], R[512]; static uint8_t in[4096]; static char txt[64]; static std::string js;
@@ -20,6 +20,9 @@ EMSCRIPTEN_KEEPALIVE uint8_t* vk_in() { return in; }
 EMSCRIPTEN_KEEPALIVE const char* vk_text() { return txt; }
 EMSCRIPTEN_KEEPALIVE void vk_factory(int i) { toFlat(factory(i)); }
 EMSCRIPTEN_KEEPALIVE void vk_pattern(int i) { Patch p; applyPattern(p, pattern(i)); toFlat(p); }
+static Bouncer* B;
+EMSCRIPTEN_KEEPALIVE int vk_bounce(float sr, float bpm, int runs, int loop) { Patch p; const Engine* k = E; (void)k; if (!B) B = new Bouncer(); for (int i = 0; i < NUM_PARAMS; ++i) p.p[i] = E->p[i]; p.seq = E->seq; B->begin(p, sr, bpm, runs, loop != 0); return (int)B->total(); }
+EMSCRIPTEN_KEEPALIVE void vk_bounceRun(int n) { B->render(L, R, n); }
 EMSCRIPTEN_KEEPALIVE void vk_restart() { E->restart = true; }
 EMSCRIPTEN_KEEPALIVE void vk_neutral() { toFlat(Patch()); }
 EMSCRIPTEN_KEEPALIVE int vk_import(int n) { Patch p; if (!importXd(in, (size_t)n, p)) return 0; toFlat(p); return 1; }

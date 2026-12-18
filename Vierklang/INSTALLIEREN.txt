@@ -52,6 +52,16 @@ Zahlenreihe  Step an/aus. Balken darunter ziehen = Länge aller Noten des Steps
 Aufnahme     Noten oder Akkorde spielen, nach dem Loslassen geht es zum nächsten Step.
 Spur 1-4     Ziel wählen und Reglerbewegungen einzeichnen.
 
+Oben in der Kopfzeile
+---------------------
+Tempo        Geschwindigkeit der Sequenz. Im Host-Betrieb steht dort das Tempo der DAW.
+Host         Ein Klick koppelt die Sequenz an die DAW: gleiches Tempo, Start und Stopp mit der
+             DAW, Step 1 auf dem Taktanfang. Noch ein Klick = eigenes Tempo.
+Audio in DAW Knopf gedrückt halten und auf eine Audiospur ziehen: die Sequenz landet dort als
+             WAV (24 Bit). Einfacher Klick = Menü für Länge, nahtlosen Loop oder Ausklang.
+             Die Dateien liegen in Musik/VIERKLANG Export. Nicht löschen, solange ein
+             Projekt sie benutzt.
+
 Zurück / Vor (oben) machen Änderungen rückgängig oder stellen sie wieder her.
 Doppelklick auf einen Regler = Grundwert.
 Eigene Presets:   ~/Library/Application Support/VIERKLANG/Presets

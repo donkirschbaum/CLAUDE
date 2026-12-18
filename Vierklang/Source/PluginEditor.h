@@ -29,6 +29,15 @@ struct Seg : juce::Component {                                    // Auswahl als
     juce::StringArray items; juce::Colour col; bool toggle; int cur = 0; juce::ParameterAttachment att;
 };
 struct Combo : juce::ComboBox { Combo(VierklangProcessor&, int param); std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> att; };
+struct BounceButton : juce::TextButton {                          // Ziehen = Audiodatei in die DAW ziehen, Klick = Menü
+    std::function<juce::File()> make; std::function<void()> menu; bool dragging = false;
+    void mouseDown(const juce::MouseEvent& e) override { dragging = false; juce::TextButton::mouseDown(e); }
+    void mouseDrag(const juce::MouseEvent& e) override {
+        if (dragging || e.getDistanceFromDragStart() < 6) return; dragging = true; setState(buttonNormal); const auto f = make ? make() : juce::File();
+        if (f.existsAsFile()) juce::DragAndDropContainer::performExternalDragDropOfFiles({ f.getFullPathName() }, false, this);
+    }
+    void mouseUp(const juce::MouseEvent& e) override { setState(buttonNormal); if (!dragging && contains(e.getPosition()) && menu) menu(); dragging = false; }
+};
 struct Scope : juce::Component { explicit Scope(VierklangProcessor& p) : proc(p) {} void paint(juce::Graphics&) override; VierklangProcessor& proc; };
 struct Mini : juce::Component { explicit Mini(VierklangProcessor& p) : proc(p) {} void paint(juce::Graphics&) override; void mouseUp(const juce::MouseEvent&) override { if (onClick) onClick(); } VierklangProcessor& proc; std::function<void()> onClick; };
 struct Steps : juce::Component, private juce::Timer {            // großes Notenraster bzw. Motion-Spur
@@ -63,8 +72,8 @@ private:
     std::vector<std::unique_ptr<juce::Component>> items; std::vector<ui::Knob*> knobs; std::map<int, juce::Component*> by;
     struct Cap { juce::Rectangle<int> r; juce::String t; int view; }; std::vector<Cap> caps;
     juce::TextButton prev { "<" }, next { ">" }, name, save { "Speichern" }, import { "Import" }, rec { "Aufnahme" }, clear { "Leeren" }, rest { "Auslassen" }, tabs[5], smooth { "Gleitend" },
-        undo, redo, viewTab[2], play, pause, restart, patPrev { "<" }, patNext { ">" }, patName, patSave { "Sichern" }, octDn { "-" }, octUp { "+" };
-    juce::ComboBox laneTgt, chordBox, invBox, lenBox; ui::Scope scope; ui::Mini mini; ui::Steps steps; juce::MidiKeyboardComponent kb; juce::TextEditor nameEdit;
-    std::unique_ptr<juce::FileChooser> chooser; juce::String message; int msgTicks = 0, serial = -1, lastType = -1, view = 0, touched = 0; bool namingPattern = false; std::vector<std::pair<juce::Component*, int>> perView; void patternMenu(); void startNaming(bool pattern); std::vector<int> laneIds;
+        undo, redo, viewTab[2], play, pause, restart, host { "Host" }, patPrev { "<" }, patNext { ">" }, patName, patSave { "Sichern" }, octDn { "-" }, octUp { "+" };
+    juce::ComboBox laneTgt, chordBox, invBox, lenBox; ui::BounceButton bounce; ui::Knob* topTempo = nullptr; ui::Scope scope; ui::Mini mini; ui::Steps steps; juce::MidiKeyboardComponent kb; juce::TextEditor nameEdit;
+    std::unique_ptr<juce::FileChooser> chooser; juce::String message; int msgTicks = 0, serial = -1, lastType = -1, view = 0, touched = 0; bool namingPattern = false; std::vector<std::pair<juce::Component*, int>> perView; void patternMenu(); void bounceMenu(); juce::File doBounce(); void startNaming(bool pattern); std::vector<int> laneIds;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(VierklangEditor)
 };

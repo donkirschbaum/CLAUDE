@@ -1,6 +1,6 @@
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
-#include "Presets.h"
+#include "Bounce.h"
 
 class VierklangProcessor : public juce::AudioProcessor
 {
@@ -54,7 +54,13 @@ public:
     vk::Engine engine;
     juce::MidiKeyboardState keys;
     juce::String patchName, patchGroup; std::atomic<int> patchSerial { 0 };
-    std::atomic<bool> hostPlaying { false };
+    std::atomic<bool> hostPlaying { false }; std::atomic<double> hostBpm { 0 };
+
+    // Audio-Export der Sequenz
+    int bounceRuns = 1; bool bounceLoop = true;
+    double tempo() const { const double h = hostBpm.load(); return apvts.getRawParameterValue("smode")->load() < .5f && h > 0 ? h : (double)apvts.getRawParameterValue("bpm")->load(); }
+    juce::File bounce();                                        // schreibt eine WAV in den Export-Ordner; leer bei Fehler
+    static juce::File bounceDir() { return juce::File::getSpecialLocation(juce::File::userMusicDirectory).getChildFile("VIERKLANG Export"); }
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();

@@ -42,7 +42,7 @@ void VierklangProcessor::processBlock(juce::AudioBuffer<float>& buf, juce::MidiB
         if (auto q = pos->getPpqPosition()) t.ppq = *q; else t.playing = false;
         if (t.bpm <= 0) t.playing = false;
     }
-    hostPlaying = t.playing;
+    hostPlaying = t.playing; hostBpm = t.bpm;
     float* L = buf.getWritePointer(0); juce::HeapBlock<float> dummy; float tmp[512]; const bool stereo = buf.getNumChannels() > 1;
     auto render = [&](int a, int b) {
         while (a < b) {
@@ -182,6 +182,24 @@ void VierklangProcessor::stepPattern(int dir)
     for (int i = 0; i < NPAT && at <= 0; ++i) if (u8(pattern(i).name) == base) { at = i; break; }
     for (int i = 0; i < own.size(); ++i) if (own[i].getFileNameWithoutExtension() == base) at = NPAT + i;
     at = (at + dir + n) % n; if (at < NPAT) usePattern(pattern(at)); else loadUserPattern(own[at - NPAT]);
+}
+
+// ---- Audio-Export
+juce::File VierklangProcessor::bounce()
+{
+    const Patch p = currentPatch(); bool any = false; for (int s = 0; s < (int)p.p[pSLen]; ++s) any |= p.seq.on[s] && !p.seq.empty(s); if (!any) return {};
+    const double sr = getSampleRate() > 0 ? getSampleRate() : 48000.0, bpm = tempo(); bounceDir().createDirectory();
+    const auto base = juce::File::createLegalFileName(patchName + " - " + patternName.upToFirstOccurrenceOf(" *", false, false) + " " + juce::String(bpm, std::abs(bpm - std::round(bpm)) < .005 ? 0 : 2) + " BPM");
+    const auto f = bounceDir().getNonexistentChildFile(base, ".wav"); auto out = f.createOutputStream(); if (!out) return {};
+    juce::WavAudioFormat wav; std::unique_ptr<juce::AudioFormatWriter> w(wav.createWriterFor(out.get(), sr, 2, 24, {}, 0)); if (!w) return {}; out.release();
+    auto b = std::make_unique<Bouncer>(); b->begin(p, sr, bpm, bounceRuns, bounceLoop); juce::AudioBuffer<float> buf(2, 4096); juce::ScopedNoDenormals nd; long long left = b->total(); int quiet = 0;
+    while (left > 0) {
+        const int n = (int)juce::jmin<long long>(4096, left); b->render(buf.getWritePointer(0), buf.getWritePointer(1), n);
+        for (int c = 0; c < 2; ++c) juce::FloatVectorOperations::clip(buf.getWritePointer(c), buf.getReadPointer(c), -1.f, 1.f, n);
+        if (!w->writeFromAudioSampleBuffer(buf, 0, n)) { w.reset(); f.deleteFile(); return {}; } left -= n;
+        if (b->tailing && buf.getMagnitude(0, n) < 1e-4f) { if (++quiet > 3) break; } else quiet = 0;             // Ausklang endet bei Stille
+    }
+    return f;
 }
 
 // ---- Verlauf

@@ -1,5 +1,5 @@
 // VIERKLANG – Engine-Test (ohne JUCE). "--levels" gibt den Pegelausgleich der Werksbank aus.
-#include "Presets.h"
+#include "Bounce.h"
 #include <cstdio>
 #include <memory>
 #include <set>
@@ -89,6 +89,10 @@ int main(int argc, char** argv) {
         Patch p = plain(); p.p[pSRun] = 1; setNote(p.seq, 0, 60, 127, 12); load(e, p); e.prepare(48000); L.clear(); R.clear(); run(e, 1.4f); CHECK(rms(L.size() - 4800, L.size()) > .02f && e.uiStep == 11, "lange Note hält nicht"); run(e, .5f); CHECK(rms(L.size() - 2400, L.size()) < .02f, "lange Note endet nicht");
         p.p[pSMode] = 0; load(e, p); e.prepare(48000); Transport h; h.bpm = 120; L.clear(); R.clear(); run(e, .3f, h); CHECK(rms(0, L.size()) < 1e-4f, "Host steht"); e.audition = true; run(e, .3f, h); CHECK(rms(L.size() - 4800, L.size()) > .02f, "Play bei stehender DAW"); h.playing = true; run(e, .2f, h); h.playing = false; run(e, 1.5f, h); CHECK(rms(L.size() - 2400, L.size()) < 1e-3f, "DAW-Stopp hält nicht an");
     }
+    { // Export: exakte Länge, Anschlag am Anfang, nahtlos, Ausklang endet
+        Patch p = factory(0); p.p[pSRes] = 2; p.p[pSLen] = 16; Bouncer b; b.begin(p, 48000, 125, 2, true); CHECK(b.total() == 184320, "Exportlänge %lld", b.total()); std::vector<float> x((size_t)b.total()), y(x); b.render(x.data(), y.data(), (int)x.size());
+        float pk = 0, seam = 0, mx = 0; for (float v : x) pk = std::max(pk, std::fabs(v)); for (size_t i = 1; i < x.size(); ++i) mx = std::max(mx, std::fabs(x[i] - x[i - 1])); seam = std::fabs(x[0] - x.back()); CHECK(pk > .05f && seam <= mx * 1.5f + .01f, "Loop-Naht %.4f (max %.4f)", seam, mx);
+        b.begin(p, 44100, 120, 1, false); std::vector<float> u((size_t)b.total()), w(u); b.render(u.data(), w.data(), (int)u.size()); float head = 0, end = 0; for (int i = 0; i < 4410; ++i) { head = std::max(head, std::fabs(u[(size_t)i])); end = std::max(end, std::fabs(u[u.size() - 1 - (size_t)i])); } CHECK(head > .03f && end < 1e-3f, "Export mit Ausklang %.3f %.5f", head, end); }
     // Werksbank
     std::set<std::string> names; std::vector<float> lv; double cpu = 0, aud = 0;
     for (int i = 0; i < 128; ++i) {
