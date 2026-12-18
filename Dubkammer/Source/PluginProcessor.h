@@ -1,7 +1,7 @@
 // DUBKAMMER – Plugin-Hülle um den Klangkern
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
-#include "Engine.h"
+#include "Render.h"
 #include "Bank.h"
 
 class DubkammerProcessor : public juce::AudioProcessor
@@ -33,11 +33,16 @@ public:
     float value (int i) const { return raw[(size_t) i]->load(); }
     juce::RangedAudioParameter* param (int i) const { return par[(size_t) i]; }
 
+    // Export: WAV im Hintergrund rechnen. false = abgebrochen oder leer
+    struct Job { std::array<float, dub::NP> p {}; float steps[dub::MAXSTEP][dub::STEPF] {}; double bpm = 120, rate = 48000; int bars = 4, trans = 0; bool loop = true; juce::String name; juce::String key() const; };
+    Job exportJob (int bars, bool loop) const;
+    static bool render (const Job&, const juce::File&, const std::function<bool()>& cancelled);
+    std::atomic<bool> force { false };                    // Start trotz stehender DAW
     juce::MidiKeyboardState keys;
     juce::String uiInfo;                                  // Namen der geladenen Presets, von der Oberfläche gepflegt
-    int editorW = 1180, editorH = 870;
+    int editorW = 1180, editorH = 880;
     std::atomic<int> stateVersion { 0 };
-    std::array<std::atomic<float>, 12> meter {};
+    std::array<std::atomic<float>, 16> meter {};
     std::array<std::atomic<juce::uint32>, 4> lit {};
 
 private:

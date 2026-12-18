@@ -8,7 +8,9 @@ Dub-Chord-Synthesizer mit Sequencer und eingebauter Effektkette. Web-Version und
 - **Klang**: zwei Oszillatoren mit 7 Wellen, Sub, Rauschen, 5 Filtertypen, zwei Hüllkurven, zwei LFOs
 - **Effekte**: Space Echo mit drei Köpfen und Federhall, Tape Delay, Reverse, Hall mit Shimmer und Freeze, Drive, Phaser, Chorus, Auto-Pan/Tremolo, Pump, Lo-Fi, Dub-Filter, Kompressor
 - **200 Klänge und 200 Sequenzen** in 10 Kategorien, eins zu eins zugeordnet und frei tauschbar
-- **Sequencer**: bis 32 Schritte, je Schritt Ton, Akkord, Anschlag, Länge, Zufall, Echo-Wurf und Reverse, DAW-Sync
+- **Sequencer**: bis 64 Schritte, je Schritt Ton, Akkord, Anschlag, Länge (bis 64 Schritte), Zufall, Echo-Wurf und Reverse
+- **Host-Schalter**: Tempo, Start und Position der DAW, im Browser per MIDI-Clock
+- **Audio-Export**: nahtloser Loop oder mit Ausklang, im Plugin direkt auf die Spur ziehen, im Browser als WAV
 
 ## Bekommen
 - **Mac**: Release [`dubkammer-latest`](https://github.com/donkirschbaum/CLAUDE/releases/tag/dubkammer-latest), dann `INSTALLIEREN.txt` folgen

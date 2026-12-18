@@ -3,7 +3,7 @@
 namespace dub {
 struct Param { const char *id, *name, *group; float min, max, def; char kind; const char* info; };
 enum Pid {
-po1w, po1o, po1l, po2w, po2o, po2s, po2d, po2l, psub, pnoi, ppw, pfat, pdri, pspr, pfty, pcut, pres, pfdr, pfen, pfky, pfve, pfa, pfd, pfs, pfr, paa, pad, pas, par, pl1w, pl1r, pl1c, pl1p, pl2w, pl2r, pl2p, pl2a, pcty, pcin, pcsp, pcst, pcoc, pcba, pgli, pdon, pdam, pdto, pdmi, ppon, ppra, ppde, ppfb, ppmi, pcon, pcra, pcde, pcmi, pron, prti, prse, prfb, prle, peon, pemo, peti, pefb, peba, petr, pewo, pese, pele, pesp, pton, pttl, pttr, ptfb, ptpp, pthp, ptlp, ptsa, ptwo, ptse, ptle, ptdu, pvon, pvsi, pvde, pvda, pvlo, pvpr, pvsh, pvmo, pvmi, paon, para, pade, papa, puon, pude, pura, push, plon, plbi, plra, plhi, plcr, plmi, phpf, plpf, phre, pdry, pwid, pglu, plev, psra, psle, pssw, psga, pbpm, pson, psro, pske, phol, pthr, pfrz, pkil, pvol, NP };
+po1w, po1o, po1l, po2w, po2o, po2s, po2d, po2l, psub, pnoi, ppw, pfat, pdri, pspr, pfty, pcut, pres, pfdr, pfen, pfky, pfve, pfa, pfd, pfs, pfr, paa, pad, pas, par, pl1w, pl1r, pl1c, pl1p, pl2w, pl2r, pl2p, pl2a, pcty, pcin, pcsp, pcst, pcoc, pcba, pgli, pdon, pdam, pdto, pdmi, ppon, ppra, ppde, ppfb, ppmi, pcon, pcra, pcde, pcmi, pron, prti, prse, prfb, prle, peon, pemo, peti, pefb, peba, petr, pewo, pese, pele, pesp, pton, pttl, pttr, ptfb, ptpp, pthp, ptlp, ptsa, ptwo, ptse, ptle, ptdu, pvon, pvsi, pvde, pvda, pvlo, pvpr, pvsh, pvmo, pvmi, paon, para, pade, papa, puon, pude, pura, push, plon, plbi, plra, plhi, plcr, plmi, phpf, plpf, phre, pdry, pwid, pglu, plev, psra, psle, pssw, psga, pbpm, pson, phst, psro, pske, phol, pthr, pfrz, pkil, pvol, NP };
 static const Param kParams[NP] = {
     {"o1w", "Welle 1", "osc1", 0.f, 6.f, 0.f, 'c', "Säge|Puls|Dreieck|Sinus|Supersäge|Orgel|FM-Glocke"},
     {"o1o", "Oktave 1", "osc1", -2.f, 2.f, 0.f, 'i', ""},
@@ -120,11 +120,12 @@ static const Param kParams[NP] = {
     {"glu", "Kompressor", "out", 0.f, 1.f, 0.3f, 'f', "%"},
     {"lev", "Klangpegel", "out", -30.f, 24.f, 0.f, 'f', "dB"},
     {"sra", "Raster", "seq", 0.f, 12.f, 2.f, 'c', "1/32|1/16T|1/16|1/8T|1/16D|1/8|1/4T|1/8D|1/4|1/2T|1/4D|1/2|1/1"},
-    {"sle", "Schritte", "seq", 1.f, 32.f, 16.f, 'i', ""},
+    {"sle", "Sequenz-Länge", "seq", 1.f, 64.f, 16.f, 'i', ""},
     {"ssw", "Swing", "seq", 0.f, 1.f, 0.f, 'f', "%"},
     {"sga", "Notenlänge", "seq", 0.1f, 2.f, 1.f, 'f', "%"},
-    {"bpm", "Tempo", "seq", 50.f, 180.f, 122.f, 'f', "BPM"},
+    {"bpm", "Tempo", "seq", 40.f, 220.f, 122.f, 'f', "BPM"},
     {"son", "Sequencer läuft", "global", 0.f, 1.f, 0.f, 'b', ""},
+    {"hst", "Host-Sync", "global", 0.f, 1.f, 1.f, 'b', ""},
     {"sro", "Grundton", "global", 36.f, 72.f, 53.f, 'i', "Note"},
     {"ske", "Tasten bei laufendem Sequencer", "global", 0.f, 1.f, 0.f, 'c', "Transponieren|Mitspielen"},
     {"hol", "Halten", "global", 0.f, 1.f, 0.f, 'b', ""},

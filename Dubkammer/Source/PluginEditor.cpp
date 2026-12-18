@@ -11,6 +11,52 @@ juce::File DubkammerEditor::userFile()
     return d.getChildFile ("DUBKAMMER").getChildFile ("Eigene.json");
 }
 
+static juce::String u8 (const char* s) { return juce::String::fromUTF8 (s); }
+static const juce::Colour ink (0xffffe9e4), well (0xff2b0711), panel (0xff651127), ice (0xffa9e4f2);
+
+void DragTile::paint (juce::Graphics& g)
+{
+    g.setColour (ready ? ice : panel); g.fillRoundedRectangle (getLocalBounds().toFloat(), 3); g.setColour (ready ? well : ink); g.setFont (juce::FontOptions (15.f, juce::Font::bold));
+    auto r = getLocalBounds().reduced (12, 0);
+    if (ready) { const auto a = r.removeFromLeft (22).toFloat(); const float x = a.getX() + 7, y = a.getCentreY(); juce::Path p; p.addArrow ({ x, y - 8, x, y + 9 }, 3, 13, 8); g.fillPath (p); }
+    g.drawFittedText (text, r, juce::Justification::centredLeft, 1, .75f);
+}
+void DragTile::mouseDrag (const juce::MouseEvent& e)
+{
+    if (dragging || ! ready || e.getDistanceFromDragStart() < 5) return; dragging = true;
+    if (const auto f = file(); f.existsAsFile()) juce::DragAndDropContainer::performExternalDragDropOfFiles ({ f.getFullPathName() }, false, this);
+}
+
+ExportBar::ExportBar (DubkammerProcessor& p) : proc (p), temp (juce::File::createTempFile ("wav"))
+{
+    for (int b : { 1, 2, 4, 8, 16, 32 }) bars.addItem (juce::String (b) + (b == 1 ? " Takt" : " Takte"), b); bars.setSelectedId (4, juce::dontSendNotification);
+    mode.addItem ("Nahtloser Loop", 1); mode.addItem ("Mit Ausklang", 2); mode.setSelectedId (1, juce::dontSendNotification);
+    for (auto* c : { &bars, &mode }) { c->setColour (juce::ComboBox::backgroundColourId, panel); c->setColour (juce::ComboBox::outlineColourId, panel); c->setColour (juce::ComboBox::textColourId, ink); c->setColour (juce::ComboBox::arrowColourId, ink); addAndMakeVisible (c); }
+   #if JUCE_MAC
+    show.setButtonText ("Im Finder zeigen");
+   #else
+    show.setButtonText ("Im Ordner zeigen");
+   #endif
+    close.setButtonText (u8 ("Schließen"));
+    for (auto* b : { &show, &close }) { b->setColour (juce::TextButton::buttonColourId, panel); b->setColour (juce::TextButton::textColourOffId, ink); b->setColour (juce::ComboBox::outlineColourId, panel); addAndMakeVisible (b); }
+    show.onClick = [this] { if (tile.ready) save().revealToUser(); }; close.onClick = [this] { if (onClose) onClose(); };
+    tile.file = [this] { return save(); }; addAndMakeVisible (tile); tile.text = "Rechne ...";
+}
+ExportBar::~ExportBar() { stopTimer(); pool.removeAllJobs (true, 10000); temp.deleteFile(); }
+void ExportBar::visibilityChanged() { if (isVisible()) startTimerHz (8); else stopTimer(); }
+void ExportBar::resized() { auto r = getLocalBounds().reduced (10, 7); bars.setBounds (r.removeFromLeft (110)); r.removeFromLeft (4); mode.setBounds (r.removeFromLeft (150)); r.removeFromLeft (10); close.setBounds (r.removeFromRight (100)); r.removeFromRight (4); show.setBounds (r.removeFromRight (140)); r.removeFromRight (10); tile.setBounds (r); }
+void ExportBar::timerCallback()
+{
+    const auto j = proc.exportJob (bars.getSelectedId(), mode.getSelectedId() == 1); const auto k = j.key(); if (k != seen) { seen = k; still = 0; } else ++still;
+    if (state != 1 && k != done && still >= 3) { done = k; name = j.name; state = 1; pool.addJob ([this, j] { auto* t = juce::ThreadPoolJob::getCurrentThreadPoolJob(); state = DubkammerProcessor::render (j, temp, [t] { return t != nullptr && t->shouldExit(); }) ? 2 : 3; }); }
+    const bool ok = state == 2 && k == done; const auto text = ok ? u8 ("In die DAW ziehen: ") + name : state == 3 && k == done ? u8 ("Die Sequenz ist leer. Setze zuerst einen Schritt.") : juce::String ("Rechne ..."); if (ok != tile.ready || text != tile.text) { tile.ready = ok; tile.text = text; show.setEnabled (ok); tile.repaint(); }
+}
+juce::File ExportBar::save()                              // Dauerhafter Ort, damit das Projekt die Datei später noch findet
+{
+    if (savedKey == done && saved.existsAsFile()) return saved; const auto d = juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("DUBKAMMER"); d.createDirectory();
+    saved = d.getNonexistentChildFile (name, ".wav"); if (! temp.copyFileTo (saved)) saved = temp; savedKey = done; return saved;
+}
+
 DubkammerEditor::DubkammerEditor (DubkammerProcessor& p)
     : AudioProcessorEditor (p), proc (p),
       web (juce::WebBrowserComponent::Options {}
@@ -22,8 +68,9 @@ DubkammerEditor::DubkammerEditor (DubkammerProcessor& p)
                    if (path != "/" && path != "/index.html") return std::nullopt;
                    const auto* b = reinterpret_cast<const std::byte*> (BinaryData::index_html);
                    return juce::WebBrowserComponent::Resource { std::vector<std::byte> (b, b + BinaryData::index_htmlSize), "text/html" };
-               }))
+               })), bar (p)
 {
+    addChildComponent (bar); bar.onClose = [this] { bar.setVisible (false); resized(); };
     const int w = proc.editorW, h = proc.editorH;             // setResizeLimits verändert die Größe schon vorab
     addAndMakeVisible (web); setResizable (true, true); setResizeLimits (760, 560, 2400, 1600); setSize (w, h);
     web.goToURL (juce::WebBrowserComponent::getResourceProviderRoot()); startTimerHz (30);
@@ -34,7 +81,7 @@ DubkammerEditor::~DubkammerEditor()
     for (int i = 0; i < NP; ++i) if (grabbed[(size_t) i]) proc.param (i)->endChangeGesture();
     if (auto* t = proc.param (pthr); t->getValue() > .5f) t->setValueNotifyingHost (0);   // der Wurf-Knopf darf nicht hängen bleiben
 }
-void DubkammerEditor::resized() { web.setBounds (getLocalBounds()); proc.editorW = getWidth(); proc.editorH = getHeight(); }
+void DubkammerEditor::resized() { auto r = getLocalBounds(); if (bar.isVisible()) bar.setBounds (r.removeFromTop (50)); web.setBounds (r); proc.editorW = getWidth(); proc.editorH = getHeight(); }
 
 void DubkammerEditor::event (const juce::var& e)
 {
@@ -56,6 +103,8 @@ void DubkammerEditor::event (const juce::var& e)
         proc.uiInfo = e["c"].toString();
     }
     else if (t == "user") { auto f = userFile(); f.getParentDirectory().createDirectory(); f.replaceWithText (e["s"].toString()); }
+    else if (t == "export") { bar.setVisible (! bar.isVisible()); resized(); }
+    else if (t == "go") proc.force = true;
     else if (t == "ready") { ready = true; sendAll(); }
 }
 

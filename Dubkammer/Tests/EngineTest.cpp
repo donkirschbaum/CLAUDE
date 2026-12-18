@@ -1,12 +1,12 @@
 // Prüft den Klangkern: alle 200 Sounds mit ihrer Sequenz, Pegel, Stabilität, Hänger. "levels" schreibt Tools/levels.json.
-#include "../Source/Engine.h"
+#include "../Source/Render.h"
 #include "../Source/Bank.h"
 #include <chrono>
 #include <cstdio>
 #include <string>
 using namespace dub;
 static void loadSound(Engine& e, int i, bool trim = true) { for (int p = 0; p < NSOUND; ++p) e.P[p] = kParams[p].def; for (int k = 0; k < kSounds[i].n; ++k) e.P[kSounds[i].set[k].p] = kSounds[i].set[k].v; if (!trim) e.P[plev] = -14; }
-static void loadSeq(Engine& e, int i) { for (int p = 0; p < NSEQP; ++p) e.P[SEQ0 + p] = kSeqs[i].p[p]; for (int s = 0; s < 32; ++s) std::memcpy(e.step[s], kSeqs[i].s[s].v, sizeof(float) * 8); }
+static void loadSeq(Engine& e, int i) { for (int p = 0; p < NSEQP; ++p) e.P[SEQ0 + p] = kSeqs[i].p[p]; for (auto& s : e.step) s[0] = 0; for (int s = 0; s < 32; ++s) std::memcpy(e.step[s], kSeqs[i].s[s].v, sizeof(float) * 8); }
 static void wav(const char* f, const std::vector<float>& d, int sr) { FILE* o = fopen(f, "wb"); auto w4 = [&](uint32_t v) { fwrite(&v, 4, 1, o); }; auto w2 = [&](uint16_t v) { fwrite(&v, 2, 1, o); }; const uint32_t n = (uint32_t)d.size() * 2; fwrite("RIFF", 1, 4, o); w4(36 + n); fwrite("WAVEfmt ", 1, 8, o); w4(16); w2(1); w2(2); w4((uint32_t)sr); w4((uint32_t)sr * 4); w2(4); w2(16); fwrite("data", 1, 4, o); w4(n); for (float x : d) w2((uint16_t)(int16_t)(x * 32000)); fclose(o); }
 int main(int argc, char** argv) {
     const int sr = 48000; const bool lev = argc > 1 && std::string(argv[1]) == "levels"; const char* dump = argc > 2 ? argv[2] : nullptr; int fail = 0; FILE* js = lev ? fopen("Tools/levels.json", "w") : nullptr; if (js) fputs("{", js);
@@ -25,6 +25,18 @@ int main(int argc, char** argv) {
     // Stille nach dem Loslassen, Werte an den Anschlägen, Presetwechsel mitten im Klang
     { Engine e; e.prepare(sr); e.noteOn(60, .9f); float pk = 0, q = 0; for (int b = 0; b < 100; ++b) { e.process(L.data(), R.data(), 512); for (float x : L) pk = std::fmax(pk, std::fabs(x)); } e.noteOff(60); for (int b = 0; b < 2400; ++b) { e.process(L.data(), R.data(), 512); if (b > 2300) for (float x : L) q = std::fmax(q, std::fabs(x)); } if (pk < .05f || q > .001f) { printf("Ausklang: %.4f -> %.5f\n", pk, q); ++fail; } }
     { Rng r; Engine e; e.prepare(44100); e.P[pson] = 1; for (int t = 0; t < 400; ++t) { for (int p = 0; p < NP; ++p) if (p != pson && p != pvol && r.uni() < .3f) { const auto& k = kParams[p]; e.P[p] = k.min + (k.max - k.min) * (r.uni() < .3f ? std::floor(r.uni() + .5f) : r.uni()); if (k.kind == 'c' || k.kind == 'b' || k.kind == 'i') e.P[p] = std::round(e.P[p]); } loadSeq(e, (int)(r.uni() * 199)); if (t % 5 == 0) e.noteOn(40 + (int)(r.uni() * 40), .8f); if (t % 7 == 0) e.allOff(); for (int b = 0; b < 40; ++b) { e.process(L.data(), R.data(), 512); for (int k = 0; k < 512; ++k) if (!std::isfinite(L[(size_t)k]) || std::fabs(L[(size_t)k]) > 1) { printf("Zufallstest\n"); return 1; } } } }
+    // Host-Sync: DAW steht -> wartet, Start -> läuft, Schalter aus -> eigener Takt; 64 Schritte
+    { Engine e; e.prepare(sr); loadSeq(e, 0); e.P[psle] = 64; e.P[psra] = 2; e.P[pbpm] = 120; e.P[pson] = 1; e.host(false, 0); e.process(L.data(), R.data(), 480); if (e.meter[13] < .5f) { printf("Host: wartet nicht\n"); ++fail; }
+      int top = 0; for (int b = 0; b < 1000; ++b) { e.host(true, b * .02); e.process(L.data(), R.data(), 480); if (e.playingStep() > top) top = e.playingStep(); } if (top != 63) { printf("64 Schritte: %d\n", top); ++fail; }
+      e.host(false, 0); e.process(L.data(), R.data(), 480); if (e.meter[13] < .5f) { printf("Host: Stopp\n"); ++fail; } e.restart(); e.process(L.data(), R.data(), 480); if (e.meter[13] > .5f || e.playingStep() < 0) { printf("Start erzwingen\n"); ++fail; }
+      e.P[phst] = 0; e.host(true, 500); e.P[pbpm] = 60; e.restart(); int s0 = e.playingStep(); for (int b = 0; b < 50; ++b) { e.host(true, 500); e.process(L.data(), R.data(), 480); } if (e.playingStep() == s0 || e.meter[13] > .5f) { printf("Frei: läuft nicht\n"); ++fail; } }
+    // Export: exakte Länge, Ton ab dem Anfang, glatte Nahtstelle, Ausklang endet still
+    for (int i : {0, 7, 100, 120, 199}) for (int mode = 0; mode < 2; ++mode) {
+        Render r; loadSound(r.e, i); loadSeq(r.e, i); r.e.prepare(sr); r.sr = sr; r.begin(2, r.e.P[pbpm], mode == 0, 0); std::vector<float> o; int n; while ((n = r.next(L.data(), R.data(), 512)) >= 0) o.insert(o.end(), L.begin(), L.begin() + n);
+        float pk = 0; for (float x : o) pk = std::fmax(pk, std::fabs(x)); bool ok = pk > .05f;
+        if (mode == 0) { ok = ok && (long)o.size() == r.len + r.fold; Render::blend(o.data(), r.len, r.fold); o.resize((size_t)r.len); float jump = std::fabs(o[0] - o.back()), typ = 0; for (size_t k = 1; k < o.size(); ++k) typ = std::fmax(typ, std::fabs(o[k] - o[k - 1])); ok = ok && jump <= typ * 1.01f; }
+        else ok = ok && (long)o.size() > r.len && std::fabs(o.back()) < .002f; if (!ok) { printf("Export %d/%d: %zu Samples, Spitze %.3f\n", i, mode, o.size(), pk); ++fail; }
+    }
     // Takttreue: 16tel bei 120 BPM = 6000 Samples; DAW-Position gibt den Schritt vor
     { Engine e; e.prepare(sr); e.P[pbpm] = 120; e.P[psra] = 2; e.P[pson] = 1; for (int b = 0; b < 100; ++b) { const double ppq = 8.0 + b * 480. / 24000; e.host(true, ppq); e.process(L.data(), R.data(), 480); const int want = (int)((ppq + 470. / 24000) / .25) % 16; if (e.playingStep() != want) { printf("Takt: Schritt %d statt %d\n", e.playingStep(), want); ++fail; break; } } }
     printf(fail ? "%d Fehler\n" : "Alles in Ordnung\n", fail); return fail ? 1 : 0;

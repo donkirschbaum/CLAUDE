@@ -33,8 +33,8 @@ g("pump",("uon","Pump",0,1,0,"b",""),("ude","Tiefe",0,1,.5,"f","%"),("ura","Temp
 g("lofi",("lon","Lo-Fi",0,1,0,"b",""),("lbi","Bits",4,16,12,"f","bit"),("lra","Abtastung",1000,44100,22000,"e","Hz"),("lhi","Bandrauschen",0,1,.15,"f","%"),("lcr","Knistern",0,1,.15,"f","%"),("lmi","Mix",0,1,.6,"f","%"))
 g("out",("hpf","Dub-Filter Hochpass",20,4000,20,"e","Hz"),("lpf","Dub-Filter Tiefpass",200,20000,20000,"e","Hz"),("hre","Dub-Filter Resonanz",0,1,.2,"f","%"),("dry","Direktsignal",0,1,1,"f","%"),("wid","Breite",0,2,1.1,"f","%"),("glu","Kompressor",0,1,.3,"f","%"),("lev","Klangpegel",-30,24,0,"f","dB"))
 # Ab hier nicht Teil eines Klang-Presets
-g("seq",("sra","Raster",0,12,2,"c",DIV),("sle","Schritte",1,32,16,"i",""),("ssw","Swing",0,1,0,"f","%"),("sga","Notenlänge",.1,2,1,"f","%"),("bpm","Tempo",50,180,122,"f","BPM"))
-g("global",("son","Sequencer läuft",0,1,0,"b",""),("sro","Grundton",36,72,53,"i","Note"),("ske","Tasten bei laufendem Sequencer",0,1,0,"c","Transponieren|Mitspielen"),("hol","Halten",0,1,0,"b",""),("thr","Echo-Wurf",0,1,0,"b",""),("frz","Hall einfrieren",0,1,0,"b",""),("kil","Nur Effekte",0,1,0,"b",""),("vol","Lautstärke",0,1,.7,"f","%"))
+g("seq",("sra","Raster",0,12,2,"c",DIV),("sle","Sequenz-Länge",1,64,16,"i",""),("ssw","Swing",0,1,0,"f","%"),("sga","Notenlänge",.1,2,1,"f","%"),("bpm","Tempo",40,220,122,"f","BPM"))
+g("global",("son","Sequencer läuft",0,1,0,"b",""),("hst","Host-Sync",0,1,1,"b",""),("sro","Grundton",36,72,53,"i","Note"),("ske","Tasten bei laufendem Sequencer",0,1,0,"c","Transponieren|Mitspielen"),("hol","Halten",0,1,0,"b",""),("thr","Echo-Wurf",0,1,0,"b",""),("frz","Hall einfrieren",0,1,0,"b",""),("kil","Nur Effekte",0,1,0,"b",""),("vol","Lautstärke",0,1,.7,"f","%"))
 SOUND = [p for p in P if p[0] not in ("seq","global")]
 SEQ = [p for p in P if p[0]=="seq"]
 IDS = [p[1] for p in P]

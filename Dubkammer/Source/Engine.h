@@ -7,7 +7,7 @@
 #include "Params.h"
 
 namespace dub {
-static constexpr int CH = 16, MAXV = 24, MAXSTEP = 32, STEPF = 8;
+static constexpr int CH = 16, MAXV = 24, MAXSTEP = 64, STEPF = 8;
 static constexpr float PI = 3.14159265358979f;
 inline float clampf(float x, float a, float b) { return x < a ? a : x > b ? b : x; }
 inline float sat(float x) { if (x > 3) return 1; if (x < -3) return -1; const float y = x * x; return x * (27 + y) / (27 + 9 * y); }
@@ -54,7 +54,7 @@ class Engine {
 public:
     float P[NP], S[NP];                                // Zielwerte und geglättete Werte
     float step[MAXSTEP][STEPF];                        // an, Ton, Akkord(-1 = Klang), Anschlag, Länge, Wurf, Reverse, Wahrscheinlichkeit
-    float meter[12] = {}; uint8_t lit[128] = {};
+    float meter[16] = {}; uint8_t lit[128] = {};
     Engine() { for (int i = 0; i < NP; ++i) P[i] = S[i] = kParams[i].def; std::memset(step, 0, sizeof step); for (auto& s : step) { s[2] = -1; s[3] = .8f; s[4] = .8f; s[7] = 1; } }
 
     void prepare(double rate) {
@@ -82,18 +82,21 @@ public:
     void allOff() { std::memset(keys, 0, sizeof keys); for (auto& v : vo) { v.off = -1; v.key = -1; v.delay = 0; v.ae.off(); v.fe.off(); } }
     // Position der DAW in Vierteln; ohne laufende DAW zählt der eigene Takt
     void host(bool playing, double ppq) {
+        const bool f = P[phst] > .5f;                  // Host-Sync aus: eigener Takt, die DAW wird ignoriert
+        if (!f) { if (wasF) waitHost = false; wasF = hostOn = false; return; }
+        if (!wasF) { wasF = true; arm = .3f * sr; if (!playing) waitHost = true; }
         if (playing) { if (!hostOn || std::fabs(ppq - beat) > .02) { beat = ppq; resync(); } else beat = ppq; waitHost = false; }
         else if (hostOn) { waitHost = true; allOff(); }
         hostOn = playing;
     }
-    void restart() { if (!hostOn) beat = 0; waitHost = false; resync(); }
+    void restart() { if (!hostOn) beat = 0; waitHost = false; resync(); }   // Start erzwingen, auch wenn die DAW steht
 
     void process(float* L, float* R, int n) { while (n > 0) { const int m = n < CH ? n : CH; block(L, R, m); L += m; R += m; n -= m; } }
     int playingStep() const { return (int)meter[2]; }
 
 private:
     float sr = 44100, isr = 1 / 44100.f, kS = .02f, kSlow = .002f; Sine sn; Rng rng; Voice vo[MAXV]; uint32_t clock = 0;
-    bool keys[128] = {}, hostOn = false, waitHost = false, wasSeq = false, wasHold = false; int lastKey = 48, trans = 0; long lastK = -1; double beat = 0; float lastPit = 48;
+    bool keys[128] = {}, hostOn = false, waitHost = false, wasSeq = false, wasF = false, wasHold = false; int lastKey = 48, trans = 0; long lastK = -1; double beat = 0; float lastPit = 48, arm = 0;
     float thrT = 0, rvT = 0, thrE = 0, rvE = 0, bL[CH], bR[CH], lfo1 = 0, lfo2 = 0, lh1 = 0, lh2 = 0, eT = 0, tL = 0, tR = 0;
     Line echo, dl, dr, revb[2], chb[2], pre[2], dif[2][4], fdn[8], shb, spr[2], spa[10]; float ap[2][6], pfbz[2]; Svf mf[4][2]; OnePole op[40];
     struct { float ph1, ph2, pph, cph, w1, w2, w3, wn, rp, revN, env, duck, gr, lhL, lhR, lc, crk, nenv, shp, rmod, me, md, mv, mi, pk, er, dfL, dfR, rx[8], sl, srr, g1; } st{};
@@ -138,7 +141,8 @@ private:
         switch (w) { case 0: return sn(ph); case 1: return 4 * std::fabs(ph - .5f) - 1; case 2: return 1 - 2 * ph; case 3: return ph < .5f ? 1.f : -1.f; default: return hold; }
     }
     void sequencer(int n, float bps) {
-        const bool on = P[pson] > .5f; if (on && !wasSeq) { if (!hostOn) beat = 0; waitHost = false; trans = 0; resync(); }
+        const bool on = P[pson] > .5f; if (on && !wasSeq) { if (!hostOn) beat = 0; if (arm <= 0) waitHost = false; trans = 0; resync(); }
+        if (arm > 0) arm -= (float)n;
         if (!on && wasSeq) { for (auto& v : vo) if (v.key == -2) { v.key = -1; v.delay = 0; v.ae.off(); v.fe.off(); } meter[2] = -1; thrT = rvT = 0; }
         wasSeq = on; const double end = beat + bps * (float)n * isr;
         if (on && !waitHost) {
@@ -256,7 +260,7 @@ private:
         }
         if (bad) { bad = false; reset(); }
         meter[0] = pkL > meter[0] ? pkL : meter[0] * .985f; meter[1] = pkR > meter[1] ? pkR : meter[1] * .985f; meter[3] = s.mi; meter[4] = s.me; meter[5] = s.md; meter[6] = s.mv; meter[7] = eT * isr; meter[8] = (float)hm; meter[9] = thrE; meter[10] = (float)beat; meter[11] = rvE;
-        if (P[pson] < .5f) meter[2] = -1;
+        meter[12] = P[pbpm]; meter[13] = waitHost && P[pson] > .5f ? 1.f : 0.f; meter[15] = (float)trans; if (P[pson] < .5f || waitHost) meter[2] = -1;
     }
     bool bad = false;
 };

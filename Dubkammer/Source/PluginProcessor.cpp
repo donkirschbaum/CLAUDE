@@ -47,8 +47,9 @@ void DubkammerProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
     for (int i = 0; i < NP; ++i) engine.P[i] = value (i);
     if (dirty.load()) { const juce::SpinLock::ScopedTryLockType l (lock); if (l.isLocked()) { std::memcpy (engine.step, steps, sizeof steps); dirty = false; } }
     bool playing = false; double ppq = 0;
-    if (auto* ph = getPlayHead()) if (auto pos = ph->getPosition()) { if (auto b = pos->getBpm()) if (*b > 0) engine.P[pbpm] = (float) *b; if (pos->getIsPlaying()) if (auto p = pos->getPpqPosition()) { playing = true; ppq = *p; } }
-    engine.host (playing, ppq); keys.processNextMidiBuffer (midi, 0, n, true);
+    const bool follow = engine.P[phst] > .5f; bool dawTempo = false;
+    if (auto* ph = getPlayHead()) if (auto pos = ph->getPosition()) { if (auto b = pos->getBpm()) if (*b > 0 && follow) { engine.P[pbpm] = (float) *b; dawTempo = true; } if (pos->getIsPlaying()) if (auto p = pos->getPpqPosition()) { playing = true; ppq = *p; } }
+    engine.host (playing, ppq); if (force.exchange (false)) engine.restart(); keys.processNextMidiBuffer (midi, 0, n, true);
     auto* L = buf.getWritePointer (0); auto* R = buf.getWritePointer (1); int at = 0;
     for (const auto m : midi)
     {
@@ -58,7 +59,7 @@ void DubkammerProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::Midi
     }
     if (n > at) engine.process (L + at, R + at, n - at); midi.clear();
     for (int c = 2; c < buf.getNumChannels(); ++c) buf.clear (c, 0, n);
-    for (size_t i = 0; i < meter.size(); ++i) meter[i].store (engine.meter[i], std::memory_order_relaxed);
+    for (size_t i = 0; i < meter.size(); ++i) meter[i].store (i == 14 ? (dawTempo ? 1.f : 0.f) : engine.meter[i], std::memory_order_relaxed);
     for (size_t w = 0; w < 4; ++w) { juce::uint32 b = 0; for (size_t i = 0; i < 32; ++i) if (engine.lit[w * 32 + i]) b |= 1u << i; lit[w].store (b, std::memory_order_relaxed); }
 }
 
@@ -76,8 +77,34 @@ void DubkammerProcessor::setStateInformation (const void* d, int n)
 {
     const auto x = getXmlFromBinary (d, n); if (x == nullptr || ! x->hasTagName (apvts.state.getType())) return; const auto t = juce::ValueTree::fromXml (*x);
     apvts.replaceState (t); const auto s = juce::StringArray::fromTokens (t["steps"].toString(), " ", "");
-    if (s.size() == MAXSTEP * STEPF) { float a[MAXSTEP][STEPF]; for (int i = 0; i < s.size(); ++i) a[i / STEPF][i % STEPF] = s[i].getFloatValue(); setSteps (a); }
-    uiInfo = t["info"].toString(); editorW = juce::jlimit (760, 2400, (int) t.getProperty ("w", 1180)); editorH = juce::jlimit (560, 1600, (int) t.getProperty ("h", 870)); ++stateVersion;
+    if (s.size() == MAXSTEP * STEPF || s.size() == 32 * STEPF)      // Projekte aus 1.0 hatten 32 Schritte
+    {
+        float a[MAXSTEP][STEPF] {}; for (auto& r : a) { r[2] = -1; r[3] = r[4] = .8f; r[7] = 1; }
+        for (int i = 0; i < s.size(); ++i) a[i / STEPF][i % STEPF] = s[i].getFloatValue(); setSteps (a);
+    }
+    uiInfo = t["info"].toString(); editorW = juce::jlimit (760, 2400, (int) t.getProperty ("w", 1180)); editorH = juce::jlimit (560, 1600, (int) t.getProperty ("h", 880)); ++stateVersion;
+}
+DubkammerProcessor::Job DubkammerProcessor::exportJob (int bars, bool loop) const
+{
+    Job j; for (int i = 0; i < NP; ++i) j.p[(size_t) i] = value (i); for (int i : { pson, phst, phol, pthr, pfrz }) j.p[(size_t) i] = 0; getSteps (j.steps); const float b = meter[12].load(); j.bpm = meter[14].load() > .5f && b > 20 ? b : value (pbpm); j.p[pbpm] = (float) j.bpm;
+    j.rate = getSampleRate() > 0 ? getSampleRate() : 48000.0; j.bars = bars; j.loop = loop; j.trans = value (pson) > .5f ? (int) meter[15].load() : 0;
+    auto n = juce::JSON::parse (uiInfo)["sN"].toString(); if (n.isEmpty()) n = juce::String::fromUTF8 (kSounds[0].name);
+    j.name = juce::File::createLegalFileName ("Dubkammer " + n + " " + juce::String (juce::roundToInt (j.bpm)) + " BPM " + juce::String (bars) + (bars == 1 ? " Takt" : " Takte") + (loop ? "" : " Ausklang")); return j;
+}
+juce::String DubkammerProcessor::Job::key() const
+{
+    juce::MemoryBlock m; m.append (p.data(), sizeof p); m.append (steps, sizeof steps); const double d[] = { bpm, rate, (double) bars, loop ? 1. : 0., (double) trans }; m.append (d, sizeof d); return juce::String::toHexString (juce::String (m.toBase64Encoding()).hashCode64()) + name;
+}
+bool DubkammerProcessor::render (const Job& j, const juce::File& f, const std::function<bool()>& cancelled)
+{
+    bool any = false; for (int s = 0; s < juce::jlimit (1, MAXSTEP, (int) (j.p[psle] + .5f)); ++s) any = any || j.steps[s][0] > .5f; if (! any) return false;
+    juce::ScopedNoDenormals nd; auto r = std::make_unique<Render>(); std::memcpy (r->e.P, j.p.data(), sizeof r->e.P); std::memcpy (r->e.step, j.steps, sizeof j.steps); r->e.prepare (j.rate); r->sr = j.rate; r->begin (j.bars, j.bpm, j.loop, j.trans);
+    std::vector<float> c[2]; float L[512], R[512]; int n, k = 0;
+    while ((n = r->next (L, R, 512)) >= 0) { if ((++k & 31) == 0 && cancelled()) return false; c[0].insert (c[0].end(), L, L + n); c[1].insert (c[1].end(), R, R + n); }
+    if (j.loop) for (auto& x : c) { Render::blend (x.data(), r->len, r->fold); x.resize ((size_t) r->len); }
+    f.deleteFile(); f.getParentDirectory().createDirectory(); auto os = f.createOutputStream(); if (os == nullptr) return false;
+    juce::WavAudioFormat w; std::unique_ptr<juce::AudioFormatWriter> wr (w.createWriterFor (os.get(), j.rate, 2, 24, {}, 0)); if (wr == nullptr) return false; os.release();
+    const float* ch[] = { c[0].data(), c[1].data() }; return wr->writeFromFloatArrays (ch, 2, (int) c[0].size());
 }
 juce::AudioProcessorEditor* DubkammerProcessor::createEditor() { return new DubkammerEditor (*this); }
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new DubkammerProcessor(); }

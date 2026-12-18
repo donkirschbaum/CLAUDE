@@ -38,5 +38,13 @@ int main (int argc, char** argv)
         bool ok = true; for (int i = 0; i < dub::NP; ++i) { const float x = a.value (i), y = c.value (i); if (std::abs (x - y) > 1e-3f * juce::jmax (1.f, std::abs (x))) { ok = false; std::cout << dub::kParams[i].id << " " << x << " " << y << "\n"; } } float s[dub::MAXSTEP][dub::STEPF]; c.getSteps (s);
         check (ok, "Alle Regler kommen aus dem Projekt zurück"); check (s[5][1] == -7 && s[5][4] == 3.5f && c.uiInfo == a.uiInfo, "Sequenz und Namen kommen zurück"); c.setStateInformation ("Quatsch", 7); check (true, "Defekter Zustand stürzt nicht ab");
     }
+    {
+        DubkammerProcessor p; Head h; h.bpm = 97; p.setPlayHead (&h); p.setPlayConfigDetails (0, 2, 48000, 480); p.prepareToPlay (48000, 480); p.param (idx ("son"))->setValueNotifyingHost (1); juce::AudioBuffer<float> b (2, 480); auto run = [&] (int n) { for (int k = 0; k < n; ++k) { juce::MidiBuffer m; p.processBlock (b, m); h.ppq += 480. / 48000 * h.bpm / 60; } };
+        h.play = false; run (50); check (p.meter[13].load() > .5f && p.meter[2].load() < 0, "Host an: wartet, bis die DAW startet"); p.force = true; run (5); check (p.meter[13].load() < .5f && p.meter[2].load() >= 0, "Play startet trotz stehender DAW");
+        check (p.meter[12].load() == 97.f && p.meter[14].load() > .5f, "Host an: Tempo der DAW"); p.param (idx ("hst"))->setValueNotifyingHost (0); run (3); check (p.meter[12].load() == 124.f && p.meter[14].load() < .5f, "Host aus: eigenes Tempo"); p.setPlayHead (nullptr);
+        auto f = juce::File::createTempFile ("wav"); const auto j = p.exportJob (4, true); const bool ok = DubkammerProcessor::render (j, f, [] { return false; }); juce::WavAudioFormat w; std::unique_ptr<juce::AudioFormatReader> rd (w.createReaderFor (f.createInputStream().release(), true));
+        check (ok && rd != nullptr && rd->lengthInSamples == std::lround (16 * 60. / 124 * 48000) && rd->bitsPerSample == 24 && rd->numChannels == 2, j.name.toStdString().c_str()); rd.reset(); f.deleteFile();
+        auto e = j; for (auto& s : e.steps) s[0] = 0; check (! DubkammerProcessor::render (e, f, [] { return false; }), "Leere Sequenz wird nicht exportiert");
+    }
     std::cout << (fails ? "Fehler gefunden" : "Alles in Ordnung") << std::endl; return fails ? 1 : 0;
 }
