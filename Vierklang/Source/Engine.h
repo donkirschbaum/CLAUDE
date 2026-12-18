@@ -118,6 +118,9 @@ public:
             if (sc) scopePos.store(sp, std::memory_order_release);
             mix = dcb.hp(mix, 0.0012f);
             const float lv = e[pLevel]; float l = softclip(mix * lv * lv * 4.f), r = l;
+           #ifdef __EMSCRIPTEN__
+            { const float dn = (ctl & 1) ? 1e-18f : -1e-18f; l += dn; r += dn; }      // WebAssembly kennt kein Flush-to-Zero
+           #endif
             if (e[pMFOn] > 0.5f) mf.tick(l, r, ic(pMFType), ic(pMFSub), e[pMFRate], e[pMFDepth]);
             if (e[pDOn] > 0.5f) df.tick(l, r, ic(pDType), dSec, e[pDDepth], clampf(e[pDMix] + fxAdd, 0, 1));
             if (e[pROn] > 0.5f) rf.tick(l, r, ic(pRType), e[pRTime], e[pRDepth], clampf(e[pRMix] + fxAdd, 0, 1));

@@ -7,6 +7,9 @@ Polyphoner Synthesizer für den Mac (Apple Silicon und Intel). Der Aufbau orient
 ## Plugin bekommen
 **Releases** → `vierklang-latest` → `VIERKLANG-macOS.zip`. ZIP entpacken, Rechtsklick auf `Install.command` → Öffnen. Details und Bedienung: [`INSTALLIEREN.txt`](INSTALLIEREN.txt).
 
+## Web-Version
+`Web/index.html` ist derselbe Synth als einzelne HTML-Datei (Engine als WebAssembly). Herunterladen und im Browser öffnen, ohne Installation. Quellen: `Web/page.html`, `Web/glue.cpp`, bauen mit `Web/build.sh` (emscripten).
+
 ## Was drin steckt
 - 2 VCOs mit Shape, Sync, Ringmodulation und Cross Mod (2-fach Oversampling, bandbegrenzte Kanten)
 - Multi-Oszillator: 4 Rauscharten, 16 FM-Algorithmen, 8 digitale Modelle
