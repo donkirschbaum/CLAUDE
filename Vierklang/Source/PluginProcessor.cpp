@@ -186,21 +186,46 @@ void VierklangProcessor::stepPattern(int dir)
 }
 
 // ---- Audio-Export
-juce::File VierklangProcessor::bounce()
+void VierklangProcessor::renderJob(Job& t)
 {
-    const Patch p = currentPatch(); bool any = false; for (int s = 0; s < (int)p.p[pSLen]; ++s) any |= p.seq.on[s] && !p.seq.empty(s); if (!any) return {};
-    const double sr = getSampleRate() > 0 ? getSampleRate() : 48000.0, bpm = tempo(); bounceDir().createDirectory();
-    const auto base = juce::File::createLegalFileName(patchName + " - " + patternName.upToFirstOccurrenceOf(" *", false, false) + " " + juce::String(bpm, std::abs(bpm - std::round(bpm)) < .005 ? 0 : 2) + " BPM");
-    const auto f = bounceDir().getNonexistentChildFile(base, ".wav"); auto out = f.createOutputStream(); if (!out) return {};
-    juce::WavAudioFormat wav; std::unique_ptr<juce::AudioFormatWriter> w(wav.createWriterFor(out.get(), sr, 2, 24, {}, 0)); if (!w) return {}; out.release();
-    auto b = std::make_unique<Bouncer>(); b->begin(p, sr, bpm, bounceRuns, bounceLoop); juce::AudioBuffer<float> buf(2, 4096); juce::ScopedNoDenormals nd; long long left = b->total(); int quiet = 0;
+    auto fail = [&] { t.file.deleteFile(); t.state = -1; }; auto out = t.file.createOutputStream(); if (!out) return fail();
+    const double beats = cycleBeats(t.p.p) * t.runs; juce::StringPairArray meta;                                                   // Tempo und Schlagzahl für DAWs, die es lesen
+    if (t.loop) { using W = juce::WavAudioFormat; meta.set(W::acidOneShot, "0"); meta.set(W::acidStretch, "1"); meta.set(W::acidBeats, juce::String(juce::roundToInt(beats))); meta.set(W::acidDenominator, "4"); meta.set(W::acidNumerator, "4"); meta.set(W::acidTempo, juce::String(t.bpm, 4)); }
+    juce::WavAudioFormat wav; std::unique_ptr<juce::AudioFormatWriter> w(wav.createWriterFor(out.get(), t.sr, 2, 24, meta, 0)); if (!w) return fail(); out.release();
+    auto b = std::make_unique<Bouncer>(); b->begin(t.p, t.sr, t.bpm, t.runs, t.loop); juce::AudioBuffer<float> buf(2, 4096); juce::ScopedNoDenormals nd; long long left = b->total(); int quiet = 0;
     while (left > 0) {
+        if (t.cancel) { w.reset(); return fail(); }
         const int n = (int)juce::jmin<long long>(4096, left); b->render(buf.getWritePointer(0), buf.getWritePointer(1), n);
         for (int c = 0; c < 2; ++c) juce::FloatVectorOperations::clip(buf.getWritePointer(c), buf.getReadPointer(c), -1.f, 1.f, n);
-        if (!w->writeFromAudioSampleBuffer(buf, 0, n)) { w.reset(); f.deleteFile(); return {}; } left -= n;
+        if (!w->writeFromAudioSampleBuffer(buf, 0, n)) { w.reset(); return fail(); } left -= n;
         if (b->tailing && buf.getMagnitude(0, n) < 1e-4f) { if (++quiet > 3) break; } else quiet = 0;             // Ausklang endet bei Stille
     }
-    return f;
+    w.reset(); t.state = 1;
+}
+VierklangProcessor::Take VierklangProcessor::prepareBounce()
+{
+    const Patch p = currentPatch(); bool any = false; for (int s = 0; s < (int)p.p[pSLen]; ++s) any |= p.seq.on[s] && !p.seq.empty(s); if (!any) return Take::empty;
+    const double sr = getSampleRate() > 0 ? getSampleRate() : 48000.0, bpm = exportTempo();
+    const bool fresh = take && take->state >= 0 && same(take->p, p) && std::abs(take->bpm - bpm) < 1e-4 && juce::approximatelyEqual(take->sr, sr) && take->runs == bounceRuns && take->loop == bounceLoop && !(take->state == 1 && !take->file.existsAsFile());
+    if (!fresh) {
+        if (take) take->cancel = true;
+        auto t = std::make_shared<Job>(); t->p = p; t->sr = sr; t->bpm = bpm; t->runs = bounceRuns; t->loop = bounceLoop; t->file = juce::File::createTempFile(".wav");
+        t->base = juce::File::createLegalFileName(patchName + " - " + patternName.upToFirstOccurrenceOf(" *", false, false) + " " + juce::String(bpm, std::abs(bpm - std::round(bpm)) < .005 ? 0 : 2) + " BPM");
+        take = t; pool.addJob([t] { renderJob(*t); });
+    }
+    const int st = take->state; return st > 0 ? Take::ready : st < 0 ? Take::failed : Take::rendering;
+}
+juce::File VierklangProcessor::takeBounce()
+{
+    if (!take || take->state != 1) return {};
+    if (!take->placed) {                                                                       // erst beim Ziehen in den dauerhaften Ordner, DAWs verweisen auf die Datei
+        bounceDir().createDirectory(); const auto f = bounceDir().getNonexistentChildFile(take->base, ".wav"); if (!take->file.moveFileTo(f)) return {}; take->file = f; take->placed = true;
+    }
+    return take->file;
+}
+juce::File VierklangProcessor::bounce()
+{
+    auto s = prepareBounce(); for (int i = 0; s == Take::rendering && i < 12000; ++i) { juce::Thread::sleep(5); s = prepareBounce(); } return s == Take::ready ? takeBounce() : juce::File();
 }
 
 // ---- Verlauf

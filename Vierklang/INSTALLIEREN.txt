@@ -40,9 +40,10 @@ Tempo        Geschwindigkeit der Sequenz. Im Host-Betrieb steht dort das Tempo d
 Master Tune  Stimmt den ganzen Synth um bis zu ±24 Halbtöne. Bleibt beim Klangwechsel erhalten.
 Host         Koppelt die Sequenz an die DAW: gleiches Tempo, Start und Stopp mit der DAW,
              Step 1 auf dem Taktanfang. Noch ein Klick = eigenes Tempo.
-Audio to DAW Knopf gedrückt halten und auf eine Audiospur ziehen: die Sequenz landet dort als
-             WAV (24 Bit). Einfacher Klick = Menü für Länge, nahtlosen Loop oder Ausklang.
-             Die Dateien liegen in Musik/VIERKLANG Export. Nicht löschen, solange ein
+Drag to DAW  Knopf gedrückt halten und direkt auf eine Audiospur ziehen: die Sequenz landet dort
+             als WAV (24 Bit), immer im Tempo der DAW, also genau auf dem Raster. Einfacher
+             Klick = Optionen (Durchläufe, Seamless Loop oder With Tail). Es öffnet sich kein
+             Ordner. Die Dateien liegen in Musik/VIERKLANG Export; nicht löschen, solange ein
              Projekt sie benutzt.
 
 Sequencer (oben auf "Sequencer" klicken)

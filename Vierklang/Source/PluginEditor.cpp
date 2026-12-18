@@ -266,11 +266,11 @@ VierklangEditor::VierklangEditor(VierklangProcessor& p) : AudioProcessorEditor(p
     for (auto* b : { &prev, &next, &name, &save, &import }) page.addAndMakeVisible(*b);
     name.setName("preset"); prev.setBounds(262, 22, 30, 34); name.setBounds(296, 22, 200, 34); next.setBounds(500, 22, 30, 34); save.setBounds(538, 22, 60, 34); import.setBounds(604, 22, 64, 34);
     undo.setButtonText("Undo"); redo.setButtonText("Redo"); undo.setBounds(682, 22, 60, 34); redo.setBounds(746, 22, 60, 34); viewTab[0].setButtonText("Sound"); viewTab[1].setButtonText("Sequencer"); viewTab[0].setBounds(538, 62, 60, 30); viewTab[1].setBounds(604, 62, 90, 30);
-    view = 2; knob(pBpm, "Tempo", B, 832, 12, 46, true); topTempo = knobs.back(); knob(pMTune, "Master Tune", D, 914, 12, 46, true); view = 0; host.setBounds(986, 22, 64, 34); bounce.setBounds(700, 62, 106, 30); bounce.setButtonText("Audio to DAW"); host.setColour(juce::TextButton::buttonOnColourId, C); page.addAndMakeVisible(host); page.addAndMakeVisible(bounce);
+    view = 2; knob(pBpm, "Tempo", B, 832, 12, 46, true); topTempo = knobs.back(); knob(pMTune, "Master Tune", D, 914, 12, 46, true); view = 0; host.setBounds(986, 22, 64, 34); bounce.setBounds(700, 62, 106, 30); bounce.setButtonText("Drag to DAW"); host.setColour(juce::TextButton::buttonOnColourId, C); page.addAndMakeVisible(host); page.addAndMakeVisible(bounce);
     host.onClick = [this] { const bool on = proc.apvts.getRawParameterValue("smode")->load() > .5f; auto put1 = [this](const char* id, float v) { auto* q = proc.apvts.getParameter(id); q->beginChangeGesture(); q->setValueNotifyingHost(q->convertTo0to1(v)); q->endChangeGesture(); };
         proc.engine.audition = false; proc.engine.recStep = -1; put1("smode", on ? 0.f : 1.f); if (on) put1("srun", 1.f); else if (!proc.hostPlaying) put1("srun", 0.f);
         say(!on ? u8("Own tempo, set with the knob.") : proc.hostBpm.load() <= 0 ? u8("No DAW clock found. The knob sets the tempo.") : proc.hostPlaying ? u8("Running in sync with the DAW.") : u8("Ready: starts and stops with the DAW.")); };
-    bounce.make = [this] { return doBounce(); }; bounce.menu = [this] { bounceMenu(); };
+    bounce.prepare = [this] { proc.prepareBounce(); }; bounce.make = [this] { return doBounce(); }; bounce.menu = [this] { bounceMenu(); };
     for (auto* b : { &undo, &redo, &viewTab[0], &viewTab[1] }) page.addAndMakeVisible(*b); for (int i = 0; i < 2; ++i) { viewTab[i].setColour(juce::TextButton::buttonOnColourId, B); viewTab[i].onClick = [this, i] { setView(i); }; }
     undo.onClick = [this] { proc.travel(-1); steps.fit(); say("Undone"); }; redo.onClick = [this] { proc.travel(1); steps.fit(); say("Redone"); };
     prev.onClick = [this] { proc.step(-1); steps.fit(); }; next.onClick = [this] { proc.step(1); steps.fit(); }; name.onClick = [this] { presetMenu(); }; save.onClick = [this] { saveDialog(); }; import.onClick = [this] { doImport(); };
@@ -312,16 +312,19 @@ void VierklangEditor::setView(int v)
 }
 juce::File VierklangEditor::doBounce()
 {
-    juce::MouseCursor::showWaitCursor(); const auto f = proc.bounce(); juce::MouseCursor::hideWaitCursor();
-    say(f == juce::File() ? u8("Nothing exported: the sequence is empty or the folder is not writable.") : u8("Exported: ") + f.getFileName()); return f;
+    using T = VierklangProcessor::Take; const auto st = proc.prepareBounce();
+    if (st == T::empty) { say("The sequence is empty. Place some notes first."); return {}; }
+    if (st == T::rendering) { say(u8("Rendering … keep dragging.")); return {}; }
+    const auto f = st == T::ready ? proc.takeBounce() : juce::File();
+    say(f == juce::File() ? juce::String("Could not write the audio file.") : "Drop it on an audio track (" + juce::String(proc.exportTempo(), 1) + " BPM)."); return f;
 }
 void VierklangEditor::bounceMenu()
 {
-    juce::PopupMenu m; m.addSectionHeader(u8("Tip: drag this button straight onto an audio track")); static const int rn[4] = {1,2,4,8};
+    juce::PopupMenu m; m.addSectionHeader("Drag the button onto an audio track"); static const int rn[4] = {1,2,4,8};
     for (int i = 0; i < 4; ++i) m.addItem(1 + i, juce::String(rn[i]) + (i ? " cycles" : " cycle"), true, proc.bounceRuns == rn[i]);
-    m.addSeparator(); m.addItem(10, "Seamless Loop", true, proc.bounceLoop); m.addItem(11, "With Tail", true, !proc.bounceLoop); m.addSeparator(); m.addItem(20, "Export WAV and Show Folder");
+    m.addSeparator(); m.addItem(10, "Seamless Loop", true, proc.bounceLoop); m.addItem(11, "With Tail", true, !proc.bounceLoop);
     m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(bounce).withParentComponent(this), [this](int r) {
-        if (r >= 1 && r <= 4) proc.bounceRuns = rn[r - 1]; else if (r == 10 || r == 11) proc.bounceLoop = r == 10; else if (r == 20) { const auto f = doBounce(); if (f.existsAsFile()) f.revealToUser(); } });
+        if (r >= 1 && r <= 4) proc.bounceRuns = rn[r - 1]; else if (r == 10 || r == 11) proc.bounceLoop = r == 10; if (r > 0) proc.prepareBounce(); });
 }
 void VierklangEditor::say(const juce::String& m) { message = m; msgTicks = 150; page.repaint(290, 56, 244, 42); }
 void VierklangEditor::timerCallback()

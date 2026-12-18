@@ -29,14 +29,20 @@ struct Seg : juce::Component {                                    // Auswahl als
     juce::StringArray items; juce::Colour col; bool toggle; int cur = 0; juce::ParameterAttachment att;
 };
 struct Combo : juce::ComboBox { Combo(VierklangProcessor&, int param); std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> att; };
-struct BounceButton : juce::TextButton {                          // Ziehen = Audiodatei in die DAW ziehen, Klick = Menü
-    std::function<juce::File()> make; std::function<void()> menu; bool dragging = false;
-    void mouseDown(const juce::MouseEvent& e) override { dragging = false; juce::TextButton::mouseDown(e); }
-    void mouseDrag(const juce::MouseEvent& e) override {
-        if (dragging || e.getDistanceFromDragStart() < 6) return; dragging = true; setState(buttonNormal); const auto f = make ? make() : juce::File();
-        if (f.existsAsFile()) juce::DragAndDropContainer::performExternalDragDropOfFiles({ f.getFullPathName() }, false, this);
+struct BounceButton : juce::TextButton {                          // Ziehen = Audioclip in die DAW ziehen, Klick = Optionen
+    std::function<void()> prepare; std::function<juce::File()> make; std::function<void()> menu; bool dragging = false, moved = false;
+    BounceButton() { setMouseCursor(juce::MouseCursor::DraggingHandCursor); }
+    void mouseEnter(const juce::MouseEvent& e) override { juce::TextButton::mouseEnter(e); if (prepare) prepare(); }
+    void mouseDown(const juce::MouseEvent& e) override { dragging = moved = false; juce::TextButton::mouseDown(e); if (prepare) prepare(); }
+    void mouseDrag(const juce::MouseEvent& e) override {              // solange noch gerendert wird, beginnt das Ziehen bei einer der nächsten Bewegungen
+        if (e.getDistanceFromDragStart() < 4 && !moved) return; moved = true; if (dragging) return; const auto f = make ? make() : juce::File();
+        if (f.existsAsFile()) { dragging = true; setState(buttonNormal); juce::DragAndDropContainer::performExternalDragDropOfFiles({ f.getFullPathName() }, false, this); }
     }
-    void mouseUp(const juce::MouseEvent& e) override { setState(buttonNormal); if (!dragging && contains(e.getPosition()) && menu) menu(); dragging = false; }
+    void mouseUp(const juce::MouseEvent&) override { setState(buttonNormal); if (!moved && menu) menu(); dragging = moved = false; }
+    void paintButton(juce::Graphics& g, bool over, bool down) override {
+        getLookAndFeel().drawButtonBackground(g, *this, {}, over, down); g.setColour(ink.withAlpha(.55f)); for (int i = 0; i < 6; ++i) g.fillEllipse(8.f + 5.f * (float)(i % 2), (float)getHeight() * .5f - 6.5f + 5.f * (float)(i / 2), 2.6f, 2.6f);   // Griff
+        g.setColour(ink); g.setFont(juce::Font(juce::FontOptions(13.f))); g.drawFittedText(getButtonText(), getLocalBounds().withTrimmedLeft(20).withTrimmedRight(4), juce::Justification::centred, 1, .8f);
+    }
 };
 struct Scope : juce::Component { explicit Scope(VierklangProcessor& p) : proc(p) {} void paint(juce::Graphics&) override; VierklangProcessor& proc; };
 struct Mini : juce::Component { explicit Mini(VierklangProcessor& p) : proc(p) {} void paint(juce::Graphics&) override; void mouseUp(const juce::MouseEvent&) override { if (onClick) onClick(); } VierklangProcessor& proc; std::function<void()> onClick; };

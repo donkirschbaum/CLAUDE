@@ -6,6 +6,7 @@ class VierklangProcessor : public juce::AudioProcessor
 {
 public:
     VierklangProcessor();
+    ~VierklangProcessor() override { if (take) take->cancel = true; }
     const juce::String getName() const override { return "VIERKLANG"; }
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
@@ -59,7 +60,11 @@ public:
     // Audio-Export der Sequenz
     int bounceRuns = 1; bool bounceLoop = true;
     double tempo() const { const double h = hostBpm.load(); return apvts.getRawParameterValue("smode")->load() < .5f && h > 0 ? h : (double)apvts.getRawParameterValue("bpm")->load(); }
-    juce::File bounce();                                        // schreibt eine WAV in den Export-Ordner; leer bei Fehler
+    double exportTempo() const { const double h = hostBpm.load(); return h > 0 ? h : (double)apvts.getRawParameterValue("bpm")->load(); }   // in der DAW immer deren Tempo
+    enum class Take { empty, rendering, ready, failed };
+    Take prepareBounce();                                       // rendert im Hintergrund, falls sich etwas geändert hat
+    juce::File takeBounce();                                    // fertige WAV im Export-Ordner, sonst leer
+    juce::File bounce();                                        // dasselbe, wartet auf das Ergebnis
     static juce::File bounceDir() { return juce::File::getSpecialLocation(juce::File::userMusicDirectory).getChildFile("VIERKLANG Export"); }
 
 private:
@@ -70,6 +75,8 @@ private:
     std::atomic<int> program { 0 }; std::atomic<bool> resetFlag { false };
     struct Snap { vk::Patch p; int program; juce::File file; }; std::vector<Snap> hist; int hpos = -1;
     static bool same(const vk::Patch&, const vk::Patch&);
+    struct Job { vk::Patch p; double sr = 48000, bpm = 120; int runs = 1; bool loop = true; juce::File file; juce::String base; bool placed = false; std::atomic<int> state { 0 }; std::atomic<bool> cancel { false }; ~Job() { if (!placed) file.deleteFile(); } };
+    static void renderJob(Job&); std::shared_ptr<Job> take; juce::ThreadPool pool { 1 };
     juce::String bankNames[128]; juce::File currentFile;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(VierklangProcessor)
 };
