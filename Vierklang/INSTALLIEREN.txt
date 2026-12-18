@@ -1,0 +1,42 @@
+VIERKLANG – Installation auf dem Mac
+====================================
+
+1. ZIP entpacken.
+2. Rechtsklick auf "Install.command" > Öffnen > Öffnen.
+   Das Skript kopiert VIERKLANG.vst3 und VIERKLANG.component (AU) nach
+   ~/Library/Audio/Plug-Ins/, die Standalone-App nach Programme und entfernt
+   die macOS-Sperre (das Plugin ist nicht bei Apple notarisiert).
+   Blockt macOS das Skript: Terminal öffnen, "bash " tippen, die Datei
+   Install.command hineinziehen, Enter.
+3. Ableton Live: Einstellungen > Plug-Ins > VST3 bzw. Audio Units einschalten > Neu scannen.
+4. Plug-Ins > donkirschbaum > VIERKLANG auf eine MIDI-Spur ziehen.
+
+
+Eigene minilogue-xd-Klänge laden
+--------------------------------
+"Import" klicken (oder Dateien aufs Fenster ziehen) und .mnlgxdprog oder
+.mnlgxdlib wählen. Die Klänge landen im Preset-Menü unter "Meine Bibliothek".
+Übernommen werden Regler, Effekte, Sequenz und die unterstützten Motion-Spuren.
+Nicht übernommen: User-Oszillatoren und User-Effekte (dafür laufen eigene
+Modelle), Microtuning, Joystick-Zuweisungen und die feinen FM-Parameter.
+Der Klang ist eine Annäherung; Cutoff und Pegel eventuell nachstellen.
+
+
+Bedienung
+---------
+VCO 1/2      Welle, Oktave, Pitch (±1200 Cent), Shape (Pulsweite / Faltung / zweite Säge)
+Kopplung     Sync, Ringmodulation, Cross Mod (VCO 1 moduliert die Tonhöhe von VCO 2)
+Multi        Rauschen, FM (16 Algorithmen) oder Digital (8 Modelle), vor oder nach dem Filter
+Filter       2-Pol-Tiefpass mit Drive, schwingt bei voller Resonanz selbst
+Spielweise   Poly (Modus-Tiefe ab 25 % = zwei Stimmen pro Taste), Unison, Akkord, Arp.
+             "Modus-Tiefe" wählt Verstimmung, Akkordtyp oder Arp-Muster.
+Sequencer    Host  = läuft mit der DAW, Step 1 auf dem Taktanfang
+             Frei  = läuft sofort im eigenen Tempo
+             Taste = läuft, solange eine Taste gehalten wird, und transponiert (C3 = original)
+             Raster: klicken und ziehen setzt Noten, Umschalt+Klick ergänzt eine Note,
+             Rechts- oder Alt-Klick löscht. Zahlenreihe = Step an/aus, Balken darunter =
+             Notenlänge (ganz voll = gebunden).
+             Aufnahme: Noten oder Akkorde spielen, nach dem Loslassen geht es weiter.
+             Spur 1-4: Ziel wählen und Reglerbewegungen einzeichnen.
+Doppelklick auf einen Regler = Grundwert.
+Eigene Presets: ~/Library/Application Support/VIERKLANG/Presets

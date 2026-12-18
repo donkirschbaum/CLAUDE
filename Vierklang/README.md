@@ -1,0 +1,30 @@
+# VIERKLANG – vierstimmiger Hybrid-Synth (AU/VST3)
+
+Polyphoner Synthesizer für den Mac (Apple Silicon und Intel). Der Aufbau orientiert sich am Korg minilogue xd: zwei VCOs, ein dritter digitaler Oszillator, 2-Pol-Filter, drei Effekte gleichzeitig, 16-Step-Sequencer mit vier Motion-Spuren. Klangmodelle, Oberfläche, Name und Presets sind eigenständig; es besteht keine Verbindung zu Korg.
+
+![VIERKLANG](docs/screenshot.png)
+
+## Plugin bekommen
+**Releases** → `vierklang-latest` → `VIERKLANG-macOS.zip`. ZIP entpacken, Rechtsklick auf `Install.command` → Öffnen. Details und Bedienung: [`INSTALLIEREN.txt`](INSTALLIEREN.txt).
+
+## Was drin steckt
+- 2 VCOs mit Shape, Sync, Ringmodulation und Cross Mod (2-fach Oversampling, bandbegrenzte Kanten)
+- Multi-Oszillator: 4 Rauscharten, 16 FM-Algorithmen, 8 digitale Modelle
+- 4 oder 8 Stimmen; Poly/Duo, Unison, 14 Akkorde, 13 Arp-Muster, Latch, Portamento
+- Mod-FX (Chorus, Ensemble, Phaser, Flanger), 7 Delays, 10 Halltypen
+- Sequencer: 16 Steps mit bis zu 8 Noten, Swing, Bindungen, Step-Aufnahme, 4 Motion-Spuren, Host-Sync
+- 128 eigene Presets in 8 Gruppen, eigene Presets speichern
+- Import eigener `.mnlgxdprog`- und `.mnlgxdlib`-Dateien (es liegen keine fremden Klänge bei)
+
+## Aufbau
+- `Source/Params.h`, `Dsp.h`, `Multi.h`, `Engine.h` – Klangerzeugung ohne JUCE
+- `Source/Import.h`, `Presets.h`, `PresetLevels.inc` – Dateiimport, Werksbank, Pegelausgleich
+- `Source/PluginProcessor.*`, `PluginEditor.*` – Plugin und Oberfläche
+- `Tests/EngineTest.cpp` (läuft im CI), `Tests/PluginTest.cpp` (`-DVK_TESTS=ON`)
+
+## Selbst bauen (optional)
+```
+cd Vierklang
+cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+cmake --build build --config Release -j 8
+```
