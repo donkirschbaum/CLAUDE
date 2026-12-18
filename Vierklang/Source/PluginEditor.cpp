@@ -119,7 +119,8 @@ void Mini::paint(juce::Graphics& g)                                // Vorschau a
 void Steps::fit()
 {
     auto& q = proc.engine.seq; int lo = 999, hi = 0; for (int s = 0; s < STEPS; ++s) for (int k = 0; k < POLY; ++k) if (q.vel[s][k]) { lo = juce::jmin(lo, (int)q.note[s][k]); hi = juce::jmax(hi, (int)q.note[s][k]); }
-    if (lo > 900) return; low = lo / 12 * 12; if (hi > low + 23 && lo % 12 >= 6) low += 6;
+    if (lo > 900) return; ROWS = 24; low = lo / 12 * 12; if (hi > low + 23) low = lo;
+    if (hi > low + 23) { ROWS = 38; low = juce::jmax(12, juce::jmin(lo, hi - 37)); if (hi < low + 36) --low; }
 }
 void Steps::paint(juce::Graphics& g)
 {
@@ -127,7 +128,7 @@ void Steps::paint(juce::Graphics& g)
     g.setColour(well); g.fillRoundedRectangle(0, 0, (float)getWidth(), R, 4);
     if (lane < 0) for (int i = 0; i < ROWS; ++i) {                  // Tastenspalte und Halbtonzeilen
         const int n = low + ROWS - 1 - i; const float y = (float)i * rh; const bool bl = isBlack(n); g.setColour(bl ? ink.brighter(.12f) : light); g.fillRect(0.f, y, (float)GUT - 3, rh - 1);
-        g.setColour(bl ? ground : ink); g.setFont(lf.font(12.5f, n % 12 == 0)); g.drawText(noteName(n), juce::Rectangle<float>(0, y, (float)GUT - 3, rh), juce::Justification::centred);
+        g.setColour(bl ? ground : ink); g.setFont(lf.font(juce::jmin(12.5f, rh - 1.f), n % 12 == 0)); g.drawText(noteName(n), juce::Rectangle<float>(0, y, (float)GUT - 3, rh), juce::Justification::centred);
         if (bl) { g.setColour(juce::Colours::black.withAlpha(.28f)); g.fillRect((float)GUT, y, (float)(getWidth() - GUT), rh); } g.setColour(juce::Colours::white.withAlpha(n % 12 == 0 ? .28f : .06f)); g.fillRect((float)GUT, y + rh - 1, (float)(getWidth() - GUT), 1.f);
     }
     for (int s = 0; s < 16; ++s) {
@@ -137,7 +138,7 @@ void Steps::paint(juce::Graphics& g)
         if (lane >= 0) { g.setColour(voice[lane].withAlpha(q.lane[lane] >= 0 && in ? .95f : .25f)); const float h = juce::jmax(3.f, (R - 4) * q.lval[lane][s]); g.fillRect(x + 1.5f, R - 2 - h, w - 3, h); }
         for (int k = 0; k < POLY; ++k) if (q.vel[s][k]) {
             const int n = q.note[s][k], G = q.gate[s][k]; gt = juce::jmax(gt, G); if (lane >= 0) continue; if (n > low + ROWS - 1) { ++up; continue; } if (n < low) { ++dn; continue; }
-            g.setColour(c.brighter(.1f).withAlpha(on ? .6f + .4f * (float)q.vel[s][k] / 127.f : .25f)); g.fillRoundedRectangle(x + 1.5f, (float)(low + ROWS - 1 - n) * rh + 1, juce::jmax(6.f, (w - 3 + (G >= TIE ? 3.f : 0.f)) * (float)G * .01f), rh - 3, 2);
+            g.setColour(c.brighter(.1f).withAlpha(on ? .6f + .4f * (float)q.vel[s][k] / 127.f : .25f)); g.fillRoundedRectangle(x + 1.5f, (float)(low + ROWS - 1 - n) * rh + 1, juce::jmax(6.f, G >= TIE ? w + .5f : (w - 3) * (float)G * .01f), rh - 3, 2); if (G < TIE) { g.setColour(light.withAlpha(.75f)); g.fillRect(x + 1.5f + juce::jmax(6.f, (w - 3) * (float)G * .01f) - 4, (float)(low + ROWS - 1 - n) * rh + 4, 2.f, rh - 9); }
         }
         g.setColour(light); g.setFont(lf.font(13, true)); if (up) g.drawText("+" + juce::String(up) + u8(" höher"), juce::Rectangle<float>(x, 2, w, 16), juce::Justification::centred); if (dn) g.drawText("+" + juce::String(dn) + " tiefer", juce::Rectangle<float>(x, R - 18, w, 16), juce::Justification::centred);
         g.setColour(ink); g.setFont(lf.font(13, true)); g.drawFittedText(u8(chordName(q, s).c_str()), juce::Rectangle<float>(x, R + 1, w, 18).toNearestInt(), juce::Justification::centred, 1, .7f);
@@ -153,34 +154,43 @@ void Steps::ping(const std::vector<int>& v)                         // kurz vorh
     if (proc.apvts.getRawParameterValue("srun")->load() > .5f || proc.engine.recStep.load() >= 0) return;
     timerCallback(); sounding = v; for (int n : v) proc.keys.noteOn(1, n, .7f); startTimer(260);
 }
-void Steps::put(int s)
+void Steps::stretch(float end)                                     // angefasste Noten bis Position "end" (in Steps) ziehen
 {
-    if (doneMask & (1 << s)) return; doneMask |= 1 << s; auto& q = proc.engine.seq;
-    if (chord >= 0) q.clearStep(s);
-    else if (erase) { for (int k = 0; k < POLY; ++k) if (q.vel[s][k] && q.note[s][k] == dragNote) q.vel[s][k] = (uint8_t)0; }
-    if (!erase) { const auto v = shape(dragNote); for (int n : v) q.add(s, n, 100); q.on[s] = 1; ping(v); }
-    proc.edited();
+    auto& q = proc.engine.seq; q = before;
+    for (auto& d : dn) removeNote(q, d.s, d.n);
+    if (chord >= 0 && !existed) { const int last = juce::jmin(15, (int)std::ceil(end - 1e-4f) - 1); for (int s = dn[0].s; s <= juce::jmax(last, dn[0].s); ++s) for (int k = 0; k < POLY; ++k) if (q.vel[s][k]) removeNote(q, s, q.note[s][k]); }
+    for (auto& d : dn) { setNote(q, d.s, d.n, d.vel, juce::jmax(.25f, end - (float)d.s)); q.on[d.s] = 1; }
+    proc.edited(); repaint();
 }
 void Steps::mouseDown(const juce::MouseEvent& e)
 {
-    auto& q = proc.engine.seq; col = colAt(e.x); doneMask = 0;
+    auto& q = proc.engine.seq; col = colAt(e.x); moved = false; dn.clear(); before = q;
     if (e.y < rollH()) {
-        if (lane >= 0) part = 3;
-        else {
-            dragNote = low + ROWS - 1 - juce::jlimit(0, ROWS - 1, (int)((float)e.y / rowH())); if (e.x < GUT) { part = -1; ping({ dragNote }); return; }
-            part = 0; erase = e.mods.isRightButtonDown() || e.mods.isAltDown(); for (int k = 0; k < POLY; ++k) if (q.vel[col][k] && q.note[col][k] == dragNote) erase = true;
-        }
-    } else if (e.y < rollH() + 49) { part = 1; setOn = !q.on[col]; } else part = 2;
+        if (lane >= 0) { part = 3; mouseDrag(e); return; }
+        dragNote = low + ROWS - 1 - juce::jlimit(0, ROWS - 1, (int)((float)e.y / rowH())); if (e.x < GUT) { part = -1; ping({ dragNote }); return; }
+        part = 0; existed = findNote(q, col, dragNote) >= 0;
+        if (existed) {                                              // vorhandene Note: ziehen ändert die Länge, Klick löscht. Im Akkordmodus der ganze Akkord
+            for (int k = 0; k < POLY; ++k) if (q.vel[col][k] && (chord >= 0 || q.note[col][k] == dragNote)) dn.push_back({ chainStart(q, col, q.note[col][k]), (int)q.note[col][k], (int)q.vel[col][k] });
+            if (e.mods.isRightButtonDown() || e.mods.isAltDown()) mouseUp(e);
+        } else if (!e.mods.isRightButtonDown()) { const auto v = shape(dragNote); for (int n : v) dn.push_back({ col, n, 100 }); stretch((float)col + newLen); ping(v); } else part = -1;
+        return;
+    }
+    if (e.y < rollH() + 49) { part = 1; setOn = !q.on[col]; mouseDrag(e); return; }
+    part = 2; existed = true; for (int k = 0; k < POLY; ++k) if (q.vel[col][k]) dn.push_back({ chainStart(q, col, q.note[col][k]), (int)q.note[col][k], (int)q.vel[col][k] });
     mouseDrag(e);
 }
 void Steps::mouseDrag(const juce::MouseEvent& e)
 {
-    auto& q = proc.engine.seq; const int c = colAt(e.x);
-    if (part == 0) put(c);
+    auto& q = proc.engine.seq; const int c = colAt(e.x); const float x = juce::jlimit(0.f, 16.f, (float)(e.x - GUT) / colW());
+    if ((part == 0 && (moved || std::abs(e.getDistanceFromDragStartX()) > 5)) || part == 2) { moved = true; if (!dn.empty()) stretch(std::round(x * 4.f) / 4.f); }
     else if (part == 1) { q.on[c] = setOn ? 1 : 0; proc.edited(); }
-    else if (part == 2) { const int g = juce::jlimit(3, TIE, juce::roundToInt(((float)(e.x - GUT) / colW() - (float)col) * 106.f)); for (int k = 0; k < POLY; ++k) q.gate[col][k] = (uint8_t)g; proc.edited(); }
     else if (part == 3 && q.lane[lane] >= 0) q.lval[lane][c] = juce::jlimit(0.f, 1.f, 1.f - ((float)e.y - 2) / (float)(rollH() - 4));
     repaint();
+}
+void Steps::mouseUp(const juce::MouseEvent&)
+{
+    if (part == 0 && existed && !moved) { for (auto& d : dn) removeNote(proc.engine.seq, d.s, d.n); proc.edited(); }
+    part = -1; dn.clear(); repaint();
 }
 void Steps::mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& d) { wheelAcc += d.deltaY * 12.f; const int n = (int)wheelAcc; if (n) { wheelAcc -= (float)n; low = juce::jlimit(12, 103, low + n); repaint(); } }
 } // namespace ui
@@ -232,16 +242,17 @@ VierklangEditor::VierklangEditor(VierklangProcessor& p) : AudioProcessorEditor(p
     put(play, 132, y + 8, 92, 32); put(pause, 230, y + 8, 92, 32); put(restart, 328, y + 8, 84, 32); seg(pSMode, { "Host", "Frei", "Taste" }, B, 424, y + 12, 170);
     put(patPrev, 612, y + 8, 30, 32); put(patName, 646, y + 8, 262, 32); put(patNext, 912, y + 8, 30, 32); put(patSave, 948, y + 8, 80, 32); put(rec, 1040, y + 12, 84, 24); put(rest, 1130, y + 12, 78, 24);
     for (int i = 0; i < 5; ++i) { tabs[i].setButtonText(i ? "Spur " + juce::String(i) : "Noten"); put(tabs[i], 32 + i * 62, y + 64, 58, 26); tabs[i].setColour(juce::TextButton::buttonOnColourId, i ? voice[i - 1] : B); tabs[i].onClick = [this, i] { setLane(i - 1); }; }
-    put(chordBox, 356, y + 64, 168, 26); put(invBox, 530, y + 64, 120, 26); put(octDn, 660, y + 64, 30, 26); put(octUp, 694, y + 64, 30, 26); cap(656, y + 92, 72, "Oktave"); put(clear, 738, y + 64, 70, 26);
+    put(chordBox, 352, y + 64, 134, 26); put(invBox, 490, y + 64, 108, 26); put(lenBox, 602, y + 64, 86, 26); put(octDn, 696, y + 64, 26, 26); put(octUp, 725, y + 64, 26, 26); put(clear, 757, y + 64, 56, 26); cap(352, y + 93, 134, "Eingabe"); cap(490, y + 93, 108, "Umkehrung"); cap(602, y + 93, 86, "Neue Note"); cap(692, y + 93, 64, "Oktave");
     x = 830; for (auto k : { std::pair<int, const char*>{ pSRes, "Step-Länge" }, { pSLen, "Steps" }, { pSGate, "Notenlänge" }, { pSSwing, "Swing" }, { pBpm, "Tempo" } }) { knob(k.first, k.second, B, x, y + 44, 42, true); x += 78; }
     put(steps, 32, y + 124, 1176, 558); put(laneTgt, 356, y + 64, 210, 26); put(smooth, 574, y + 64, 80, 26); view = 0;
     rec.setColour(juce::TextButton::buttonOnColourId, A); smooth.setColour(juce::TextButton::buttonOnColourId, B); play.setColour(juce::TextButton::buttonOnColourId, C); play.setButtonText("Play"); pause.setButtonText("Pause"); restart.setButtonText("Von vorn"); patName.setName("pattern");
-    auto run = [this](bool on) { auto* q = proc.apvts.getParameter("srun"); q->beginChangeGesture(); q->setValueNotifyingHost(on ? 1.f : 0.f); q->endChangeGesture(); proc.engine.recStep = -1; const int m = juce::roundToInt(proc.apvts.getRawParameterValue("smode")->load());
-        say(!on ? u8("Pause. Play macht an derselben Stelle weiter.") : m == 0 && !proc.hostPlaying ? u8("Takt = Host: startet, sobald die DAW läuft. „Frei“ läuft sofort.") : m == 2 ? u8("Halte eine Taste, dann läuft die Sequenz in dieser Tonlage.") : u8("Sequencer läuft.")); };
+    auto run = [this](bool on) { auto* q = proc.apvts.getParameter("srun"); q->beginChangeGesture(); q->setValueNotifyingHost(on ? 1.f : 0.f); q->endChangeGesture(); proc.engine.recStep = -1; proc.engine.audition = on; const int m = juce::roundToInt(proc.apvts.getRawParameterValue("smode")->load());
+        say(!on ? u8("Pause. Play macht an derselben Stelle weiter.") : m == 0 && !proc.hostPlaying ? u8("Läuft. Sobald die DAW startet, folgt der Sequencer ihrem Takt.") : m == 2 ? u8("Halte eine Taste, dann läuft die Sequenz in dieser Tonlage.") : u8("Sequencer läuft.")); };
     play.onClick = [run] { run(true); }; pause.onClick = [run] { run(false); }; restart.onClick = [this] { proc.engine.restart = true; };
     patPrev.onClick = [this] { proc.stepPattern(-1); steps.fit(); }; patNext.onClick = [this] { proc.stepPattern(1); steps.fit(); }; patName.onClick = [this] { patternMenu(); }; patSave.onClick = [this] { startNaming(true); };
     chordBox.addItem("Einzelnote", 1); for (int i = 0; i < TOOLCHORDS; ++i) chordBox.addItem(u8(kTool[i].name), i + 2); chordBox.setSelectedId(1, juce::dontSendNotification); for (int i = 0; i < 4; ++i) invBox.addItem(i ? juce::String(i) + ". Umkehrung" : "Grundstellung", i + 1); invBox.setSelectedId(1, juce::dontSendNotification);
-    chordBox.onChange = [this] { steps.chord = chordBox.getSelectedId() - 2; say(steps.chord < 0 ? u8("Klick setzt einzelne Noten. Mehrere übereinander ergeben einen Akkord.") : u8("Klick setzt den Akkord auf den Grundton in dieser Zeile.")); }; invBox.onChange = [this] { steps.inv = invBox.getSelectedId() - 1; };
+    chordBox.onChange = [this] { steps.chord = chordBox.getSelectedId() - 2; say(steps.chord < 0 ? u8("Klick setzt eine Note, Ziehen nach rechts macht sie lang.") : u8("Klick setzt den Akkord auf diesen Grundton, Ziehen macht ihn lang.")); }; invBox.onChange = [this] { steps.inv = invBox.getSelectedId() - 1; };
+    { static const float lens[8] = {.25f,.5f,1,2,3,4,8,16}; static const char* const ln[8] = {"1/4 Step","1/2 Step","1 Step","2 Steps","3 Steps","4 Steps","8 Steps","16 Steps"}; for (int i = 0; i < 8; ++i) lenBox.addItem(ln[i], i + 1); lenBox.setSelectedId(3, juce::dontSendNotification); lenBox.onChange = [this] { steps.newLen = lens[juce::jlimit(0, 7, lenBox.getSelectedId() - 1)]; }; }
     octDn.onClick = [this] { steps.low = juce::jmax(12, steps.low - 12); }; octUp.onClick = [this] { steps.low = juce::jmin(96, steps.low + 12); };
     laneTgt.addItem("Kein Ziel", 1); for (int i = 0; i < NUM_PARAMS; ++i) if (defs()[i].kind == vk::Knob || defs()[i].kind == vk::Bip || i == pV1Pitch || i == pV2Pitch) { if (i == pLevel || i == pSSwing || i == pSGate) continue; laneIds.push_back(i); laneTgt.addItem(u8(defs()[i].name), (int)laneIds.size() + 1); }
     laneTgt.onChange = [this] { if (steps.lane < 0) return; const int k = laneTgt.getSelectedId() - 2; auto& q = proc.engine.seq; const int t = k >= 0 ? laneIds[(size_t)k] : -1; if (t == q.lane[steps.lane]) return; q.lane[steps.lane] = t; if (t >= 0) { const auto& d = defs()[t]; const float v = (proc.apvts.getRawParameterValue(d.id)->load() - d.lo) / (d.hi - d.lo); for (auto& f : q.lval[steps.lane]) f = v; } steps.repaint(); };
@@ -284,7 +295,7 @@ void VierklangEditor::Page::paint(juce::Graphics& g)
 void VierklangEditor::setLane(int l)
 {
     steps.lane = l; for (int i = 0; i < 5; ++i) tabs[i].setToggleState(i == l + 1, juce::dontSendNotification);
-    const bool seq = view == 1; laneTgt.setVisible(seq && l >= 0); smooth.setVisible(seq && l >= 0); for (juce::Component* c : { (juce::Component*)&chordBox, (juce::Component*)&invBox, (juce::Component*)&octDn, (juce::Component*)&octUp }) c->setVisible(seq && l < 0); page.repaint();
+    const bool seq = view == 1; laneTgt.setVisible(seq && l >= 0); smooth.setVisible(seq && l >= 0); for (juce::Component* c : { (juce::Component*)&chordBox, (juce::Component*)&invBox, (juce::Component*)&lenBox, (juce::Component*)&octDn, (juce::Component*)&octUp }) c->setVisible(seq && l < 0); page.repaint();
     if (l >= 0) { int id = 1; for (size_t i = 0; i < laneIds.size(); ++i) if (laneIds[i] == proc.engine.seq.lane[l]) id = (int)i + 2; laneTgt.setSelectedId(id, juce::dontSendNotification); }
     steps.repaint();
 }
@@ -322,9 +333,9 @@ void VierklangEditor::startNaming(bool pat)
 }
 void VierklangEditor::patternMenu()
 {
-    juce::PopupMenu m; for (int c = 0; c < 8; ++c) { juce::PopupMenu s; for (int i = 0; i < 16; ++i) { const auto n = u8(pattern(c * 16 + i).name.c_str()); s.addItem(1 + c * 16 + i, n, true, n == proc.patternName); } m.addSubMenu(u8(kCats[c]), s); }
+    juce::PopupMenu m; for (int c : { 8, 9, 0, 1, 2, 3, 4, 5, 6, 7 }) { juce::PopupMenu s; for (int i = 0; i < 16; ++i) { const auto n = u8(pattern(c * 16 + i).name.c_str()); s.addItem(1 + c * 16 + i, n, true, n == proc.patternName); } m.addSubMenu(u8(kPatCats[c]), s); if (c == 9) m.addSeparator(); }
     const auto l = proc.listPatterns(); if (!l.isEmpty()) { m.addSeparator(); m.addSectionHeader("Meine Sequenzen"); for (int i = 0; i < l.size(); ++i) m.addItem(1000 + i, l[i].getFileNameWithoutExtension()); }
-    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(patName).withParentComponent(this), [this, l](int r) { if (r >= 1 && r <= 128) proc.usePattern(pattern(r - 1)); else if (r >= 1000 && r - 1000 < l.size()) proc.loadUserPattern(l[r - 1000]); steps.fit(); });
+    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(patName).withParentComponent(this), [this, l](int r) { if (r >= 1 && r <= NPAT) { proc.usePattern(pattern(r - 1)); const int vm = juce::roundToInt(proc.apvts.getRawParameterValue("vmode")->load()); if (r > 128 && (vm == 1 || vm == 2)) say(u8("Dieser Klang spielt einstimmig. Für Akkorde unter Spielweise „Poly“ wählen.")); } else if (r >= 1000 && r - 1000 < l.size()) proc.loadUserPattern(l[r - 1000]); steps.fit(); });
 }
 void VierklangEditor::doImport()
 {

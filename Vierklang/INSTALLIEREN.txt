@@ -34,19 +34,21 @@ Spielweise   Poly (Modus-Tiefe ab 25 % = zwei Stimmen pro Taste), Unison, Akkord
 Sequencer (oben auf "Sequencer" klicken)
 ----------------------------------------
 Play / Pause Pause merkt sich die Position, "Von vorn" springt auf Step 1.
-Takt         Host  = läuft mit der DAW, Step 1 auf dem Taktanfang
+Takt         Host  = folgt der DAW, Step 1 auf dem Taktanfang. Steht die DAW, startet Play
+                     trotzdem; sobald sie läuft, rastet der Sequencer ein
              Frei  = läuft sofort im eigenen Tempo
              Taste = läuft, solange eine Taste gehalten wird, und transponiert (C3 = original)
 Sequenzen    Jeder Klang bringt eine eigene Sequenz mit. Über das Feld in der Mitte oder
              < > wählst du eine andere, der Klang bleibt. "Sichern" speichert deine eigene.
-             Ein * am Namen heißt: verändert.
-Raster       Klick setzt eine Note, Klick auf eine Note löscht sie, Ziehen malt über mehrere
-             Steps. Mehrere Noten übereinander ergeben einen Akkord (bis zu 8).
+             Ein * am Namen heißt: verändert. Ganz oben im Menü: 32 Akkordfolgen.
+Raster       Klick setzt eine Note, Klick auf eine Note löscht sie. Nach rechts ziehen macht
+             Noten lang, auch über viele Steps; vorhandene Noten genauso ziehen oder kürzen.
+             "Neue Note" legt die Länge beim Setzen fest. Mehrere Noten übereinander ergeben einen Akkord (bis zu 8).
              Mausrad oder Oktave +/- verschiebt den Ausschnitt.
 Akkorde      Statt "Einzelnote" einen Akkordtyp und eine Umkehrung wählen: ein Klick setzt den
              ganzen Akkord. Unter dem Raster steht der erkannte Akkordname.
 Regler       Step-Länge (1/32 bis 1/1, auch Triolen und punktiert), Steps, Notenlänge, Swing, Tempo
-Zahlenreihe  Step an/aus. Balken darunter = Länge der Note (ganz voll = gebunden)
+Zahlenreihe  Step an/aus. Balken darunter ziehen = Länge aller Noten des Steps
 Aufnahme     Noten oder Akkorde spielen, nach dem Loslassen geht es zum nächsten Step.
 Spur 1-4     Ziel wählen und Reglerbewegungen einzeichnen.
 

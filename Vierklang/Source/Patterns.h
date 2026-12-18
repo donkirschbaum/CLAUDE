@@ -52,6 +52,100 @@ static const char* const kPat[128] = {
 "Walzstraße|y 43 n 5 0|0'-0-1'-0-0'-0-z'-0-","Kullerspiel|P 72 n 3 0|0'53142'0421'5302","Meerenge|m 64 n 7 0|0---2---1---z---","Leere Halle|y 45 q 8 0|0-------1-------",
 };
 
+// ---- Akkordwerkzeug
+struct ToolChord { const char* name; const char* suffix; int n, iv[5]; };
+constexpr int TOOLCHORDS = 20;
+static const ToolChord kTool[TOOLCHORDS] = { {"Dur","",3,{0,4,7}}, {"Moll","m",3,{0,3,7}}, {"Dur 7 (Dominant)","7",4,{0,4,7,10}}, {"Moll 7","m7",4,{0,3,7,10}}, {"Maj 7","maj7",4,{0,4,7,11}},
+    {"Moll 9","m9",5,{0,3,7,10,14}}, {"Maj 9","maj9",5,{0,4,7,11,14}}, {"Dominant 9","9",5,{0,4,7,10,14}}, {"Dur 6","6",4,{0,4,7,9}}, {"Moll 6","m6",4,{0,3,7,9}}, {"add9","add9",4,{0,4,7,14}},
+    {"sus2","sus2",3,{0,2,7}}, {"sus4","sus4",3,{0,5,7}}, {"7sus4","7sus4",4,{0,5,7,10}}, {"Vermindert","dim",3,{0,3,6}}, {"Halbvermindert","m7b5",4,{0,3,6,10}}, {"Übermäßig","aug",3,{0,4,8}}, {"Moll Maj 7","mMaj7",4,{0,3,7,11}}, {"Quinte","(5)",2,{0,7}}, {"Oktave","",2,{0,12}} };
+inline int chordNotes(int type, int root, int inv, int* out)     // Umkehrung: unterste Töne eine Oktave hoch
+{
+    const ToolChord& c = kTool[type]; for (int i = 0; i < c.n; ++i) out[i] = root + c.iv[i] + (i < inv && inv < c.n ? 12 : 0); return c.n;
+}
+inline std::string chordName(const Seq& q, int s)
+{
+    static const char* const nn[12] = {"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"}; int mask = 0, low = 999, cnt = 0;
+    for (int k = 0; k < POLY; ++k) if (q.vel[s][k]) { const int n = q.note[s][k]; mask |= 1 << (n % 12); low = std::min(low, n); ++cnt; }
+    if (!cnt) return ""; if (mask == 1 << (low % 12)) return nn[low % 12];
+    for (int r = 0; r < 12; ++r) { const int root = (low + r) % 12; for (int t = 0; t < 19; ++t) { int m = 0; for (int i = 0; i < kTool[t].n; ++i) m |= 1 << ((root + kTool[t].iv[i]) % 12); if (m == mask) return std::string(nn[root]) + kTool[t].suffix + (r ? std::string("/") + nn[low % 12] : ""); } }
+    for (int t = 0; t < 18; ++t) { int m = 0; for (int i = 0; i < kTool[t].n; ++i) m |= 1 << ((low + kTool[t].iv[i]) % 12); if (kTool[t].n > 3 && (mask | 1 << ((low + 7) % 12)) == m) return std::string(nn[low % 12]) + kTool[t].suffix; }   // ohne Quinte
+    return std::to_string(cnt) + " Töne";
+}
+
+
+// ---- Stimmführung: Bass + drei Oberstimmen, die sich möglichst wenig bewegen
+struct Voicing { int n[4]; };
+inline Voicing leadChord(int bass, const int* pcs, const Voicing* prev)
+{
+    static const int home[3] = {60,64,69}; int best[3] = {60,64,67}; float bc = 1e9f;
+    for (int a = 54; a <= 78; ++a) if ((a - pcs[0]) % 12 == 0) for (int b = 54; b <= 78; ++b) if ((b - pcs[1]) % 12 == 0) for (int c = 54; c <= 78; ++c) if ((c - pcs[2]) % 12 == 0) {
+        int v[3] = {a,b,c}; std::sort(v, v + 3); if (v[0] == v[1] || v[1] == v[2] || v[2] - v[0] > 14) continue;
+        float k = 0; for (int i = 0; i < 3; ++i) { k += (float)std::abs(v[i] - (prev ? prev->n[i + 1] : home[i])); k += 0.25f * (float)std::abs(v[i] - home[i]); }
+        if (v[2] - v[1] < 2) k += 6; if (v[1] - v[0] < 2) k += 2;
+        if (k < bc) { bc = k; std::copy(v, v + 3, best); }
+    }
+    while (bass > 52) bass -= 12; while (bass < 41) bass += 12;
+    return { { bass, best[0], best[1], best[2] } };
+}
+// Akkordsymbol wie "Fmaj9", "Bbadd9", "C/E" -> Basston und drei Oberstimmen (bei Sept-/Nonenakkorden ohne Grundton bzw. Quinte)
+inline bool parseChord(const std::string& t, int& bass, int* pcs)
+{
+    static const int base[7] = {9,11,0,2,4,5,7}; size_t i = 1; if (t.empty() || t[0] < 'A' || t[0] > 'G') return false; int r = base[t[0] - 'A'];
+    auto acc = [&](size_t& k, int& v) { while (k < t.size() && (t[k] == '#' || t[k] == 'b')) { v += t[k] == '#' ? 1 : 11; ++k; } }; acc(i, r); r %= 12; bass = r;
+    const size_t sl = t.find('/', i); if (sl != std::string::npos) { size_t k = sl + 2; bass = base[t[sl + 1] - 'A']; acc(k, bass); bass %= 12; }
+    const std::string suf = t.substr(i, sl == std::string::npos ? sl : sl - i);
+    for (int c = 0; c < 18; ++c) if (suf == kTool[c].suffix) {
+        const ToolChord& q = kTool[c]; const int* v = q.iv;
+        if (q.n == 3) { pcs[0] = r; pcs[1] = r + v[1]; pcs[2] = r + v[2]; } else if (q.n == 4) { pcs[0] = r + v[1]; pcs[1] = r + v[3]; pcs[2] = r + v[2]; } else { pcs[0] = r + v[1]; pcs[1] = r + v[3]; pcs[2] = r + v[4]; }
+        return true;
+    }
+    return false;
+}
+
+// 32 ausnotierte Akkordfolgen. Format: Name|Steplänge Swing|Rhythmus je Akkord|Akkorde
+//   Rhythmus: x alle, b Bass, u Oberstimmen, 1 2 3 einzelne Oberstimme, - halten, . Pause
+constexpr int PROGS = 32, NPAT = 128 + PROGS;
+static const char* const kPatCats[10] = {"Bass","Lead","Flächen","Tasten","Gezupft","Streicher & Bläser","Sequenz & Arp","Perkussion & FX","Akkordfolgen, lang","Akkordfolgen, rhythmisch"};
+static const char* const kProg[PROGS] = {
+"Kaminabend|7 0|x---|Fmaj9 Em7 Am9 Gadd9","Silberstreif|7 0|x---|Cmaj9 Am9 Fmaj9 G7sus4","Fernweh|7 0|x---|Am9 Fmaj9 Cmaj9 Em7","Winterlicht|7 0|x---|Dm9 Bbmaj9 Fmaj9 Cadd9",
+"Nachhauseweg|7 0|x-|Cmaj7 G/B Am7 Em7 Fmaj7 C/E Dm7 G7sus4","Blaue Fensterläden|7 0|x---|Ebmaj9 Cm9 Abmaj9 Bb7sus4","Sommerregen|7 0|x-|Fmaj9 Fm6 Em7 Am9 Dm9 G9 Cmaj9 C7","Stilles Wasser|7 0|x---|Gmaj9 Bm7 Em9 Cmaj9",
+"Kerzenschein|7 0|x---|Fm9 Dbmaj9 Abmaj9 Ebadd9","Zimmer mit Aussicht|7 0|x---|Dmaj9 F#m7 Bm9 Gmaj9","Mitternachtsblau|7 0|x-|Am Am/G Fmaj7 Em7 Dm9 Am/C Bm7b5 E7","Morgenröte|7 0|x---|Abmaj9 Bbadd9 Cm9 Ebmaj9",
+"Weite Felder|8 0|x---|Cadd9 Em7 Fmaj9 Fm6","Spiegelsee|7 0|x---|Emaj9 C#m9 Amaj9 B7sus4","Abschiedsbrief|7 0|x---|Cm9 Abmaj7 Fm9 G7","Erster Schnee|8 0|x-|Bbmaj9 Gm9 Ebmaj9 F7sus4 Dm7 Gm9 Cm9 F9",
+"Kellerclub|5 0|.x.x|Am9 Am9 Fmaj9 Em7","Sonnendeck|5 .15|x.xx|Dm9 G9 Cmaj9 Am9","Nachtbus|5 0|b.u-|Cm9 Abmaj9 Fm9 G7","Dachterrasse|5 0|x-.u|Fmaj9 G6 Em7 Am9",
+"Regenfenster|5 0|b123|Am9 Fmaj9 Cmaj9 G6","Klavierstunde|5 0|b1323|C G/B Am7 Fmaj7","Laternenlicht|5 0|b321|Em9 Cmaj9 Gmaj9 Dadd9","Kopfsteinpflaster|5 .25|b.u.|Dm7 G7 Em7 A7",
+"Wolkenkratzer|5 0|x--u|Ebmaj9 Dm7 Gm9 Cm9","Bahnsteigkante|2 0|x..x|Fm9 Fm9 Dbmaj9 Eb6","Echo im Hof|5 0|x...|Gm9 Ebmaj9 Bbmaj9 F6","Schaukelstuhl|5 .3|b-u-|Cmaj7 A7 Dm9 G9",
+"Lichterkette|2 0|b123|Dmaj9 Bm9 Gmaj9 A6","Hafenkneipe|5 .2|b.u-|Am Dm6 E7 Am","Polarnacht|5 0|b12-|Bm9 Gmaj9 Dmaj9 F#m7","Letzte Runde|7 .2|x-|Dm9 Db7 Cmaj9 B7 Bbmaj9 A7 Abmaj9 G7sus4",
+};
+inline void addHit(Seq& q, int s, const Voicing& v, char c)
+{
+    const int vel = c == 'x' ? 96 : c == 'b' ? 104 : 88;
+    for (int i = 0; i < 4; ++i) if (c == 'x' || (c == 'b' && i == 0) || (c == 'u' && i > 0) || (c == '0' + i && i > 0)) q.add(s, v.n[i], vel, 80);
+}
+inline void holdStep(Seq& q, int s) { for (int k = 0; k < POLY; ++k) if (q.vel[s - 1][k]) { q.gate[s - 1][k] = (uint8_t)TIE; q.add(s, q.note[s - 1][k], q.vel[s - 1][k], 92); } }
+inline Pattern progression(int idx)
+{
+    Pattern o; const std::string s = kProg[idx]; const size_t a = s.find('|'), b = s.find('|', a + 1), c = s.find('|', b + 1); o.name = s.substr(0, a); std::sscanf(s.c_str() + a + 1, "%f %f", &o.sres, &o.swing);
+    const std::string rh = s.substr(b + 1, c - b - 1), ch = s.substr(c + 1) + " "; int st = 0; size_t i = 0; Voicing v {}; bool first = true; int cnt = 0; for (char x : ch) cnt += x == ' '; const int block = STEPS / cnt;
+    while (i < ch.size() && st < STEPS) { const size_t e = ch.find(' ', i); int bass = 0, pcs[3] = {0,4,7}; if (!parseChord(ch.substr(i, e - i), bass, pcs)) { o.name = "FEHLER " + ch.substr(i, e - i); return o; }
+        v = leadChord(bass, pcs, first ? nullptr : &v); first = false;
+        for (int k = 0; k < block; ++k, ++st) { const char x = k < (int)rh.size() ? rh[(size_t)k] : '-'; if (x == '-' && st > 0) holdStep(o.seq, st); else addHit(o.seq, st, v, x); }
+        i = e + 1; }
+    return o;
+}
+
+// ---- Lange Noten: über Steps gebundene Ketten gleicher Tonhöhe
+inline int findNote(const Seq& q, int s, int n) { for (int k = 0; k < POLY; ++k) if (q.vel[s][k] && q.note[s][k] == n) return k; return -1; }
+inline int chainStart(const Seq& q, int s, int n) { while (s > 0) { const int k = findNote(q, s - 1, n); if (k < 0 || q.gate[s - 1][k] < TIE) break; --s; } return s; }
+inline int removeNote(Seq& q, int s, int n)                     // ganze Kette ab Step s, liefert Anschlag
+{
+    int vel = 100; for (; s < STEPS; ++s) { const int k = findNote(q, s, n); if (k < 0) break; vel = q.vel[s][k]; const bool tied = q.gate[s][k] >= TIE; q.vel[s][k] = (uint8_t)0; if (!tied) break; } return vel;
+}
+inline void setNote(Seq& q, int s, int n, int vel, float len)    // len in Steps, z. B. 0.5 oder 6
+{
+    removeNote(q, s, n); len = std::min(std::max(0.1f, len), (float)(STEPS - s));
+    for (; len > 1e-4f && s < STEPS; ++s, len -= 1) { removeNote(q, s, n); q.add(s, n, vel, len > 1.0001f ? TIE : std::max(5, std::min(95, (int)(len * 95.f + .5f)))); }
+}
+
 inline void parseNotes(const std::string& sq, Seq& q)            // "60,-,60+64!,62_"
 {
     int st = 0; size_t j = 0;
@@ -70,14 +164,17 @@ inline Pattern writtenPattern(int idx)
     struct Sc { char c; int n, v[7]; }; static const Sc scs[7] = {{'m',7,{0,2,3,5,7,8,10}},{'M',7,{0,2,4,5,7,9,11}},{'d',7,{0,2,3,5,7,9,10}},{'p',5,{0,3,5,7,10}},{'P',5,{0,2,4,7,9}},{'h',7,{0,2,3,5,7,8,11}},{'y',7,{0,1,3,5,7,8,10}}};
     const Sc* k = scs; for (auto& x : scs) if (x.c == sc) k = &x;
     auto pitch = [&](int d) { const int oct = d >= 0 ? d / k->n : -((-d + k->n - 1) / k->n); return root + 12 * oct + k->v[d - oct * k->n]; };
-    int n = 0;
+    int n = 0; Voicing v4 {}; bool have = false;
     for (size_t i = 0; i < st.size() && n < STEPS; ++i) {
         const char c = st[i]; if (c == '\'') continue; const bool acc = i + 1 < st.size() && st[i + 1] == '\'';
         if (c == '-' && n > 0) { for (int q = 0; q < POLY; ++q) if (o.seq.vel[n - 1][q]) { o.seq.gate[n - 1][q] = TIE; o.seq.add(n, o.seq.note[n - 1][q], o.seq.vel[n - 1][q], 92); } }
         else if (c != '.') {
             const int d = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'e' ? c - 'a' + 10 : c - 'z' - 1, v = acc ? 118 : 90, g = mode == 'n' ? 60 : 70;
             o.seq.add(n, pitch(d), v, g); if (mode == 'o') o.seq.add(n, pitch(d) + 12, v, g); if (mode == 'q') o.seq.add(n, pitch(d) + 7, v, g);
-            if (mode == 't' || mode == 's') { o.seq.add(n, pitch(d + 2), v, g); o.seq.add(n, pitch(d + 4), v, g); } if (mode == 's') o.seq.add(n, pitch(d + 6), v, g);
+            if (mode == 't' || mode == 's') {                       // leitereigener Akkord, stimmgeführt
+                const int pcs[3] = { pitch(mode == 's' ? d + 2 : d) % 12, pitch(d + 4) % 12, pitch(mode == 's' ? d + 6 : d + 2) % 12 }; o.seq.clearStep(n);
+                v4 = leadChord(pitch(d) % 12, pcs, have ? &v4 : nullptr); have = true; for (int x : v4.n) o.seq.add(n, x, v, g);
+            }
         }
         ++n;
     }
@@ -87,25 +184,6 @@ inline void applyPattern(Patch& o, const Pattern& q)             // tauscht nur 
 {
     for (int s = 0; s < STEPS; ++s) { o.seq.on[s] = q.seq.on[s]; for (int k = 0; k < POLY; ++k) { o.seq.note[s][k] = q.seq.note[s][k]; o.seq.vel[s][k] = q.seq.vel[s][k]; o.seq.gate[s][k] = q.seq.gate[s][k]; } }
     o.p[pSLen] = q.slen; o.p[pSRes] = q.sres; o.p[pSSwing] = q.swing; o.pat = q.name;
-}
-
-// ---- Akkordwerkzeug
-struct ToolChord { const char* name; const char* suffix; int n, iv[5]; };
-constexpr int TOOLCHORDS = 20;
-static const ToolChord kTool[TOOLCHORDS] = { {"Dur","",3,{0,4,7}}, {"Moll","m",3,{0,3,7}}, {"Dur 7 (Dominant)","7",4,{0,4,7,10}}, {"Moll 7","m7",4,{0,3,7,10}}, {"Maj 7","maj7",4,{0,4,7,11}},
-    {"Moll 9","m9",5,{0,3,7,10,14}}, {"Maj 9","maj9",5,{0,4,7,11,14}}, {"Dominant 9","9",5,{0,4,7,10,14}}, {"Dur 6","6",4,{0,4,7,9}}, {"Moll 6","m6",4,{0,3,7,9}}, {"add9","add9",4,{0,4,7,14}},
-    {"sus2","sus2",3,{0,2,7}}, {"sus4","sus4",3,{0,5,7}}, {"7sus4","7sus4",4,{0,5,7,10}}, {"Vermindert","dim",3,{0,3,6}}, {"Halbvermindert","m7b5",4,{0,3,6,10}}, {"Übermäßig","aug",3,{0,4,8}}, {"Moll Maj 7","mMaj7",4,{0,3,7,11}}, {"Quinte","(5)",2,{0,7}}, {"Oktave","",2,{0,12}} };
-inline int chordNotes(int type, int root, int inv, int* out)     // Umkehrung: unterste Töne eine Oktave hoch
-{
-    const ToolChord& c = kTool[type]; for (int i = 0; i < c.n; ++i) out[i] = root + c.iv[i] + (i < inv && inv < c.n ? 12 : 0); return c.n;
-}
-inline std::string chordName(const Seq& q, int s)
-{
-    static const char* const nn[12] = {"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"}; int mask = 0, low = 999, cnt = 0;
-    for (int k = 0; k < POLY; ++k) if (q.vel[s][k]) { const int n = q.note[s][k]; mask |= 1 << (n % 12); low = std::min(low, n); ++cnt; }
-    if (!cnt) return ""; if (mask == 1 << (low % 12)) return nn[low % 12];
-    for (int r = 0; r < 12; ++r) { const int root = (low + r) % 12; for (int t = 0; t < 19; ++t) { int m = 0; for (int i = 0; i < kTool[t].n; ++i) m |= 1 << ((root + kTool[t].iv[i]) % 12); if (m == mask) return std::string(nn[root]) + kTool[t].suffix + (r ? std::string("/") + nn[low % 12] : ""); } }
-    return std::to_string(cnt) + " Töne";
 }
 
 } // namespace vk

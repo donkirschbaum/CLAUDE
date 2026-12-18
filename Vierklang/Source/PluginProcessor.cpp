@@ -178,10 +178,10 @@ void VierklangProcessor::saveUserPattern(const juce::String& n)
 juce::Array<juce::File> VierklangProcessor::listPatterns() const { auto l = patternDir().findChildFiles(juce::File::findFiles, false, "*.vkseq"); l.sort(); return l; }
 void VierklangProcessor::stepPattern(int dir)
 {
-    const auto own = listPatterns(); const auto base = patternName.upToFirstOccurrenceOf(" *", false, false); const int n = 128 + own.size(); int at = dir > 0 ? -1 : 0;
-    for (int i = 0; i < 128 && at <= 0; ++i) if (u8(pattern(i).name) == base) { at = i; break; }
-    for (int i = 0; i < own.size(); ++i) if (own[i].getFileNameWithoutExtension() == base) at = 128 + i;
-    at = (at + dir + n) % n; if (at < 128) usePattern(pattern(at)); else loadUserPattern(own[at - 128]);
+    const auto own = listPatterns(); const auto base = patternName.upToFirstOccurrenceOf(" *", false, false); const int n = NPAT + own.size(); int at = dir > 0 ? -1 : 0;
+    for (int i = 0; i < NPAT && at <= 0; ++i) if (u8(pattern(i).name) == base) { at = i; break; }
+    for (int i = 0; i < own.size(); ++i) if (own[i].getFileNameWithoutExtension() == base) at = NPAT + i;
+    at = (at + dir + n) % n; if (at < NPAT) usePattern(pattern(at)); else loadUserPattern(own[at - NPAT]);
 }
 
 // ---- Verlauf

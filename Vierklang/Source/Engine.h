@@ -56,7 +56,8 @@ public:
     float p[NUM_PARAMS];                                                         // Reglerwerte (vom Prozessor gesetzt)
     float e[NUM_PARAMS];                                                         // wirksame Werte nach Motion/Modrad/Glättung
     Seq seq;
-    std::atomic<bool> restart { false };                                            // Sequencer von vorn
+    std::atomic<bool> restart { false }, audition { false };                       // audition: im Host-Takt auch bei stehender DAW spielen
+                                              // Sequencer von vorn
     std::atomic<int> uiStep { -1 }, uiVoices { 0 }, recStep { -1 };
     static constexpr int SCOPE = 1024;
     std::atomic<float> scope[4][SCOPE]; std::atomic<int> scopePos { 0 };
@@ -224,13 +225,14 @@ private:
         const int sm = p[pSRun] > 0.5f ? (int)(p[pSMode] + 0.5f) + 1 : 0; const double beats = CT / (double)sr * bpm / 60.0;
         if (recStep.load() < 0 && recKeys) recKeys = 0;
         const bool latched = p[pLatch] > 0.5f && nLatch > 0;
-        const bool run = recStep.load() < 0 && (sm == 1 ? tp.playing : sm == 2 ? true : sm == 3 ? (nHeld > 0 || latched) : false);
+        if (tp.playing || sm != 1) audition = false;
+        const bool run = recStep.load() < 0 && (sm == 1 ? tp.playing || audition.load() : sm == 2 ? true : sm == 3 ? (nHeld > 0 || latched) : false);
         float lanePos = -1;
         if (restart.exchange(false)) { pos = 0; lastStep = -1; if (!run) uiStep.store(-1); }
         if (run) {
             static const double sl[10] = {0.125,1/6.0,0.25,1/3.0,0.375,0.5,0.75,1,2,4}; const double len = sl[std::min(9, std::max(0, (int)(p[pSRes] + 0.5f)))]; const int N = std::max(1, (int)(p[pSLen] + 0.5f));
             if (!seqWas) { pos = sm == 3 ? 0 : std::floor(pos / len + 1e-6) * len; lastStep = -1; }          // Pause hält die Position
-            double x = (sm == 1 ? tp.ppq : pos) / len; if (x < 0) x = x - N * std::floor(x / N);
+            double x = (sm == 1 && tp.playing ? tp.ppq : pos) / len; if (x < 0) x = x - N * std::floor(x / N);
             const double pair = std::floor(x / 2) * 2, in = x - pair, sw = 1.0 + 0.5 * p[pSSwing];       // Swing verschiebt jeden zweiten Step
             const long long abs = (long long)pair + (in + 1e-6 >= sw ? 1 : 0);
             const double frac = in + 1e-6 >= sw ? (in - sw) / (2 - sw) : in / sw; const int s = (int)(abs % N);

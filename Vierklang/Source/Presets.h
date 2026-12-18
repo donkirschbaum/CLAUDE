@@ -158,6 +158,7 @@ inline Patch factory(int idx)
         const size_t q = ps.find('=', i); if (q < e) { const int id = findParam(ps.substr(i, q - i).c_str()); if (id >= 0) o.p[id] = (float)std::atof(ps.substr(q + 1, e - q - 1).c_str()); else o.name = "FEHLER " + ps.substr(i, e - i); }
         i = e + 1;
     }
+    if ((idx / 16 == 2 || idx / 16 == 3 || idx / 16 == 5) && o.p[pVMode] < 0.5f) o.p[pVoices] = 1;       // 8 Stimmen, damit Akkorde ausklingen
     // Pegel = level^2, daher halbe dB im Exponenten
     o.p[pLevel] = clampf(0.5f * std::pow(10.f, kLevelDb[idx] / 40.f), 0.1f, 1.f);
     if (!sq.empty()) {                                                                 // Motion-Spur gehört zum Klang, die Noten zum Muster
@@ -171,6 +172,6 @@ inline Patch factory(int idx)
 }
 
 // Muster Nr. idx = die Sequenz, die Klang Nr. idx mitbringt
-inline Pattern pattern(int idx) { const Patch p = factory(idx); Pattern q; q.name = p.pat; q.seq = p.seq; q.slen = p.p[pSLen]; q.sres = p.p[pSRes]; q.swing = p.p[pSSwing]; return q; }
+inline Pattern pattern(int idx) { if (idx >= 128) return progression(idx - 128); const Patch p = factory(idx); Pattern q; q.name = p.pat; q.seq = p.seq; q.slen = p.p[pSLen]; q.sres = p.p[pSRes]; q.swing = p.p[pSSwing]; return q; }
 
 } // namespace vk
