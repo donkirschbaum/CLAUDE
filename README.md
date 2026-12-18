@@ -37,3 +37,4 @@ GPL v3.0 – siehe `LICENSE`. Werksdaten aus der Shruthi-1-Firmware von Émilie 
 - [`Trommel8/`](Trommel8/) – **TROMMEL-8**, 8-Kanal-Analog-Drumsynth mit Step-Sequencer, 200 Genre-Presets, Mute/Solo/Random/Steplänge pro Spur und Stem-Export nach Ableton (AU/VST3, Release `trommel8-latest`)
 - [`Bandecho/`](Bandecho/) – **BANDECHO**, Bandecho mit drei Wiedergabeköpfen, 12 Modi, Federhall, Bandsättigung und Wow/Flutter im Stil der klassischen Tape-Echos (AU/VST3-Effekt, Release `bandecho-latest`)
 - [`Vierklang/`](Vierklang/) – **VIERKLANG**, vierstimmiger Hybrid-Synth mit Multi-Oszillator, drei Effekten, 16-Step-Sequencer und 128 Presets, Aufbau nach Art des minilogue xd (AU/VST3, Release `vierklang-latest`)
+- [`Dubkammer/`](Dubkammer/) – **DUBKAMMER**, Dub-Chord-Synthesizer mit Sequencer, 200 Klängen, 200 Sequenzen, Space Echo, Tape Delay und Reverse (AU/VST3 und Web-Version, Release `dubkammer-latest`)

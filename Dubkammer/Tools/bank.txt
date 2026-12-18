@@ -1,0 +1,212 @@
+# Sound | Abweichungen vom Kategorie-Grundklang | Sequenz | Optionen | Rhythmus | Töne | Akkorde
+# Rhythmus: x Anschlag, X betont, o leise, T Echo-Wurf, R Reverse, - hält, . Pause. Töne und Akkorde laufen über die Anschläge im Kreis.
+@Dub-Stabs|o1w=0 o2w=1 o2d=9 sub=.15 cut=620 res=.3 fen=.45 fd=.22 fs=0 ad=.28 as=0 ar=.22 cty=5 eon=1 eti=2 emo=6 efb=.58 ese=.5 ele=.6 von=1 vde=3 vmi=.28 don=1 dam=.25|bpm=124 g=.6
+Kellerlicht||Offbeat Eins||..x...x...x...T.|0|
+Pegelstand|cut=480 res=.42 efb=.66|Versetzt||...x..x....x..T.|0 0 0 3|
+Kottbusser Nacht|o2w=0 o2d=14 cut=760 eti=4|Dreier-Schieber||x..x..x..x..x.T.|0 0 -2 0|
+Schwarzpressung|cty=4 fen=.6 fd=.14 cut=420 lon=1 lra=14000 lmi=.4|Zwei Stiche||......x..x......|0 0|
+Wartehalle|vde=5.5 vmi=.42 cut=540|Lange Leere||..x.............|0|m9
+Nordring|o1w=4 fat=.4 cut=700 con=1 cmi=.4|Ringbahn|ssw=.15|..x..x....x..x..|0 0 -4 -4|m9 m9 maj7 maj7
+Rauchmelder|res=.6 fen=.7 fd=.12 cut=350 noi=.08|Signalton||x.....x...x...T.|0 0 0 12|m7
+Doppelherz|sub=.35 o1o=-1 cut=520|Doppelschlag||..xx......xx..T.|0 0 -2 -2|
+Transitstrecke|pon=1 pra=.12 pmi=.6 cut=820|Autobahn||..x...x...x...x.|0 0 5 3|m9 m9 m7 maj7
+Glutkern|dam=.55 cut=560 res=.35 fdr=.5|Glutnest||x..x....x..x....|0 3 0 -2|m7
+Ostgut|fty=2 cut=900 res=.4 fen=.5|Hallenboden||....x.......x.T.|0 -5|m9 m7
+Feinstaub|noi=.18 cut=1100 fd=.09 ad=.14|Staubkorn|ssw=.2|.x..x..o.x..x..T|0 0 0 3 0|
+Flutlicht|cut=1500 fen=.35 ad=.4 vmi=.4|Anstoß||x.......x..x..T.|0 -2 -4|m9 m9 maj9
+Treppenhaus|eti=5 efb=.5 emo=3 vde=4|Stufen||..x...x...x...x.|0 2 3 5|m7
+Unter Putz|cut=300 res=.2 fen=.3 sub=.3|Gedämpft||..x..x..x..x..x.|0|m11
+Zinkdach|fty=3 cut=420 res=.3 fen=-.2 spr=.8|Regen aufs Dach||x.xo..x.o.x..oT.|0 0 12 0 12|m7
+Gleisdreieck|rti=8 ron=1 rle=.35 rse=.5|Weiche||..x...R...x...T.|0 0 3 -2|
+Stromkasten|o2w=6 o2l=.35 res=.45 pw=.4|Kurzschluss||x..x.x....x.x...|0 0 12 0 -2|m7
+Lange Leitung|ton=1 ttl=7 ttr=8 tfb=.62 tle=.45 eon=0|Freizeichen||..x.......x.....|0 -4|m9 maj7
+Sperrstunde|cut=400 vde=7 vmi=.45 efb=.72|Letzte Runde|sle=32|..x...x.........x.....x.....T...|0 0 -2 -2 -5|m9
+@Deep Chords|o1w=4 o2w=2 fat=.3 sub=.3 cut=850 res=.15 fen=.25 fd=.6 fs=.3 ad=.9 as=.35 ar=.7 cty=5 con=1 cmi=.35 eon=1 eti=2 emo=4 efb=.45 ese=.35 ele=.45 vde=4 vmi=.35 spr=.6|bpm=120 g=1.4
+Samtvorhang||Samtschritt||x.....x...x.....|0 -2 -4|m9 m9 maj9
+Tiefgarage|cut=520 sub=.5|Einparken||x.......x.......|0 -5|m9 m11
+Morgengrauen|cut=1200 cty=12 coc=0|Erstes Licht||x-----x-x-----T-|0 -2 3 -4|maj9 9sus4 maj9 m9
+Seidenfaden|fat=.15 cut=1600 fen=.1 aa=.04|Faden||x..x....x..x....|0 0 5 3|m9
+Blaue Stunde|cty=6 vde=6|Dämmerung|sra=5 sle=16|x--.x--.x--.x-T.|0 -4 -2 3|m11 maj9 m7 maj7
+Unterwasser|cut=430 l1c=.35 l1r=.15 ewo=.6|Tauchgang||x-....x-....x-T.|0 3 -2|m9
+Altes Leder|dam=.4 cut=700 o2w=1|Sessel|ssw=.25|x..x..x...x.x...|0 0 -2 0 -4|m9 m7 m9 m7 maj7
+Langsames Herz|uon=1 ude=.6|Ruhepuls|bpm=116|x---x---x---x---|0 0 -4 -2|m9 m9 maj9 7sus4
+Bernsteinlicht|cty=11 cut=1400 pon=1 pra=.08|Goldrand||x.....x.....x.T.|0 -5 -2|maj7 m9 m7
+Nebelbank|noi=.12 cut=900 aa=.08 vde=7|Sicht null|sle=32|x-------........x-------......T.|0 -4 -2|m11 maj9 m9
+Kammerton|csp=1 cut=1100|Kammer||x...x.....x.....|0 7 5|m9 m7 m7
+Dunkelrot|fty=0 cut=600 res=.35 coc=-1|Rotlicht||x..x..x.x..x..x.|0 0 0 3 3 -2|m7
+Weicher Beton|csp=2 spr=.9 cut=780|Schalung||x-------x---x---|0 -2 -5|9sus4 m9 m11
+Fernsicht|csp=2 cut=1900 vde=6 vmi=.45|Weitblick||x-----..x-----T.|0 -4|maj9 6/9
+Halbschlaf|l2a=.3 l2r=3 cut=650|Schlummer|ssw=.3|x.....o...x...o.|0 0 -2 -2|m9
+Schieferplatte|o1w=1 pw=.3 l1p=.5 cut=900|Schichtwerk||x..x....x...x...|0 -2 -4 -5|m7 m7 maj7 m7
+Zwielicht|cty=8 pon=1 cut=1000|Schwellenzeit||x-..x-..x-..x-T.|0 3 2 -2|m(add9) maj7 m7 9sus4
+Kaminzimmer|lon=1 lcr=.4 lhi=.3 lra=16000 cut=800|Glimmen|bpm=112 ssw=.3|x.....x.x.......|0 -2 -4|m9 m9 maj7
+Stille Post|eti=5 efb=.6 ele=.6|Weitergesagt||x.......o.......|0 12|m9
+Tiefgang|coc=-1 sub=.6 cut=640|Kielwasser|sle=32|x---..x---......x---..x-----T...|0 -2 -4 -5|m9 m9 maj9 m11
+@Roots & Steppers|o1w=5 o2w=1 o2o=1 o2l=.18 pw=.4 sub=.1 cut=2400 res=.1 fen=.15 fd=.08 fs=.2 ad=.12 as=.35 ar=.06 cty=3 eon=1 eti=2 emo=5 efb=.5 ese=.15 ele=.55 esp=.45 vmi=.15 vde=1.8 dam=.3|bpm=140 g=.5
+Skank im Hof||Skank||....x.......x...|0|
+Orgelblase|cty=4 cut=1800|Bubble||..x.x.x...x.x.x.|0 0 0 0 0 0|m
+Kingston Süd|esp=.7 ese=.3|Steppers||....x...x...x.T.|0 0 0 -2|m
+Wellblech|fty=2 cut=1600 res=.35 esp=.8|Blechdach||....x..o....x..T|0 0 -2 -2|m m Dur
+Löwenzahn|cty=10 cut=2800|Sonntag||....x.......x...|0 0 5 5|Dur
+Trenchcoat|dam=.5 cut=1500|Hinterhof||....x.x.....x.T.|0 0 3|m m Dur
+Melodika|o1w=1 pw=.25 o2l=0 cty=0 aa=.03 as=.7 ad=.5 l2p=.18 l2r=5.5 ese=.5 sub=0|Far East||x..x..x.x...x-T-|12 15 14 12 10 7 12|Einzelton
+Posaunenchor|o1w=0 o2w=0 o2d=12 aa=.04 as=.7 cut=1300 fen=.3 fa=.05 cty=1|Fanfare||x.x.x-..x.x.x-T.|0 0 3 -2 -2 0|Quinte
+Sirene Eins|o1w=3 o2l=0 sub=0 cty=0 l2p=.75 l2r=3 l2w=1 as=.9 ese=.7 efb=.8|Alarm||x-------....T---|12 19|Einzelton
+Bassbox|o1w=3 o2w=2 o2o=0 sub=.8 cut=500 cty=0 coc=-1 as=.6 ad=.5 ese=.05 vmi=.05|Steppers-Bass|g=.9|x...x.x.x...x.x.|0 0 3 0 -2 -5 -2|Einzelton
+Klavier im Keller|o1w=6 pw=.2 o2w=2 o2o=0 o2l=.4 ad=.35 as=.1 cut=2600|Piano-Skank||....x.......x.x.|0 0 -2|m m Dur
+Offbeat-Orgel|cty=4 esp=.2 cut=3200 l2a=.35 l2r=6.5|Upstroke|ssw=.2|..x...x...x...x.|0 0 5 5|m m m m
+Rimshot-Echo|noi=.5 o1l=.3 ad=.04 as=0 cut=3500 fty=2 ese=.8 efb=.72|Rimshot||....x.......T...|0 0|
+Hornbach|o1w=0 cut=900 fen=.5 fa=.03 cty=3 as=.5|Bläsersatz||x.....xx....x.T.|0 0 -2 -4|m m Dur Dur
+Rauchzeichen|efb=.85 ese=.5 cut=1700|Wurf in die Vier||....x.......T...|0 0|m
+Steppenwolf|cty=4 dam=.45 res=.3|Vier am Boden||x.x.x.x.x.x.x.T.|0 0 0 0 -2 -2 3 3|m m m m Dur Dur Dur Dur
+Feldküche|cty=7 cut=2000|Küchenradio|ssw=.25|....x..x....x...|0 0 5|m6 m6 m
+Spulenkern|eti=5 emo=6 efb=.62 ewo=.6|Spulenlauf||....x...........|0 5|m
+Tanzboden|con=1 cmi=.5 l2r=6 l2a=.2|Rub-a-Dub||....x.x.....x.x.|0 0 5 5|m m Dur Dur
+Version|dry=.35 ese=.8 efb=.7 esp=.6|B-Seite|sle=32|....x.......x.......x.......T...|0 0 -2 -2|m m Dur Dur
+@Space Echo|o1w=0 o2w=1 o2d=7 cut=1000 res=.25 fen=.35 fd=.2 fs=.05 ad=.25 as=.05 ar=.2 cty=4 eon=1 eti=2 emo=6 efb=.72 ese=.75 ele=.85 ewo=.35 esp=.35 vmi=.2 vde=2.5|bpm=118 g=.5
+Drei Köpfe||Kopfrechnen||x...............|0 -2|
+Erster Kopf|emo=0 eti=7 efb=.7|Punktierung||x.......x.......|0 3|m7
+Zweiter Kopf|emo=1 eti=4 efb=.68|Nachzügler||..x.......x.....|0 -2|m9
+Randspur|etr=.2 eba=.7 efb=.8|Randnotiz||......x.........|0|m9
+Selbstläufer|efb=.98 ese=.5 etr=.35|Perpetuum||x.............T.|0 12|m7
+Bandsalat|ewo=1 efb=.75|Verheddert||x..x.....x.....x|0 0 3 -2|m7
+Federkern|esp=1 efb=.5 ad=.1|Federspiel||x.....x.........|0 0|m
+Höhenrausch|etr=.95 eba=.1 cut=2200|Dünne Luft||x.x.......x.....|12 12 10|m7
+Bassschleife|eba=.95 etr=.15 cut=500 sub=.4|Tiefdruck||x.......x.....T.|0 -5 -2|m7
+Triolenkopf|eti=3 emo=6|Triolenfeld|sra=3 sle=12|x.....x..x..|0 -2 3|m7
+Weltraumbahnhof|con=1 l1c=.4 l1r=.1 efb=.82 vmi=.4 vde=6|Startrampe||x.......T.......|0 7|m11
+Wanderndes Band|eti=4 emo=4 ewo=.7|Wanderdüne||x..x......x..x..|0 0 -4 -4|m9 m9 maj7 maj7
+Kurzschleife|eti=0 efb=.88 ad=.08|Metallkäfig||x...x...x...x.T.|0 0 3 0|m7
+Echolot|o1w=3 o2l=0 cty=0 sub=0 ad=.12 coc=1 efb=.85|Ping||x...............|12 19|Einzelton
+Halbe Wahrheit|eti=8 emo=0 efb=.78|Halbe Sachen||x.....x.........|0 -2|m9
+Magnetstaub|lon=1 lhi=.5 lra=12000 efb=.76|Abrieb||..x..x....x.....|0 0 -2|m7
+Offene Spule|dry=.2 ese=1 efb=.8|Leerlauf||x.........x.....|0 -4|m9 maj9
+Tonkopfwärme|dam=.6 efb=.86 etr=.3|Betriebswärme||x..x..x.........|0 0 -2|m7
+Vorecho|ron=1 rle=.4 rti=8 efb=.7|Vorahnung||....R.......x.T.|0 0 3|m9
+Hallraum|esp=.9 vmi=.45 vde=5 efb=.6|Hallprobe||x.....o.........|0 12|m7
+@Band & Staub|o1w=2 o2w=0 o2l=.45 cut=1100 res=.2 fen=.3 fd=.35 fs=.15 ad=.6 as=.2 ar=.4 cty=5 lon=1 lbi=11 lra=13000 lhi=.35 lcr=.35 lmi=.6 ton=1 ttl=5 ttr=7 tfb=.5 tle=.45 two=.6 tlp=2400 eon=0 vmi=.2 dam=.4 dri=.6|bpm=92 g=.9
+Verstaubt||Plattenteller|ssw=.35|x.....x...x.....|0 -2 -4|m9 m9 maj7
+Kassettendeck|two=1 dri=.9 lra=10000|Rückspulen|ssw=.3|x..x....x..x..T.|0 0 -4 -2|m7 m7 maj7 7
+Dachboden|lcr=.8 cut=700|Dielen|ssw=.3|x.......x.x.....|0 5 3|m9 m7 maj7
+Diktiergerät|lbi=8 lra=6000 fty=2 cut=1400 lmi=.9|Notiz||x..x.x....x.....|0 0 3 -2|m7
+Schellack|lcr=1 lra=7500 hpf=250|78 Umdrehungen|bpm=104 ssw=.4|x.x.x...x.x.x.T.|0 0 5 3 3 2|6/9 6/9 7 maj7 maj7 7
+Polaroid|con=1 cmi=.6 cut=1500|Ausgeblichen|ssw=.25|x-----x-x-----..|0 -2 -4|maj9 7 maj7
+Zweitaktmotor|lbi=7 dam=.7 cut=900|Zündung||x.xx..x.x.xx..T.|0 0 0 3 -2 -2 0|m7
+Warmes Rauschen|lhi=.9 noi=.15 aa=.05|Testbild|g=1.4|x-------x-------|0 -4|m9 maj9
+Trödelmarkt|o1w=5 cut=1300|Feilschen|ssw=.4|..x..x..x..x..T.|0 0 -2 -2 3|m7 m7 7 7 maj7
+Eselsohr|fd=.1 ad=.2 lra=9000|Umgeblättert|ssw=.35|x.o.x...o.x...x.|0 12 0 7 -2 -4|m9
+Autoradio|fty=2 cut=1200 res=.3 lmi=.8 hpf=300 lpf=3500|Landstraße||x...x...x...x...|0 -4 3 -2|m7 maj7 maj7 7
+Abendbrot|o1w=6 pw=.15 cut=2200 cty=12|Feierabend|bpm=84 ssw=.35|x.....x.....x...|0 -3 -7|maj9 m7 maj9
+Bleisatz|o1w=1 pw=.2 dam=.6|Setzkasten||x.x..x.x..x.x...|0 0 3 3 -2 -2|m7
+Nachtprogramm|cut=600 vde=5 vmi=.4|Sendeschluss|bpm=80|x---....x---....|0 -5|m11 m9
+Vierspurgerät|two=.8 tfb=.65 con=1|Bounce|ssw=.2|x..x..x..x..x...|0 0 -2 -2 -4|m9 m9 7sus4 7 maj9
+Fundbüro|ron=1 rle=.4 rti=8|Verlorenes|ssw=.25|x.....R...x.....|0 -2 3|m9 m9 maj7
+Knisterholz|lcr=1 cut=850 ad=.3|Lagerfeuer|bpm=88 ssw=.3|x..o..x..o..x...|0 0 -2 -2 -4|m7 m7 m7 m7 maj7
+Überspielt|lra=5000 lbi=9 lmi=.7 tfb=.7|Kopie der Kopie||x.......x.......|0 -2|m9 7
+Sonntagsregen|noi=.2 cut=1400 l1c=.2|Fensterbank|bpm=86 ssw=.3|x.o...x.o...x.o.|0 12 -4 8 -2 10|m9 Einzelton maj9 Einzelton 7sus4 Einzelton
+Alter Verstärker|dam=.8 fdr=.6 cut=1000 dto=.35|Röhrenglut|bpm=96|x...x.x...x.x...|0 0 -2 3 -4|m7
+@Reverse|o1w=4 o2w=2 cut=1400 res=.2 fen=.3 fd=.4 fs=.25 ad=.5 as=.3 ar=.4 cty=5 ron=1 rti=8 rse=.8 rfb=.35 rle=.8 dry=.6 eon=1 eti=2 emo=4 efb=.4 ese=.3 ele=.4 vde=4 vmi=.35 spr=.7|bpm=118 g=.9
+Rückwärtsgang||Einparkhilfe||x.......x.......|0 -2|m9
+Sog|rti=11 rfb=.5 dry=.3|Strudel||x...............|0 -4|m9 maj9
+Krebsgang|rti=5 rfb=.5|Seitwärts||x..x..x...x..x..|0 0 3 -2 -2|m7
+Ebbe|rti=12 cut=900 vde=7|Gezeiten|sle=32|x-------........x-------........|0 -4|m11 maj9
+Zeitumkehr|rle=1 dry=0 rfb=.2|Uhr zurück||x...x...x...x...|0 3 -2 -4|m9 maj7 7sus4 maj9
+Spiegelschrift|csp=2 rti=7|Spiegelbild||x..x.x..x.x..x..|0 3 5 5 3 0|m7 maj7 m7 m7 maj7 m7
+Einatmen|aa=.15 rti=8 cut=1100|Atemzug||x---....x---....|0 -2|m9 9sus4
+Gestern|lon=1 lhi=.3 lra=14000 rti=8|Vorgestern|ssw=.2|x.....R.....x...|0 -2 -4|m9 m9 maj7
+Implosion|res=.45 fen=.7 rti=9 dam=.5|Zusammenfall||x.......R.....T.|0 0 12|m7
+Rollback|ad=.15 as=0 rti=5 rse=1|Rewind||x.x...R.x.x...R.|0 0 -2 3 3 -2|m7
+Palindrom|rti=8 emo=6 ele=.6|Anna||x..x...x...x..x.|0 3 7 3 0|m7
+Schleppnetz|rti=10 rfb=.6 coc=-1|Fangzug||x.....x.........|0 -2|m9
+Umkehrpunkt|pon=1 pmi=.6 rti=8|Wendeschleife||x...R...x...R...|0 0 -4 -4|m9 m9 maj7 maj7
+Traumrest|vsh=.4 vde=8 vmi=.5 rti=11|Aufwachen||x-----..x-----..|0 -5|maj9 m9
+Gegenwind|noi=.25 l1c=.3 rti=7|Böen||..x..R....x..R..|0 0 -2 -2|m9
+Rücklicht|o1w=3 o2w=5 cut=2400 rti=8|Abfahrt||x.x.x.......T...|12 10 7 0|m7
+Déjà-vu|rti=8 ton=1 ttl=8 ttr=11 tle=.4|Schon gehört||x.......o.......|0 0|m9
+Nachsog|uon=1 ude=.5 rti=8|Unterströmung||x..x..R..x..x..T|0 0 0 -2 -2 3|m7
+Glasrückwärts|o1w=6 pw=.5 cut=3500 ad=1.2 rti=11|Scherben||x....x....x.....|12 15 10|m7 maj7 7sus4
+Letzter Zug|rti=12 vde=6 cut=800|Gleis 9|sle=32|x.......R.......x.........R.....|0 0 -4 -2|m9 m9 maj9 9sus4
+@Pads & Nebel|o1w=4 o2w=0 o2d=14 fat=.6 sub=.25 cut=1100 res=.12 fen=.2 fa=.8 fd=2 fs=.5 fr=2 aa=.5 ad=1.5 as=.8 ar=2.2 cty=5 con=1 cmi=.45 eon=1 eti=5 emo=4 efb=.4 ese=.2 ele=.35 vsi=.85 vde=7 vmi=.5 spr=.9 l1c=.15 l1r=.07|bpm=110 g=1 sra=5
+Nebelmaschine||Schwaden||x-------x-------|0 -4|m9 maj9
+Nordlicht|vsh=.45 cut=1800 pon=1 pra=.05|Polarnacht||x-------x-------|0 -2|m11 9sus4
+Wolkendecke|cut=700 aa=1.2|Bedeckt||x---------------|0 -4|m9
+Glaspalast|csp=2 cut=2600 vsh=.3|Lichthof||x-----x-x-------|0 3 -4|maj9 6/9 maj9
+Tiefsee|cut=380 coc=-1 sub=.5|Marianengraben||x-----------x---|0 -2|m11
+Warmluft|aa=.3 cut=1400 l2a=.15 l2r=.4|Thermik||x---x---x---x---|0 -2 -4 -5|m9 7sus4 maj9 m7
+Schichtnebel|noi=.2 fty=2 cut=1300|Talsohle||x-------....x---|0 3|m9 maj7
+Kathedrale|o1w=5 o2w=5 o2o=1 fat=0 con=0 vde=12 vsi=1|Choral||x---x---x---x---|0 5 3 -2|m Dur Dur Dur
+Pumpwerk|uon=1 ude=.8 ura=8 aa=.1|Druckausgleich|bpm=122|x-------x-------|0 -4|m9 maj9
+Samtpfote|cut=600 aa=.2 res=.05|Leisetreter||x-----..x-----..|0 -2|m9
+Zugvögel|aon=1 ade=.7 ara=11 cut=1500|Formation||x---x---x-------|0 2 3|m7 7sus4 maj9
+Permafrost|fty=3 cut=350 vsh=.5 vde=14|Dauerfrost||x---------------|12 8|m(add9) maj7
+Schwerelos|l1c=.4 l1r=.04 csp=2 gli=.2|Umlaufbahn||x-------x-------|0 7|m11 m9
+Aschewolke|lon=1 lbi=10 lhi=.4 cut=900|Ascheregen||x-----x---------|0 -1|m9 maj7
+Goldstaub|cty=12 cut=2200 o2o=1 o2l=.3|Abendsonne||x-------x-------|0 5|maj9
+Atemloch|uon=1 ude=.6 ura=11 ush=.9|Auftauchen||x-------x-------|0 -5|m11 m9
+Moorlicht|pon=1 pra=.1 pfb=.75 cut=950|Irrlicht||x-----x-----x---|0 1 -2|m9 maj7 m9
+Weichzeichner|cut=1300 res=0 fat=.9 two=.5|Unscharf||x-------x---x---|0 -4 -2|m9 maj9 9sus4
+Dunstglocke|cty=20 cut=1000 ar=4|Smog||x-------x-------|0 -2|9sus4
+Ewiges Eis|vsh=.6 vde=20 cut=1600 ar=5|Gletscher|bpm=90|x---------------|0 -5|m11 maj9
+@Tasten & Glocken|o1w=6 pw=.3 o2w=3 o2o=0 o2l=.35 sub=.1 cut=4500 res=.08 fen=.1 fd=.4 ad=1 as=.08 ar=.6 fve=.2 cty=4 eon=1 eti=2 emo=5 efb=.45 ese=.35 ele=.5 vde=4 vmi=.32 dam=.12 spr=.7|bpm=116 g=.8
+Glockenturm|pw=.7 ad=2 ar=1.5|Vollgeläut||x.....x.....x...|12 7 3|m7
+Rhodium|pw=.12 con=1 cmi=.4 l2a=.2 l2r=5|Barhocker|ssw=.25|x..x..x.....x...|0 0 -2 -4|m9 m9 9 maj9
+Spieluhr|coc=1 ad=.6 cty=0 o2l=.1|Aufgezogen||x.x.x.x.x.x.x.x.|12 15 19 22 19 15 14 10|Einzelton
+Tropfstein|ad=.25 as=0 ese=.7 efb=.7 cty=0 coc=1|Tropfen||x....x..x....x..|12 3 7 10|Einzelton
+Eispickel|pw=.9 ad=.15 as=0 cut=8000|Gletscherspalte||x.xx..x.xx..x.T.|12 12 15 12 10 10 7 12|Oktave
+Nachtklavier|o2w=2 cut=1800 ad=1.4|Nocturne|bpm=96|x...x...x..x..x.|0 -4 3 -2 -2|m9 maj7 maj7 7sus4 7
+Marimbaland|o1w=3 o2w=6 o2o=2 o2l=.2 ad=.22 as=0|Holzweg||x..x.x..x.x..x..|0 7 10 12 10 7|Quinte
+Porzellan|pw=.5 cut=7000 csp=2|Teeservice||x.....x...x...T.|0 3 5 7|maj7 maj7 m7 m7
+Stimmgabel|o1w=3 o2l=0 ad=2 cty=1|Kammerton A||x.......x.......|12 7|Quinte
+Vibrafon|o1w=3 o2w=3 o2o=2 o2l=.15 l2a=.5 l2r=5.5 ad=2|Hotelbar|ssw=.3|x..x..x.x...x...|0 5 3 -2 -4|m7 m7 maj7 7 maj7
+Windspiel|cty=21 coc=1 cst=70 vde=8 vmi=.5|Lufthauch||x.........x.....|0 5|Quarten
+Orgelpunkt|o1w=5 as=.8 ad=1 cut=2500 l2a=.15 l2r=6.8|Liegeton|g=1|x-------x---x---|0 -2 -4|m7 7 maj7
+Kalimba|o1w=3 o2w=6 o2o=1 o2l=.25 ad=.4 as=0 cty=0 coc=1|Daumenkino||x.xx.x.xx.xx.x..|0 7 10 12 7 3 5 10 7|Einzelton
+Harfenzug|cst=110 cty=12 ad=1.6 cut=3000|Arpeggio||x.......x.......|0 -2|maj9 m11
+Kristallfunk|pw=.8 ad=.18 pon=1 as=0|Funkeln|ssw=.15|..x.x..x..x.x.T.|0 12 0 -2 10 0|m7
+Bernsteinglas|pw=.35 pon=1 pra=.1 cut=2600|Goldene Stunde||x.....x.x.......|0 -4 -2|maj9 m9 7sus4
+Schlittenglocken|o1l=.6 noi=.12 coc=1 ad=.2 as=0|Schlittenfahrt|bpm=124|x.x.x.x.x.x.x.x.|12 12 10 10 7 7 10 10|Quinte
+Dubpiano|ese=.8 efb=.72 ad=.35 cut=2200|Studio Zwei||....x.......x.T.|0 0 -2|m7 m7 Dur
+Fernmelder|pw=.95 cty=2 ad=.1 as=0 ese=.6|Morsezeichen||x.x.x-..x-x-..x.|12 12 12 19 19 12|Oktave
+Zuckerguss|cty=13 con=1 vsh=.3 cut=3800|Dessert||x..x..x...x.....|0 0 5 3|6/9 6/9 maj7 maj9
+@Dunkel & Industrie|o1w=1 o2w=0 o2o=-1 pw=.25 sub=.4 cut=420 res=.45 fen=.5 fd=.25 fs=.1 fdr=.5 ad=.35 as=.15 ar=.3 cty=4 dam=.6 dto=.4 eon=1 eti=2 emo=6 efb=.65 ese=.45 ele=.55 etr=.3 vda=.75 vde=4 vmi=.3 pon=0|bpm=130 g=.7
+Heizkraftwerk||Schichtbeginn||x..x..x...x..x..|0 0 1 0 0|m7
+Schwerindustrie|dam=.9 lon=1 lbi=8 lra=9000|Walzstraße||x...x.x.x...x.T.|0 0 0 0 1|m
+Abraumhalde|cut=260 coc=-1 vde=8|Tagebau||x.......x..x....|0 -1 0|m9
+Stahlträger|o1w=6 pw=.8 cut=1400 fty=2 res=.6|Nietwerk||x..x.x..x..x.x..|0 1 0 0 6 0|m7b5
+Bunker|cut=340 vsi=1 vde=9 vmi=.45|Schleuse||x...............|0 1|m9
+Hochspannung|res=.8 fd=.12 fen=.8 cut=300|Trafohaus||xxoxxoxxoxxoxx.T|0 0 12|Quinte
+Nachtschicht|uon=1 ude=.7 cut=520|Stempeluhr||x.x.x.x.x.x.x.x.|0 0 0 0 -2 -2 1 1|m7
+Rostfraß|lon=1 lbi=6 lra=7000 lmi=.6|Korrosion||x....x..x....xT.|0 0 -1 0 6|m7b5
+Maschinenraum|aon=1 ara=2 ade=.6 apa=0|Kolbenhub||x---x---x---x---|0 0 1 -2|m7
+Kühlturm|noi=.3 fty=2 cut=700 vde=7|Dampf||x-....x-....x-T.|0 0 1|m9
+Säurebad|o1w=0 o2l=0 sub=0 cty=0 res=.85 cut=280 fen=.8 fd=.18 gli=.05|Ätzung||x.xx.xx.x.xxx.xT|0 0 12 0 3 0 0 12 1 0 0|Einzelton
+Presslufthammer|ad=.06 as=0 noi=.3 dam=.8|Abbruch||x.xx..xxx.x...T.|0|m
+Unterwelt|cty=22 cut=450 pon=1 pra=.07|Fährmann||x.....x.....x...|0 3 -3|dim7
+Kaltstart|fty=3 cut=500 res=.5|Frostig||..x..x....x..x..|0 0 1 1|m7
+Reaktor|efb=1 etr=.2 cut=360|Kettenreaktion||x.............T.|0 6|m7
+Schlagwetter|rti=5 ron=1 rle=.6|Grubengas||x...R...x..xR...|0 0 -1 0 1|m7
+Grauguss|o2s=7 cut=600 dam=.75|Kokille||x..x......x..x..|0 0 -2 -2|Quinte
+Eisenlunge|uon=1 ude=.9 ura=5 aa=.05 as=.6|Beatmung||x-------x-------|0 1|m9
+Sperrzone|cty=9 vsh=.2 cut=700|Geigerzähler||x.x...xx..x....T|0 0 6 5 0 1|m7b5
+Letzte Zeche|cut=300 ar=1.5 vde=6|Grubenlicht|sle=32|x.......x.......x.......x.....T.|0 -1 -4 -5|m9 maj7 maj7 m7
+@Ambient & Drone|o1w=2 o2w=4 o2d=10 fat=.5 sub=.35 cut=800 res=.15 fen=.15 fa=2 fd=3 fs=.6 fr=4 aa=1.5 ad=3 as=.85 ar=5 cty=6 csp=1 con=1 cmi=.4 eon=1 eti=8 emo=3 efb=.6 ese=.3 ele=.45 ewo=.6 vsi=1 vde=14 vmi=.6 spr=1 l1c=.25 l1r=.04 dri=.5|bpm=80 g=1 sra=8
+Urgrund|cty=1 coc=-1 sub=.6|Erdschicht||x-------x-------|0 -2|Quinte
+Fernes Gewitter|noi=.3 cut=350 efb=.75|Wetterleuchten||x-------....T---|0 -5|m9
+Sternwarte|vsh=.6 cut=1600|Milchstraße||x-------x-------|0 7|m11 m9
+Stehendes Wasser|pon=1 pra=.03 pmi=.6|Seerosen||x---x---x---x---|0 -2 -4 -2|m9 9sus4 maj9 9sus4
+Polarstation|fty=3 cut=300 lon=1 lhi=.5|Funkstille||x---....x---....|12 7|m(add9)
+Mooskissen|cut=500 res=0 fat=.2|Waldboden||x-----x-x-------|0 3 -2|m9 maj9 m11
+Langer Atem|l2a=.5 l2r=.08|Meditation||x---------------|0 -4|m11
+Tauwetter|ton=1 ttl=8 ttr=10 tfb=.7 tle=.5|Schmelzwasser||x---x-----x-----|0 5 3|m9 m7 maj9
+Echokammer|efb=.9 ese=.6 eti=10 dry=.5|Kammerspiel||x-......o-......|0 12|m9 Quinte
+Sandbank|lon=1 lcr=.5 lra=10000|Treibgut||x-------x---x---|0 -4 -2|m9 maj7 7sus4
+Himmelsleiter|cst=100 csp=2 vsh=.4|Sprossen||x-------x-------|0 2|maj9
+Brachland|cty=0 o2s=7 cut=600|Leerstand||x-------x-----x-|0 -2 3|Quinte
+Zeitlupe|ron=1 rti=12 rle=.6 dry=.5|Slow Motion||x-------x-------|0 -5|m11 m9
+Lichtjahre|vde=28 vsh=.5 cut=2000|Signal aus der Ferne|sra=11|x-......x-......|12 8|m(add9) maj7
+Herbstlaub|o1w=6 pw=.2 aa=.02 ad=4 as=.2|Laubfall|sra=5|x...x.....x.....|0 -2 -5|m9 9sus4 m9
+Unterstrom|coc=-1 cut=320 l1c=.5 l1r=.09|Grundrauschen||x-------x-------|0 1|m9
+Ruhepuls Null|uon=1 ude=.5 ura=11 ush=1|Herzschlag|bpm=60|x---x---x---x---|0 0 -4 -4|m9 m9 maj9 maj9
+Schneeblind|noi=.15 cut=3000 vda=.1|Weiße Wand||x---------------|0 -2|maj9
+Ankerkette|o1w=1 pw=.4 l1p=.6 coc=-1|Reede||x-----x---------|0 -5|9sus4 m9
+Endlosrille|lcr=.9 lon=1 efb=.85 hpf=120|Auslaufrille||x-------x-------|0 0|m9

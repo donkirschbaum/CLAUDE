@@ -1,0 +1,33 @@
+DUBKAMMER – Installation auf dem Mac
+====================================
+
+1. ZIP entpacken.
+2. Rechtsklick auf "Install.command" > Öffnen > Öffnen.
+   Das Skript kopiert DUBKAMMER.vst3 und DUBKAMMER.component (AU) nach
+   ~/Library/Audio/Plug-Ins/, die Standalone-App nach Programme und entfernt
+   die macOS-Sperre (das Plugin ist nicht bei Apple notarisiert).
+   Blockt macOS das Skript: Terminal öffnen, "bash " tippen, die Datei
+   Install.command hineinziehen, Enter.
+3. Ableton Live: Einstellungen > Plug-Ins > VST3 bzw. Audio Units einschalten > Neu scannen.
+4. Plug-Ins > donkirschbaum > DUBKAMMER auf eine MIDI-Spur ziehen.
+
+
+Bedienung
+---------
+Klang, Sequenz   200 Klänge und 200 Sequenzen, jeder Klang hat seine eigene Sequenz.
+                 "folgt dem Klang" = beim Klangwechsel kommt die zugehörige Sequenz mit.
+                 Draufklicken ("bleibt stehen") = jede Sequenz mit jedem Klang kombinieren.
+                 Auf den Namen klicken öffnet die Liste mit Suche und "Eigenen sichern".
+Play             Läuft die DAW, rastet der Sequencer auf ihre Position ein.
+                 Steht sie, läuft er frei im Projekttempo.
+Tasten           Eine Taste spielt den ganzen Akkord. Der Akkordtyp steht über der Tastatur.
+                 Bei laufendem Sequencer transponieren Tasten die Sequenz (C3 = MIDI-Note 48 = original)
+                 oder spielen mit ("Tasten im Lauf").
+Schritte         Klick auf einen leeren Schritt setzt ihn, weiterer Klick auf den gewählten löscht ihn.
+                 Darunter: Ton, Akkord, Anschlag, Länge, Zufall, Echo-Wurf (roter Punkt), Reverse (Dreieck).
+Echo-Wurf        Gedrückt halten: alles geht mit vollem Pegel ins Echo.
+Hall halten      Friert den Hall ein.      Nur Effekte   Nimmt das Direktsignal weg.
+Dub-Filter       Hochpass über alles, der klassische Dub-Griff.
+Doppelklick auf einen Regler = Grundwert. Umschalt + Ziehen = fein.
+
+Eigene Klänge und Sequenzen: ~/Library/Application Support/DUBKAMMER/Eigene.json
