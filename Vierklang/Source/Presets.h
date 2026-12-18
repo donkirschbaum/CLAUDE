@@ -6,7 +6,7 @@
 
 namespace vk {
 
-static const char* const kCats[8] = {"Bass","Lead","Flächen","Tasten","Gezupft","Streicher & Bläser","Sequenz & Arp","Perkussion & FX"};
+static const char* const kCats[8] = {"Bass","Lead","Pads","Keys","Plucks","Strings & Brass","Sequence & Arp","Percussion & FX"};
 static const char* const kBank[128] = {
 // ---- Bass
 "Kellergewölbe;v1oct=0 mix2=.6 v2wave=0 v2oct=0 v2pitch=-8 cut=.34 res=.2 eint=.35 ed=.42 drive=1 as=.6 ar=.2",

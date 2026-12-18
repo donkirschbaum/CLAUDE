@@ -30,7 +30,7 @@ public:
     void loadPatch(const vk::Patch&, int factoryIndex, bool keepTransport = true);
     vk::Patch currentPatch() const;
     void loadUser(const juce::File&);
-    void saveUser(const juce::String& name, const juce::String& group = "Eigene");
+    void saveUser(const juce::String& name, const juce::String& group = "User");
     juce::String importFiles(const juce::StringArray&);        // Rückgabe: Meldung
     juce::Array<User> listUser() const;
     static juce::File userDir();

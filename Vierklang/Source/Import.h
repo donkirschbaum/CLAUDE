@@ -7,7 +7,7 @@
 namespace vk {
 
 struct Patch {
-    std::string name = "Init", cat = "Eigene", pat = "Eigenes Muster"; float p[NUM_PARAMS]; Seq seq;
+    std::string name = "Init", cat = "User", pat = "Custom Pattern"; float p[NUM_PARAMS]; Seq seq;
     Patch() { for (int i = 0; i < NUM_PARAMS; ++i) p[i] = defs()[i].def; }
 };
 
@@ -38,7 +38,7 @@ inline bool importXd(const uint8_t* b, size_t n, Patch& o)
     o = Patch(); o.name.clear();
     for (int i = 4; i < 16 && b[i]; ++i) o.name += (b[i] >= 32 && b[i] < 127) ? (char)b[i] : ' ';
     while (!o.name.empty() && o.name.back() == ' ') o.name.pop_back();
-    if (o.name.empty()) o.name = "Ohne Namen";
+    if (o.name.empty()) o.name = "Untitled";
     o.cat = "Import";
     float* p = o.p;
     p[pOct] = c(16, 4) - 2; p[pGlide] = std::min(1.f, (float)b[17] / 127.f);

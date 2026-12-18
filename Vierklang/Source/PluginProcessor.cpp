@@ -69,7 +69,7 @@ void VierklangProcessor::processBlock(juce::AudioBuffer<float>& buf, juce::MidiB
 void VierklangProcessor::loadPatch(const Patch& p, int idx, bool keep)
 {
     engine.recStep = -1;
-    for (int i = 0; i < NUM_PARAMS; ++i) if (keep && (i == pSRun || i == pSMode)) continue; else if (auto* q = apvts.getParameter(defs()[i].id)) q->setValueNotifyingHost(q->convertTo0to1(p.p[i]));
+    for (int i = 0; i < NUM_PARAMS; ++i) if (keep && (i == pSRun || i == pSMode || i == pMTune)) continue; else if (auto* q = apvts.getParameter(defs()[i].id)) q->setValueNotifyingHost(q->convertTo0to1(p.p[i]));
     engine.seq = p.seq; patchName = u8(p.name); patchGroup = u8(p.cat); patternName = u8(p.pat); if (idx >= 0) { program = idx; currentFile = juce::File(); } ++patchSerial; commit();
 }
 Patch VierklangProcessor::currentPatch() const
@@ -92,9 +92,10 @@ std::unique_ptr<juce::XmlElement> VierklangProcessor::toXml(const Patch& p)
 bool VierklangProcessor::fromXml(const juce::XmlElement& x, Patch& p)
 {
     if (!x.hasTagName("VIERKLANG")) return false;
-    p = Patch(); p.name = x.getStringAttribute("name", "Ohne Namen").toStdString(); p.cat = x.getStringAttribute("group", "Eigene").toStdString();
+    p = Patch(); p.name = x.getStringAttribute("name", "Untitled").toStdString(); p.cat = x.getStringAttribute("group", "User").toStdString();
+    { static const char* const old[9] = {"Flächen","Tasten","Gezupft","Streicher & Bläser","Sequenz & Arp","Perkussion & FX","Eigene","Eigenes Muster","Sequenz"}; static const char* const neu[6] = {"Pads","Keys","Plucks","Strings & Brass","Sequence & Arp","Percussion & FX"}; for (int i = 0; i < 6; ++i) if (p.cat == old[i]) p.cat = neu[i]; if (p.cat == old[6]) p.cat = "User"; }   // Gruppennamen bis 1.3
     if (auto* q = x.getChildByName("P")) for (int i = 0; i < NUM_PARAMS; ++i) { const Def& d = defs()[i]; p.p[i] = juce::jlimit(d.lo, i == pSMode ? 3.f : d.hi, (float)q->getDoubleAttribute(d.id, d.def)); if (i == NUM_PARAMS - 1 && !q->hasAttribute("srun")) migrate10(p.p); }
-    p.pat = x.getStringAttribute("pattern", "Eigenes Muster").toStdString(); p.p[pSMode] = juce::jmin(2.f, p.p[pSMode]);
+    p.pat = x.getStringAttribute("pattern", "Custom Pattern").toStdString(); if (p.pat.rfind("Eigenes Muster", 0) == 0) p.pat = "Custom Pattern"; p.p[pSMode] = juce::jmin(2.f, p.p[pSMode]);
     if (auto* s = x.getChildByName("SEQ")) {
         const auto on = juce::StringArray::fromTokens(s->getStringAttribute("on"), " ", "");
         for (int i = 0; i < STEPS; ++i) { p.seq.on[i] = i < on.size() ? (on[i].getIntValue() ? 1 : 0) : 1;
@@ -120,7 +121,7 @@ juce::File VierklangProcessor::userDir()
 juce::Array<VierklangProcessor::User> VierklangProcessor::listUser() const
 {
     juce::Array<User> r; auto files = userDir().findChildFiles(juce::File::findFiles, true, "*.vierklang"); files.sort();
-    for (auto& f : files) r.add({ f.getFileNameWithoutExtension(), f.getParentDirectory() == userDir() ? "Eigene" : f.getParentDirectory().getFileName(), f });
+    for (auto& f : files) r.add({ f.getFileNameWithoutExtension(), f.getParentDirectory() == userDir() || f.getParentDirectory().getFileName() == "Eigene" ? juce::String("User") : f.getParentDirectory().getFileName(), f });
     return r;
 }
 void VierklangProcessor::loadUser(const juce::File& f)
@@ -137,7 +138,7 @@ juce::String VierklangProcessor::importFiles(const juce::StringArray& files)
     int ok = 0, bad = 0; juce::File first;
     for (auto& path : files) {
         const juce::File f(path);
-        if (f.hasFileExtension("vierklang")) { Patch p; auto x = juce::parseXML(f); if (x && fromXml(*x, p)) { auto d = userDir().getChildFile("Eigene"); d.createDirectory(); const auto t = d.getChildFile(f.getFileName()); if (t != f) f.copyFileTo(t); if (!ok++) first = t; } else ++bad; continue; }
+        if (f.hasFileExtension("vierklang")) { Patch p; auto x = juce::parseXML(f); if (x && fromXml(*x, p)) { auto d = userDir().getChildFile("User"); d.createDirectory(); const auto t = d.getChildFile(f.getFileName()); if (t != f) f.copyFileTo(t); if (!ok++) first = t; } else ++bad; continue; }
         auto add = [&](const juce::MemoryBlock& mb, const juce::String& prefix) {
             Patch p; if (!importXd((const uint8_t*)mb.getData(), mb.getSize(), p)) { ++bad; return; }
             const auto grp = juce::File::createLegalFileName(f.getFileNameWithoutExtension()); p.cat = grp.toStdString(); auto d = userDir().getChildFile(grp); d.createDirectory();
@@ -151,7 +152,7 @@ juce::String VierklangProcessor::importFiles(const juce::StringArray& files)
         if (ix.isEmpty()) ++bad;
     }
     if (ok) loadUser(first);
-    return ok ? juce::String(ok) + (ok == 1 ? " Klang importiert" : u8(" Klänge importiert")) + (bad ? ", " + juce::String(bad) + " nicht lesbar" : "") : u8("Keine lesbaren Klänge in der Datei gefunden");
+    return ok ? juce::String(ok) + (ok == 1 ? " sound imported" : " sounds imported") + (bad ? ", " + juce::String(bad) + " unreadable" : "") : juce::String("No readable sounds found in the file");
 }
 void VierklangProcessor::step(int dir)
 {

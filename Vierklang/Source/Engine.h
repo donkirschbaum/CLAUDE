@@ -36,9 +36,9 @@ struct Seq {
 
 static const float kBars[16] = {4,2,1,0.75f,0.5f,0.375f,1/3.f,0.25f,0.1875f,1/6.f,0.125f,1/12.f,0.0625f,1/24.f,0.03125f,1/48.f};
 static const float kDelayBeats[12] = {0.125f,1/6.f,0.25f,1/3.f,0.375f,0.5f,2/3.f,0.75f,1,1.5f,2,3};
-static const char* const kChordNames[14] = {"5","sus2","m","Dur","sus4","m7","7","7sus4","maj7","aug","dim","m7b5","mMaj7","maj7b5"};
+static const char* const kChordNames[14] = {"5","sus2","m","maj","sus4","m7","7","7sus4","maj7","aug","dim","m7b5","mMaj7","maj7b5"};
 static const int kChords[14][4] = {{0,7,-1,-1},{0,2,7,-1},{0,3,7,-1},{0,4,7,-1},{0,5,7,-1},{0,3,7,10},{0,4,7,10},{0,5,7,10},{0,4,7,11},{0,4,8,-1},{0,3,6,-1},{0,3,6,10},{0,3,7,11},{0,4,6,11}};
-static const char* const kArpNames[13] = {"Gespielt 1","Gespielt 2","Auf 1","Auf 2","Ab 1","Ab 2","Auf/Ab 1","Auf/Ab 2","Akkord 1","Akkord 2","Zufall 1","Zufall 2","Zufall 3"};
+static const char* const kArpNames[13] = {"Played 1","Played 2","Up 1","Up 2","Down 1","Down 2","Up/Down 1","Up/Down 2","Chord 1","Chord 2","Random 1","Random 2","Random 3"};
 
 struct Transport { bool playing = false; double ppq = 0; double bpm = 0; };     // bpm 0 = kein Host-Tempo
 
@@ -314,7 +314,7 @@ private:
         const float egA = Adsr::coef(envTime(e[pEA], 6.f), sr / CT), egD = Adsr::coef(envTime(e[pED], 14.f) * 0.35f, sr / CT);
         const float cA = Adsr::coef(envTime(e[pAA], 8.f) * 0.7f, sr), cD = Adsr::coef(envTime(e[pAD], 16.f) * 0.35f, sr), cR = Adsr::coef(envTime(e[pAR], 16.f) * 0.3f, sr);
         const float glc = e[pGlide] < 0.001f ? 1.f : 1.f - std::exp(-(float)CT / (sr * 0.4f * e[pGlide] * e[pGlide] + 1.f));
-        const float base = (float)ic(pOct) * 12.f + e[pTrans] + e[pTune] * 0.01f + bend * e[pBend];
+        const float base = (float)ic(pOct) * 12.f + e[pMTune] + e[pTrans] + e[pTune] * 0.01f + bend * e[pBend];
         const float li = clampf(e[pLInt] + (wt == 1 ? w : 0), -1.f, 1.f), ei = e[pEInt]; const int lt = ic(pLTgt), lo = ic(pLOsc), et = ic(pETgt);
         static const float of[4] = {-12,0,12,24}; int act = 0;
         for (int i = 0; i < 8; ++i) {
@@ -348,7 +348,7 @@ private:
     float voice(Voice& v, float fr, const Tgt& t) {
         v.dt1 += (t.dt1 - v.dt1) * fr; v.dt2 += (t.dt2 - v.dt2) * fr; v.dt3 += (t.dt3 - v.dt3) * fr; v.g += (t.g - v.g) * fr;
         v.s1 += (t.s1 - v.s1) * fr; v.s2 += (t.s2 - v.s2) * fr; v.ms += (t.ms - v.ms) * fr;
-        const int w1 = ic(pV1Wave), w2 = ic(pV2Wave), mt = ic(pMType); const bool sync = e[pSync] > 0.5f, ring = e[pRing] > 0.5f, post = e[pMRoute] > 0.5f;
+        const int ft = ic(pFType), w1 = ic(pV1Wave), w2 = ic(pV2Wave), mt = ic(pMType); const bool sync = e[pSync] > 0.5f, ring = e[pRing] > 0.5f, post = e[pMRoute] > 0.5f;
         const float m1 = e[pMix1], m2 = e[pMix2], m3 = e[pMix3], dv = 0.5f * (float)ic(pDrive), res = e[pRes]; const bool mOn = m3 > 0.0005f;
         for (int k = 0; k < 2; ++k) {
             const float a = v.o1.tick(w1, v.dt1, v.s1);
@@ -358,7 +358,7 @@ private:
             float m = 0;
             if (mOn) m = m3 * (mt == 0 ? v.mu.noise(ic(pMNoise), v.ms, v.dt3 * osr, osr) : mt == 1 ? v.mu.fm(ic(pMVpm), v.ms, e[pMShift], v.dt3, osr) : v.mu.wave(ic(pMWave), v.ms, e[pMShift], v.dt3, osr));
             const float x = a * m1 + b * m2 + (post ? 0.f : m);
-            v.dec.push(v.f.tick(x * 0.7f, v.g, res, dv) + (post ? m * 0.7f : 0.f));
+            v.dec.push(v.f.tick(x * 0.7f, v.g, res, dv, ft) + (post ? m * 0.7f : 0.f));
         }
         return v.dec.out() * v.amp.tick(t.cA, t.cD, t.sus, t.cR) * t.amp;
     }

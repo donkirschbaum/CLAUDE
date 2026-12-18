@@ -15,54 +15,56 @@ VIERKLANG – Installation auf dem Mac
 Eigene minilogue-xd-Klänge laden
 --------------------------------
 "Import" klicken (oder Dateien aufs Fenster ziehen) und .mnlgxdprog oder
-.mnlgxdlib wählen. Die Klänge landen im Preset-Menü unter "Meine Bibliothek".
+.mnlgxdlib wählen. Die Klänge landen im Preset-Menü unter "My Library".
 Übernommen werden Regler, Effekte, Sequenz und die unterstützten Motion-Spuren.
 Nicht übernommen: User-Oszillatoren und User-Effekte (dafür laufen eigene
 Modelle), Microtuning, Joystick-Zuweisungen und die feinen FM-Parameter.
 Der Klang ist eine Annäherung; Cutoff und Pegel eventuell nachstellen.
 
 
-Bedienung
----------
+Bedienung (Beschriftungen im Plugin sind englisch)
+--------------------------------------------------
 VCO 1/2      Welle, Oktave, Pitch (±1200 Cent), Shape (Pulsweite / Faltung / zweite Säge)
-Kopplung     Sync, Ringmodulation, Cross Mod (VCO 1 moduliert die Tonhöhe von VCO 2)
-Multi        Rauschen, FM (16 Algorithmen) oder Digital (8 Modelle), vor oder nach dem Filter
-Filter       2-Pol-Tiefpass mit Drive, schwingt bei voller Resonanz selbst
-Spielweise   Poly (Modus-Tiefe ab 25 % = zwei Stimmen pro Taste), Unison, Akkord, Arp.
-             "Modus-Tiefe" wählt Verstimmung, Akkordtyp oder Arp-Muster.
+Coupling     Sync, Ringmodulation, Cross Mod (VCO 1 moduliert die Tonhöhe von VCO 2)
+Multi        Noise, FM (16 Algorithmen) oder Digital (8 Modelle), vor (pre) oder nach (post) dem Filter
+Filter       LP (Tiefpass), BP (Bandpass), HP (Hochpass) oder Notch (Kerbfilter), 2-Pol mit Drive.
+             Bei voller Resonanz schwingt es selbst; der Notch wird dann sehr schmal.
+Performance  Poly (Mode Depth ab 25 % = zwei Stimmen pro Taste), Unison, Chord, Arp.
+             "Mode Depth" wählt Verstimmung, Akkordtyp oder Arp-Muster.
+Doppelklick auf einen Regler = Grundwert.
 
-Sequencer (oben auf "Sequencer" klicken)
-----------------------------------------
-Play / Pause Pause merkt sich die Position, "Von vorn" springt auf Step 1.
-Takt         Host  = folgt der DAW, Step 1 auf dem Taktanfang. Steht die DAW, startet Play
-                     trotzdem; sobald sie läuft, rastet der Sequencer ein
-             Frei  = läuft sofort im eigenen Tempo
-             Taste = läuft, solange eine Taste gehalten wird, und transponiert (C3 = original)
-Sequenzen    Jeder Klang bringt eine eigene Sequenz mit. Über das Feld in der Mitte oder
-             < > wählst du eine andere, der Klang bleibt. "Sichern" speichert deine eigene.
-             Ein * am Namen heißt: verändert. Ganz oben im Menü: 32 Akkordfolgen.
-Raster       Klick setzt eine Note, Klick auf eine Note löscht sie. Nach rechts ziehen macht
-             Noten lang, auch über viele Steps; vorhandene Noten genauso ziehen oder kürzen.
-             "Neue Note" legt die Länge beim Setzen fest. Mehrere Noten übereinander ergeben einen Akkord (bis zu 8).
-             Mausrad oder Oktave +/- verschiebt den Ausschnitt.
-Akkorde      Statt "Einzelnote" einen Akkordtyp und eine Umkehrung wählen: ein Klick setzt den
-             ganzen Akkord. Unter dem Raster steht der erkannte Akkordname.
-Regler       Step-Länge (1/32 bis 1/1, auch Triolen und punktiert), Steps, Notenlänge, Swing, Tempo
-Zahlenreihe  Step an/aus. Balken darunter ziehen = Länge aller Noten des Steps
-Aufnahme     Noten oder Akkorde spielen, nach dem Loslassen geht es zum nächsten Step.
-Spur 1-4     Ziel wählen und Reglerbewegungen einzeichnen.
-
-Oben in der Kopfzeile
----------------------
+Kopfzeile
+---------
+Undo / Redo  Änderungen rückgängig machen oder wiederherstellen
 Tempo        Geschwindigkeit der Sequenz. Im Host-Betrieb steht dort das Tempo der DAW.
-Host         Ein Klick koppelt die Sequenz an die DAW: gleiches Tempo, Start und Stopp mit der
-             DAW, Step 1 auf dem Taktanfang. Noch ein Klick = eigenes Tempo.
-Audio in DAW Knopf gedrückt halten und auf eine Audiospur ziehen: die Sequenz landet dort als
+Master Tune  Stimmt den ganzen Synth um bis zu ±24 Halbtöne. Bleibt beim Klangwechsel erhalten.
+Host         Koppelt die Sequenz an die DAW: gleiches Tempo, Start und Stopp mit der DAW,
+             Step 1 auf dem Taktanfang. Noch ein Klick = eigenes Tempo.
+Audio to DAW Knopf gedrückt halten und auf eine Audiospur ziehen: die Sequenz landet dort als
              WAV (24 Bit). Einfacher Klick = Menü für Länge, nahtlosen Loop oder Ausklang.
              Die Dateien liegen in Musik/VIERKLANG Export. Nicht löschen, solange ein
              Projekt sie benutzt.
 
-Zurück / Vor (oben) machen Änderungen rückgängig oder stellen sie wieder her.
-Doppelklick auf einen Regler = Grundwert.
+Sequencer (oben auf "Sequencer" klicken)
+----------------------------------------
+Play / Pause Pause merkt sich die Position, "Restart" springt auf Step 1.
+Takt         Host  = folgt der DAW. Steht die DAW, startet Play trotzdem; sobald sie läuft,
+                     rastet der Sequencer ein
+             Free  = läuft sofort im eigenen Tempo
+             Key   = läuft, solange eine Taste gehalten wird, und transponiert (C3 = original)
+Sequenzen    Jeder Klang bringt eine eigene Sequenz mit. Über das Feld in der Mitte oder
+             < > wählst du eine andere, der Klang bleibt. "Save" speichert deine eigene.
+             Ein * am Namen heißt: verändert. Ganz oben im Menü: 32 Akkordfolgen.
+Raster       Klick setzt eine Note, Klick auf eine Note löscht sie. Nach rechts ziehen macht
+             Noten lang, auch über viele Steps; vorhandene Noten genauso ziehen oder kürzen.
+             "New Note" legt die Länge beim Setzen fest. Mehrere Noten übereinander ergeben
+             einen Akkord (bis zu 8). Mausrad oder Octave +/- verschiebt den Ausschnitt.
+Akkorde      Statt "Single Note" einen Akkordtyp und eine Umkehrung (Inversion) wählen: ein
+             Klick setzt den ganzen Akkord. Unter dem Raster steht der erkannte Akkordname.
+Regler       Step Length (1/32 bis 1/1, auch Triolen und punktiert), Steps, Note Length, Swing, Tempo
+Zahlenreihe  Step an/aus. Balken darunter ziehen = Länge aller Noten des Steps
+Record       Noten oder Akkorde spielen, nach dem Loslassen geht es zum nächsten Step.
+Lane 1-4     Ziel wählen und Reglerbewegungen einzeichnen.
+
 Eigene Presets:   ~/Library/Application Support/VIERKLANG/Presets
 Eigene Sequenzen: ~/Library/Application Support/VIERKLANG/Sequenzen

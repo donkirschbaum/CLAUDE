@@ -71,8 +71,8 @@ private:
     struct Sec { juce::Rectangle<int> r; juce::String name; juce::Colour c; int view; }; std::vector<Sec> secs;
     std::vector<std::unique_ptr<juce::Component>> items; std::vector<ui::Knob*> knobs; std::map<int, juce::Component*> by;
     struct Cap { juce::Rectangle<int> r; juce::String t; int view; }; std::vector<Cap> caps;
-    juce::TextButton prev { "<" }, next { ">" }, name, save { "Speichern" }, import { "Import" }, rec { "Aufnahme" }, clear { "Leeren" }, rest { "Auslassen" }, tabs[5], smooth { "Gleitend" },
-        undo, redo, viewTab[2], play, pause, restart, host { "Host" }, patPrev { "<" }, patNext { ">" }, patName, patSave { "Sichern" }, octDn { "-" }, octUp { "+" };
+    juce::TextButton prev { "<" }, next { ">" }, name, save { "Save" }, import { "Import" }, rec { "Record" }, clear { "Clear" }, rest { "Skip" }, tabs[5], smooth { "Smooth" },
+        undo, redo, viewTab[2], play, pause, restart, host { "Host" }, patPrev { "<" }, patNext { ">" }, patName, patSave { "Save" }, octDn { "-" }, octUp { "+" };
     juce::ComboBox laneTgt, chordBox, invBox, lenBox; ui::BounceButton bounce; ui::Knob* topTempo = nullptr; ui::Scope scope; ui::Mini mini; ui::Steps steps; juce::MidiKeyboardComponent kb; juce::TextEditor nameEdit;
     std::unique_ptr<juce::FileChooser> chooser; juce::String message; int msgTicks = 0, serial = -1, lastType = -1, view = 0, touched = 0; bool namingPattern = false; std::vector<std::pair<juce::Component*, int>> perView; void patternMenu(); void bounceMenu(); juce::File doBounce(); void startNaming(bool pattern); std::vector<int> laneIds;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(VierklangEditor)

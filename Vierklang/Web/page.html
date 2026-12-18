@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <title>VIERKLANG Synthesizer</title>
-<meta name="claude:search" content="Spielbarer Synthesizer im Browser mit zwei Oszillatoren, drittem Digital-Oszillator, Filter, Hüllkurven, LFO, Effekten, Arpeggiator und 16-Step-Sequencer mit Notenraster, Akkordwerkzeug und 128 Sequenzen. Man wählt einen von 128 Klängen, dreht Regler und spielt auf der Bildschirmtastatur. Helles graugrünes Bedienfeld mit dunklen Drehreglern in vier Farben. Auch: Web-Synth, virtueller Analogsynthesizer.">
+<meta name="claude:search" content="Playable browser synthesizer with two oscillators, a third digital oscillator, a filter switchable between low-pass, band-pass, high-pass and notch, envelopes, LFO, effects, arpeggiator and a 16-step sequencer with note grid and chord tool. Pick one of 128 sounds, turn knobs, play the on-screen keyboard and export audio. Light grey-green panel with dark knobs in four accent colours. Also: web synth, virtual analog.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:light;--ground:#c3cfc8;--panel:#d9e1db;--ink:#14282a;--soft:#4a5f5d;--well:#0f1f20;--light:#eef3ee;--a:#e2552f;--b:#e0a526;--c:#1b8f88;--d:#5360b4}
@@ -23,19 +23,19 @@ h1 i{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;height:5px;margin-
 .pre{display:flex;gap:6px}.pre select{flex:1;font-weight:700;font-size:17px}.pre button{flex:none;min-width:40px}
 .hist{display:flex;gap:6px;align-items:center}.hist button{flex:none}
 #scope{flex:1;width:0;height:56px;border-radius:5px;background:var(--well);display:block}
-.bar{grid-column:1/-1;display:flex;align-items:center;gap:10px}.bar button{flex:none}#tempo{--k:var(--b);flex:none}.bar .kn{width:auto;display:grid;grid-template-columns:40px auto;column-gap:8px;text-align:left;align-content:center}.bar .kn u{width:40px;height:40px;margin:0;grid-row:1/3}.bar .kn u::before{background:var(--ground)}.bar .kn b{align-self:end;min-width:62px}
+.bar{grid-column:1/-1;display:flex;align-items:center;gap:10px}.bar button{flex:none}#tempo{--k:var(--b);flex:none;display:flex;gap:12px}#tempo .kn+.kn{--k:var(--d)}.bar .kn{width:auto;display:grid;grid-template-columns:40px auto;column-gap:7px;text-align:left;align-content:center}.bar .kn u{width:40px;height:40px;margin:0;grid-row:1/3}.bar .kn u::before{background:var(--ground)}.bar .kn b{align-self:end;min-width:58px}
 #msg{flex:1;min-height:19px;font-size:14px;color:var(--soft)}
 nav{display:flex;gap:4px;padding:0 10px 8px;overflow-x:auto;scrollbar-width:none}nav button{flex:1 0 auto;padding:0 11px}
-@media(max-width:900px){header{grid-template-columns:auto minmax(0,1fr);gap:8px 12px;padding:10px 10px 4px}h1{font-size:23px}#scope{height:40px}.hist button{padding:0 9px}.pre{grid-column:1/-1;order:3}.bar{order:4}#msg{font-size:13px;min-height:34px;align-content:center;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}}
+@media(max-width:900px){header{grid-template-columns:auto minmax(0,1fr);gap:8px 12px;padding:10px 10px 4px}h1{font-size:23px}#scope{height:40px}.hist button{padding:0 9px}.pre{grid-column:1/-1;order:3}.bar{order:4;flex-wrap:wrap;gap:4px 8px;justify-content:space-between}#tempo{gap:8px}.bar .kn u{width:36px;height:36px}#wav{padding:0 10px}#msg{order:2;flex:1 0 100%;font-size:13px;min-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 @media(min-width:1100px){nav{padding:0 16px 8px}nav button{flex:0 0 160px}nav button:not([data-w]){display:none}}
 </style>
 <header>
 <h1>VIERKLANG<i><b></b><b></b><b></b><b></b></i></h1>
-<div class="pre"><button id="prev" aria-label="Voriger Klang">◀</button><select id="preset" aria-label="Klang wählen"></select><button id="next" aria-label="Nächster Klang">▶</button><button id="lib" aria-expanded="false">Mehr</button></div>
-<div class="hist"><button id="undo" disabled>↶ Zurück</button><button id="redo" disabled>Vor ↷</button><canvas id="scope" aria-hidden="true"></canvas></div>
-<div class="bar"><p id="msg" role="status">Taste antippen und losspielen.</p><div id="tempo"></div><button id="wav">Audio-Export</button></div>
+<div class="pre"><button id="prev" aria-label="Previous sound">◀</button><select id="preset" aria-label="Choose sound"></select><button id="next" aria-label="Next sound">▶</button><button id="lib" aria-expanded="false">More</button></div>
+<div class="hist"><button id="undo" disabled>↶ Undo</button><button id="redo" disabled>Redo ↷</button><canvas id="scope" aria-hidden="true"></canvas></div>
+<div class="bar"><p id="msg" role="status">Tap a key and play.</p><div id="tempo"></div><button id="wav">Export Audio</button></div>
 </header>
-<nav id="tabs" aria-label="Bereiche"></nav>
+<nav id="tabs" aria-label="Sections"></nav>
 <style>
 main{flex:1;overflow-y:auto;padding:0 10px 10px;display:grid;gap:8px;align-content:start}
 section{background:var(--panel);border-radius:6px;padding:10px 12px 12px}
@@ -69,9 +69,9 @@ footer{background:var(--well);color:var(--light);padding:8px 10px calc(8px + env
 @media(max-height:520px){#keys{min-height:64px}header{padding-block:4px}#msg{display:none}}
 </style>
 <footer>
-<div class="ctl"><button id="od" aria-label="Oktave tiefer">−</button><b id="oct">C3</b><button id="ou" aria-label="Oktave höher">+</button><button id="hold" aria-pressed="false">Halten</button>
-<label><span>Bend</span><input id="bend" type="range" min="-1" max="1" step="0.01" value="0" aria-label="Pitch Bend"></label><label><span>Modrad</span><input id="mod" type="range" min="0" max="1" step="0.01" value="0" aria-label="Modulationsrad"></label><button id="kbd" aria-pressed="true">Tasten</button></div>
-<div id="keys" role="application" aria-label="Klaviatur. Computertasten A bis K spielen, Y und X wechseln die Oktave."></div>
+<div class="ctl"><button id="od" aria-label="Octave down">−</button><b id="oct">C3</b><button id="ou" aria-label="Octave up">+</button><button id="hold" aria-pressed="false">Hold</button>
+<label><span>Bend</span><input id="bend" type="range" min="-1" max="1" step="0.01" value="0" aria-label="Pitch Bend"></label><label><span>Mod</span><input id="mod" type="range" min="0" max="1" step="0.01" value="0" aria-label="Mod wheel"></label><button id="kbd" aria-pressed="true">Keys</button></div>
+<div id="keys" role="application" aria-label="Keyboard. Computer keys A to L play notes, the two keys at the bottom left change the octave."></div>
 </footer>
 <style>
 #more{position:fixed;inset:0;z-index:9;background:#0f1f20aa;display:grid;place-items:center;padding:14px}
@@ -79,15 +79,15 @@ footer{background:var(--well);color:var(--light);padding:8px 10px calc(8px + env
 #more h2{margin:0;font-size:20px}#more h2::before{display:none}#more p{font-size:15px}#more .row>*{flex:1 1 140px}
 #patn{flex:1 1 200px}#patn,#more input[type=text]{width:100%;min-height:44px;border:0;border-radius:4px;padding:0 12px;background:var(--light);font-size:16px;user-select:text;-webkit-user-select:text}
 </style>
-<div id="more" hidden role="dialog" aria-modal="true" aria-label="Klänge speichern und importieren"><div>
-<h2>Meine Klänge</h2>
-<div class="row"><input id="nm" type="text" maxlength="30" aria-label="Name des Klangs"><button id="save">In diesem Browser speichern</button></div>
-<p>Eigene minilogue-xd-Dateien (.mnlgxdprog, .mnlgxdlib) oder Klänge aus dem VIERKLANG-Plugin (.vierklang) öffnen. Die Dateien bleiben auf deinem Gerät.</p>
-<div class="row"><button id="imp">Dateien importieren</button><button id="del">Aktuellen eigenen Klang löschen</button><button id="init">Neutraler Startklang</button><button id="stop">Alle Töne aus</button><button id="midi">MIDI-Keyboard verbinden</button></div>
-<p>Regler: hoch und runter ziehen, Doppeltipp setzt zurück. Gespeicherte Klänge liegen nur in diesem Browser.</p>
-<input id="file" type="file" multiple hidden><button id="close">Schließen</button></div></div>
+<div id="more" hidden role="dialog" aria-modal="true" aria-label="Save and import sounds"><div>
+<h2>My Sounds</h2>
+<div class="row"><input id="nm" type="text" maxlength="30" aria-label="Sound name"><button id="save">Save in this browser</button></div>
+<p>Open your own minilogue xd files (.mnlgxdprog, .mnlgxdlib) or sounds from the VIERKLANG plugin (.vierklang). Files stay on your device.</p>
+<div class="row"><button id="imp">Import files</button><button id="del">Delete current user sound</button><button id="init">Init sound</button><button id="stop">All notes off</button><button id="midi">Connect MIDI keyboard</button></div>
+<p>Knobs: drag up or down, double-tap to reset. Saved sounds live in this browser only.</p>
+<input id="file" type="file" multiple hidden><button id="close">Close</button></div></div>
 <style>#exp{position:fixed;inset:0;z-index:9;background:#0f1f20aa;display:grid;place-items:center;padding:14px}#exp>div{background:var(--panel);border-radius:8px;padding:18px;width:min(440px,100%);display:grid;gap:12px}#exp h2{margin:0;font-size:20px}#exp h2::before{display:none}#exp label{font-size:14px;color:var(--soft)}#exp select{width:100%;color:var(--ink);font-size:16px;margin-top:3px}#exgo{background:var(--c);color:#fff;font-weight:700}</style>
-<div id="exp" hidden role="dialog" aria-modal="true" aria-label="Sequenz als Audio exportieren"><div><h2>Sequenz als Audio</h2><label>Länge<select id="exn"><option value="1">1 Durchlauf</option><option value="2">2 Durchläufe</option><option value="4">4 Durchläufe</option><option value="8">8 Durchläufe</option></select></label><label>Ende<select id="exl"><option value="1">Nahtloser Loop</option><option value="0">Mit Ausklang</option></select></label><p id="exi"></p><button id="exgo">WAV sichern</button><button id="exx">Schließen</button></div></div>
+<div id="exp" hidden role="dialog" aria-modal="true" aria-label="Export sequence as audio"><div><h2>Sequence as Audio</h2><label>Length<select id="exn"><option value="1">1 cycle</option><option value="2">2 cycles</option><option value="4">4 cycles</option><option value="8">8 cycles</option></select></label><label>Ending<select id="exl"><option value="1">Seamless loop</option><option value="0">With tail</option></select></label><p id="exi"></p><button id="exgo">Save WAV</button><button id="exx">Close</button></div></div>
 <script id="wasm" type="text/plain">%%WASM%%</script>
 <script>
 {
@@ -114,14 +114,14 @@ const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k))
 mine=ls('vierklang-klaenge')||{};
 // Klänge aus Version 1.0 (zwei Parameter weniger, andere Step-Längen) anheben
 const old10=f=>{const m=f[ID.smode],r=[2,5,7,8,9];f[ID.srun]=m>0?1:0;f[ID.smode]=m>0?m-1:1;f[ID.sres]=r[Math.min(4,Math.max(0,f[ID.sres]))];f[ID.sgate]=.5;return f};
-const good=a=>Array.isArray(a)&&a.length===SIZE&&a.every(Number.isFinite),lift=a=>Array.isArray(a)&&a.length===SIZE-2&&a.every(Number.isFinite)?old10([...a.slice(0,NP-2),0,0,...a.slice(NP-2)]):a;
+const good=a=>Array.isArray(a)&&a.length===SIZE&&a.every(Number.isFinite),lift=a=>Array.isArray(a)&&a.every(Number.isFinite)?(a.length===SIZE-2?[...a.slice(0,NP-2),0,0,...a.slice(NP-2)]:a.length===SIZE-4?old10([...a.slice(0,NP-4),0,0,0,0,...a.slice(NP-4)]):a):a;
 for(const k in mine)if(!good(mine[k]=lift(mine[k])))delete mine[k];
 let pats=ls('vierklang-muster')||{};for(const k in pats)if(!Array.isArray(pats[k])||pats[k].length!==403)delete pats[k];
 let pat='',hist=[],hp=-1,hT=0;
 const snap=()=>({f:F.slice(),name,cur,pat}),same=(a,b)=>a&&b&&a.name===b.name&&a.pat===b.pat&&a.f.every((v,i)=>i===ID.srun||v===b.f[i]);
 const commit=()=>{clearTimeout(hT);const n=snap();if(same(hist[hp],n))return;hist=hist.slice(Math.max(0,hp-199),hp+1);hist.push(n);hp=hist.length-1;histUi()};
 const histUi=()=>{$('undo').disabled=hp<1;$('redo').disabled=hp>=hist.length-1};
-const travel=d=>{commit();const q=hist[hp+d];if(!q)return;hp+=d;const run=F[ID.srun];F=q.f.slice();F[ID.srun]=run;({name,cur,pat}=q);if(cur[0]==='u'&&!mine[cur.slice(1)])cur='x';menu();patMenu();refresh();send(['f',F]);if(rec>=0)send(['p',ID.srun,0]);save();histUi();say(d<0?'Einen Schritt zurück.':'Einen Schritt vor.')};
+const travel=d=>{commit();const q=hist[hp+d];if(!q)return;hp+=d;const run=F[ID.srun];F=q.f.slice();F[ID.srun]=run;({name,cur,pat}=q);if(cur[0]==='u'&&!mine[cur.slice(1)])cur='x';menu();patMenu();refresh();send(['f',F]);if(rec>=0)send(['p',ID.srun,0]);save();histUi();say(d<0?'Undone.':'Redone.')};
 
 // ---------- Audio
 let ctx=null,send=()=>{},starting=null,alive=0;const queue=[];
@@ -136,7 +136,7 @@ async function audio(){
   starting=(async()=>{
     let n;try{
       const url=URL.createObjectURL(new Blob([coreSrc+`registerProcessor('vierklang',class extends AudioWorkletProcessor{constructor(o){super();this.c=new Core(new WebAssembly.Module(o.processorOptions.b),sampleRate,m=>this.port.postMessage(m));this.port.onmessage=e=>this.c.msg(e.data)}process(i,o){const[L,R]=o[0];this.c.run(L,R||new Float32Array(L.length));return true}})`],{type:'text/javascript'}));
-      await Promise.race([ctx.audioWorklet.addModule(url),new Promise((_,no)=>setTimeout(()=>no('Zeit'),2500))]);
+      await Promise.race([ctx.audioWorklet.addModule(url),new Promise((_,no)=>setTimeout(()=>no('Time'),2500))]);
       n=new AudioWorkletNode(ctx,'vierklang',{numberOfInputs:0,outputChannelCount:[2],processorOptions:{b:bytes}});
     }catch(e){script(e);return}
     let sw=false;const swap=why=>{if(sw)return;sw=true;try{n.disconnect()}catch{}n.port.onmessage=null;script(why)};       // Worklet meldet sich nicht: umschalten statt stumm bleiben
@@ -146,7 +146,7 @@ async function audio(){
   return starting}
 // iPhone gibt Ton erst beim Loslassen frei, darum auf alle Gesten hören
 for(const t of['pointerdown','pointerup','touchend','click','keydown'])addEventListener(t,e=>{if(e.isTrusted)audio()},true);
-setInterval(()=>{if(ctx&&val(ID.srun)&&!document.hidden&&ctx.state!=='running')say('Der Browser hält den Ton noch zurück. Bitte einmal auf Play tippen.')},1500);
+setInterval(()=>{if(ctx&&val(ID.srun)&&!document.hidden&&ctx.state!=='running')say('The browser is still holding back audio. Please tap Play once.')},1500);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&ctx)send(['c',3,0])});
 
 // ---------- Werte
@@ -156,11 +156,11 @@ function set(i,v,quiet){const d=T.defs[i];v=Math.min(d[4],Math.max(d[3],d[2]>1?M
 const pushAll=()=>{send(['f',F]);if(rec>=0)send(['p',ID.srun,0]);keep()};
 const refresh=()=>{Object.values(ctrls).forEach(a=>a.forEach(f=>f()));for(const[k,v]of[['mnoise',0],['mvpm',1],['mwave',2]])$('f-'+k).hidden=val(ID.mtype)!==v;laneUi()};
 const bars=['4','2','1','3/4','1/2','3/8','1/3','1/4','3/16','1/6','1/8','1/12','1/16','1/24','1/32','1/48'],dly=['1/32','1/24','1/16','1/12','3/32','1/8','1/6','3/16','1/4','3/8','1/2','3/4'];
-const nf=(x,d=0)=>x.toLocaleString('de-DE',{maximumFractionDigits:d}),sg=v=>(v>0?'+':'')+nf(v);
+const nf=(x,d=0)=>x.toLocaleString('en-US',{maximumFractionDigits:d,useGrouping:false}),sg=v=>(v>0?'+':'')+nf(v);
 function text(i){const k=T.defs[i][0],v=val(i);switch(k){
- case'v1pitch':case'v2pitch':case'tune':return sg(v)+' ct';case'oct':case'trans':return sg(v);case'bend':case'slen':return nf(v);case'bpm':return nf(v)+' BPM';
+ case'v1pitch':case'v2pitch':case'tune':return sg(v)+' ct';case'oct':case'trans':return sg(v);case'mtune':return sg(v)+' st';case'bend':case'slen':return nf(v);case'bpm':return nf(v)+' BPM';
  case'cut':{const h=16*2**(10.2*v);return h<1000?nf(h)+' Hz':nf(h/1000,1)+' kHz'}
- case'lrate':return val(ID.lmode)===2?bars[Math.min(15,v*15.999|0)]+' Takt':nf(.05*600**v,2)+' Hz';
+ case'lrate':return val(ID.lmode)===2?bars[Math.min(15,v*15.999|0)]+' bar':nf(.05*600**v,2)+' Hz';
  case'dtime':{if(val(ID.dsync))return dly[Math.min(11,v*11.999|0)];const s=.002*700**v;return s<1?nf(s*1000)+' ms':nf(s,2)+' s'}
  case'vdepth':{const m=val(ID.vmode);return m===0?(v<.25?'Poly':'Duo '+nf((v-.25)/.75*50)+' ct'):m===1?nf(v*50)+' ct':m===2?T.chords[Math.min(13,v*13.999|0)]:T.arps[Math.min(12,v*12.999|0)]}
  case'sres':return T.defs[i][6].split('|')[v];case'sgate':return nf((v<=.5?.1+1.8*v:2*v)*100)+' %';
@@ -183,54 +183,54 @@ function tog(k,label){const i=ID[k],b=el('button',{type:'button',textContent:lab
 function pick(k,label){const i=ID[k],s=el('select');T.defs[i][6].split('|').forEach((t,n)=>s.add(new Option(t,n)));s.onchange=()=>set(i,+s.value);reg(i,()=>{s.value=val(i)});const l=el('label',{className:'f',id:'f-'+k},label,s);return l}
 const row=(...k)=>el('div',{className:'row'},...k),wv=['p','d','s'],oc=["16'","8'","4'","2'"];
 const secs=[],sec=(tab,title,color,w,...k)=>{const s=el('section',{},el('h2',{textContent:title}),...k);s.dataset.t=tab;s.style.setProperty('--k',`var(--${color})`);s.style.setProperty('--w',w);secs.push(s);return s};
-sec('Klang','VCO 1','a',5,row(seg('v1wave',wv)),row(seg('v1oct',oc)),row(knob('v1pitch','Pitch'),knob('v1shape','Shape'),knob('mix1','Pegel')));
-sec('Klang','VCO 2','b',7,row(seg('v2wave',wv),seg('v2oct',oc)),row(tog('sync','Sync'),tog('ring','Ringmod')),row(knob('v2pitch','Pitch'),knob('v2shape','Shape'),knob('mix2','Pegel'),knob('xmod','Cross Mod')));
-sec('Klang','Multi','c',7,row(seg('mtype',['Rauschen','FM','Digital'])),row(pick('mnoise','Art'),pick('mvpm','Algorithmus'),pick('mwave','Modell'),seg('moct',oc)),row(knob('mshape','Shape'),knob('mshift','Alt'),knob('mix3','Pegel'),seg('mroute',['Vor VCF','Nach'])));
-sec('Filter','Filter','d',5,row(knob('cut','Cutoff',1),knob('res','Resonanz')),row(seg('drive',['Clean','Drive','Max'])),row(seg('ktrk',['Key 0','50','100 %'])));
-sec('Filter','Amp-Hüllkurve','a',7,row(knob('aa','Attack'),knob('ad','Decay'),knob('as','Sustain'),knob('ar','Release')),row(knob('avel','Velocity'),knob('level','Pegel'),seg('voices',['4 Stimmen','8'])));
-sec('Filter','Mod-Hüllkurve','b',6,row(knob('ea','Attack'),knob('ed','Decay'),knob('eint','Stärke'),knob('cvel','Vel > Cut')),row(seg('etgt',['Cutoff','Pitch 2','Pitch'])));
-sec('LFO','LFO','c',11,row(seg('lwave',wv),seg('lmode',['1x','Frei','BPM'])),row(knob('lrate','Rate'),knob('lint','Stärke'),seg('ltgt',['Cutoff','Shape','Pitch'])),row(pick('losc','Oszillator'),tog('lkey','Key Sync'),tog('lvoice','Pro Stimme')));
-sec('Effekte','Modulation','a',8,row(tog('mfon','An')),row(pick('mftype','Typ'),pick('mfsub','Variante')),row(knob('mfrate','Tempo'),knob('mfdepth','Tiefe')));
-sec('Effekte','Delay','b',8,row(tog('don','An'),tog('dsync','Tempo-Sync')),row(pick('dtype','Typ')),row(knob('dtime','Zeit'),knob('ddepth','Tiefe'),knob('dmix','Anteil')));
-sec('Effekte','Reverb','c',8,row(tog('ron','An')),row(pick('rtype','Typ')),row(knob('rtime','Zeit'),knob('rdepth','Tiefe'),knob('rmix','Anteil')));
-sec('Spiel','Spielweise','a',24,row(seg('vmode',['Poly','Unison','Akkord','Arp'])),row(knob('vdepth','Modus-Tiefe'),knob('glide','Glide'),knob('drift','Drift'),knob('oct','Oktave'),knob('trans','Transp.'),knob('tune','Fein'),knob('bend','Bend'),knob('wamt','Modrad')),row(pick('wtgt','Modrad-Ziel'),tog('legato','Legato'),tog('latch','Latch')),row(pick('arprate','Arp-Rate'),knob('arpgate','Arp-Gate')));
-const cv=el('canvas',{id:'steps'});cv.setAttribute('role','img');cv.setAttribute('aria-label','Notenraster: 16 Steps mal 24 Halbtöne. Antippen setzt oder entfernt eine Note oder einen Akkord.');
+sec('Sound','VCO 1','a',5,row(seg('v1wave',wv)),row(seg('v1oct',oc)),row(knob('v1pitch','Pitch'),knob('v1shape','Shape'),knob('mix1','Level')));
+sec('Sound','VCO 2','b',7,row(seg('v2wave',wv),seg('v2oct',oc)),row(tog('sync','Sync'),tog('ring','Ringmod')),row(knob('v2pitch','Pitch'),knob('v2shape','Shape'),knob('mix2','Level'),knob('xmod','Cross Mod')));
+sec('Sound','Multi','c',7,row(seg('mtype',['Noise','FM','Digital'])),row(pick('mnoise','Type'),pick('mvpm','Algorithm'),pick('mwave','Model'),seg('moct',oc)),row(knob('mshape','Shape'),knob('mshift','Alt'),knob('mix3','Level'),seg('mroute',['Pre VCF','Post'])));
+sec('Filter','Filter','d',5,row(seg('ftype',['LP','BP','HP','Notch'])),row(knob('cut','Cutoff',1),knob('res','Resonance')),row(seg('drive',['Clean','Drive','Max'])),row(seg('ktrk',['Key 0','50','100 %'])));
+sec('Filter','Amp Envelope','a',7,row(knob('aa','Attack'),knob('ad','Decay'),knob('as','Sustain'),knob('ar','Release')),row(knob('avel','Velocity'),knob('level','Level'),seg('voices',['4 voices','8'])));
+sec('Filter','Mod Envelope','b',6,row(knob('ea','Attack'),knob('ed','Decay'),knob('eint','Amount'),knob('cvel','Vel > Cut')),row(seg('etgt',['Cutoff','Pitch 2','Pitch'])));
+sec('LFO','LFO','c',11,row(seg('lwave',wv),seg('lmode',['1x','Free','BPM'])),row(knob('lrate','Rate'),knob('lint','Amount'),seg('ltgt',['Cutoff','Shape','Pitch'])),row(pick('losc','Oscillator'),tog('lkey','Key Sync'),tog('lvoice','Per Voice')));
+sec('Effects','Modulation','a',8,row(tog('mfon','On')),row(pick('mftype','Type'),pick('mfsub','Variant')),row(knob('mfrate','Rate'),knob('mfdepth','Depth')));
+sec('Effects','Delay','b',8,row(tog('don','On'),tog('dsync','Tempo Sync')),row(pick('dtype','Type')),row(knob('dtime','Time'),knob('ddepth','Depth'),knob('dmix','Mix')));
+sec('Effects','Reverb','c',8,row(tog('ron','On')),row(pick('rtype','Type')),row(knob('rtime','Time'),knob('rdepth','Depth'),knob('rmix','Mix')));
+sec('Play','Performance','a',24,row(seg('vmode',['Poly','Unison','Chord','Arp'])),row(knob('vdepth','Mode Depth'),knob('glide','Glide'),knob('drift','Drift'),knob('oct','Octave'),knob('trans','Transp.'),knob('tune','Fine'),knob('bend','Bend'),knob('wamt','Mod Wheel')),row(pick('wtgt','Wheel Target'),tog('legato','Legato'),tog('latch','Latch')),row(pick('arprate','Arp Rate'),knob('arpgate','Arp Gate')));
+const cv=el('canvas',{id:'steps'});cv.setAttribute('role','img');cv.setAttribute('aria-label','Note grid: 16 steps by semitones. Tap to place or remove a note or chord, drag right to lengthen.');
 const btn=(t,f,id,c)=>{const b=el('button',{type:'button',textContent:t,className:c||''});if(id)b.id=id;b.onclick=f;return b};
-const laneSel=el('select',{id:'lsel'}),laneIds=T.defs.map((d,i)=>i).filter(i=>(T.defs[i][2]<2&&!['level','sswing','sgate'].includes(T.defs[i][0]))||/^v[12]pitch$/.test(T.defs[i][0]));laneSel.setAttribute('aria-label','Ziel der Spur');laneSel.add(new Option('Kein Ziel',-1));laneIds.forEach(i=>laneSel.add(new Option(T.defs[i][1],i)));
+const laneSel=el('select',{id:'lsel'}),laneIds=T.defs.map((d,i)=>i).filter(i=>(T.defs[i][2]<2&&!['level','sswing','sgate'].includes(T.defs[i][0]))||/^v[12]pitch$/.test(T.defs[i][0]));laneSel.setAttribute('aria-label','Lane target');laneSel.add(new Option('No target',-1));laneIds.forEach(i=>laneSel.add(new Option(T.defs[i][1],i)));
 laneSel.onchange=()=>{const t=+laneSel.value;F[O.lane+lane]=t;if(t>=0){const d=T.defs[t];F.fill((val(t)-d[3])/(d[4]-d[3]),O.lv+lane*16,O.lv+lane*16+16)}pushAll();laneUi()};
-const viewB=['Noten','Spur 1','Spur 2','Spur 3','Spur 4'].map((t,n)=>btn(t,()=>{lane=n-1;laneUi()}));
-const play=p=>{audio();if(rec>=0)recB.onclick();if(p&&val(ID.smode)===0)set(ID.smode,1,true);set(ID.srun,p?1:0,true);save();say(!p?'Pause. Play macht an derselben Stelle weiter.':val(ID.smode)===2?'Halte eine Taste, dann läuft die Sequenz in dieser Tonlage.':'Sequencer läuft. Nichts zu hören? Lautstärke und Stummschalter am Gerät prüfen.')};
-const goB=btn('▶ Play',()=>play(1),'go','play'),paB=btn('❚❚ Pause',()=>play(0),'pa','play'),reB=btn('Von vorn',()=>{step=-1;send(['r'])});
-const chSel=el('select',{id:'chord'}),invSel=el('select',{id:'inv'});chSel.setAttribute('aria-label','Was beim Antippen gesetzt wird');invSel.setAttribute('aria-label','Umkehrung');chSel.add(new Option('Einzelnote',-1));T.tool.forEach((c,i)=>chSel.add(new Option('Akkord: '+c[0],i)));['Grundstellung','1. Umkehrung','2. Umkehrung','3. Umkehrung'].forEach((t,i)=>invSel.add(new Option(t,i)));
-const lenSel=el('select',{id:'len'});lenSel.setAttribute('aria-label','Länge neuer Noten');[[.25,'Länge: 1/4 Step'],[.5,'Länge: 1/2 Step'],[1,'Länge: 1 Step'],[2,'Länge: 2 Steps'],[3,'Länge: 3 Steps'],[4,'Länge: 4 Steps'],[8,'Länge: 8 Steps'],[16,'Länge: 16 Steps']].forEach(([v,t])=>lenSel.add(new Option(t,v)));lenSel.value=1;lenSel.onchange=()=>say('Neue Noten bekommen diese Länge. Vorhandene einfach nach rechts ziehen.');
-chSel.onchange=()=>{laneUi();say((+chSel.value<0?'Antippen setzt eine Note':'Antippen setzt den Akkord auf diesen Grundton')+', nach rechts ziehen macht sie lang.'.replace('sie',+chSel.value<0?'sie':'ihn'))};
-const recB=btn('Aufnahme',()=>{rec=rec<0?0:-1;recHeld=0;lane=-1;pushAll();laneUi();if(rec>=0&&document.body.classList.contains('nokeys'))$('kbd').click();say(rec<0?'Aufnahme beendet.':'Noten oder Akkorde spielen. Nach dem Loslassen geht es zum nächsten Step.')}),restB=btn('Step auslassen',()=>{if(rec>=0){clr(rec);nextRec();edited();pushAll()}}),smB=btn('Gleitend',()=>{F[O.sm+lane]=F[O.sm+lane]?0:1;pushAll();laneUi()});
-const clrB=btn('Leeren',()=>{if(lane<0){for(let s=0;s<16;s++){clr(s);F[O.on+s]=1}edited()}else F.fill(.5,O.lv+lane*16,O.lv+lane*16+16);pushAll()});
-const patSel=el('select',{id:'pat'});patSel.setAttribute('aria-label','Sequenz wählen');patSel.onchange=()=>usePat(patSel.value);
-const patB=el('div',{className:'pat'},btn('◀',()=>stepPat(-1)),patSel,btn('▶',()=>stepPat(1)));patB.firstChild.setAttribute('aria-label','Vorige Sequenz');patB.lastChild.setAttribute('aria-label','Nächste Sequenz');
-const svB=btn('Sequenz sichern',()=>{patN.hidden=okB.hidden=!patN.hidden;if(!patN.hidden){patN.value=pat==='Eigenes Muster'?'':pat.replace(/ \*$/,'');patN.focus()}}),patN=el('input',{id:'patn',type:'text',maxLength:30,placeholder:'Name der Sequenz',hidden:true}),okB=btn('Sichern',()=>{const n=patN.value.trim();if(!n){patN.focus();return}pats[n]=patData();pat=n;const ok=ls('vierklang-muster',pats);patMenu();keep();patN.hidden=okB.hidden=true;say(ok?'Sequenz gesichert: '+n:'Dieser Browser speichert hier nichts. Die Sequenz bleibt bis zum Schließen.')});okB.hidden=true;patN.onkeydown=e=>{if(e.key==='Enter')okB.click()};
-const dpB=btn('Eigene löschen',()=>{delete pats[pat];ls('vierklang-muster',pats);say('Sequenz aus der Liste gelöscht.');pat='Eigenes Muster';patMenu();keep()});
-let low=48,page=0,ROWS=24;const octL=el('b'),octB=el('div',{className:'oct'},btn('▼',()=>{low=Math.max(12,low-12)}),octL,btn('▲',()=>{low=Math.min(96,low+12)}));octB.firstChild.setAttribute('aria-label','Raster eine Oktave tiefer');octB.lastChild.setAttribute('aria-label','Raster eine Oktave höher');
+const viewB=['Notes','Lane 1','Lane 2','Lane 3','Lane 4'].map((t,n)=>btn(t,()=>{lane=n-1;laneUi()}));
+const play=p=>{audio();if(rec>=0)recB.onclick();if(p&&val(ID.smode)===0)set(ID.smode,1,true);set(ID.srun,p?1:0,true);save();say(!p?'Paused. Play continues from the same spot.':val(ID.smode)===2?'Hold a key to run the sequence at that pitch.':'Sequencer running. No sound? Check volume and mute switch.')};
+const goB=btn('▶ Play',()=>play(1),'go','play'),paB=btn('❚❚ Pause',()=>play(0),'pa','play'),reB=btn('Restart',()=>{step=-1;send(['r'])});
+const chSel=el('select',{id:'chord'}),invSel=el('select',{id:'inv'});chSel.setAttribute('aria-label','What a tap places');invSel.setAttribute('aria-label','Inversion');chSel.add(new Option('Single note',-1));T.tool.forEach((c,i)=>chSel.add(new Option('Chord: '+c[0],i)));['Root position','1st inversion','2nd inversion','3rd inversion'].forEach((t,i)=>invSel.add(new Option(t,i)));
+const lenSel=el('select',{id:'len'});lenSel.setAttribute('aria-label','Length of new notes');[[.25,'Length: 1/4 Step'],[.5,'Length: 1/2 Step'],[1,'Length: 1 Step'],[2,'Length: 2 Steps'],[3,'Length: 3 Steps'],[4,'Length: 4 Steps'],[8,'Length: 8 Steps'],[16,'Length: 16 Steps']].forEach(([v,t])=>lenSel.add(new Option(t,v)));lenSel.value=1;lenSel.onchange=()=>say('New notes get this length. Drag existing notes to the right to extend them.');
+chSel.onchange=()=>{laneUi();say((+chSel.value<0?'Tap places a note':'Tap places the chord on this root')+', drag right to make it longer.')};
+const recB=btn('Record',()=>{rec=rec<0?0:-1;recHeld=0;lane=-1;pushAll();laneUi();if(rec>=0&&document.body.classList.contains('nokeys'))$('kbd').click();say(rec<0?'Recording finished.':'Play notes or chords. Releasing moves on to the next step.')}),restB=btn('Skip step',()=>{if(rec>=0){clr(rec);nextRec();edited();pushAll()}}),smB=btn('Smooth',()=>{F[O.sm+lane]=F[O.sm+lane]?0:1;pushAll();laneUi()});
+const clrB=btn('Clear',()=>{if(lane<0){for(let s=0;s<16;s++){clr(s);F[O.on+s]=1}edited()}else F.fill(.5,O.lv+lane*16,O.lv+lane*16+16);pushAll()});
+const patSel=el('select',{id:'pat'});patSel.setAttribute('aria-label','Choose sequence');patSel.onchange=()=>usePat(patSel.value);
+const patB=el('div',{className:'pat'},btn('◀',()=>stepPat(-1)),patSel,btn('▶',()=>stepPat(1)));patB.firstChild.setAttribute('aria-label','Previous sequence');patB.lastChild.setAttribute('aria-label','Next sequence');
+const svB=btn('Save sequence',()=>{patN.hidden=okB.hidden=!patN.hidden;if(!patN.hidden){patN.value=pat==='Custom Pattern'?'':pat.replace(/ \*$/,'');patN.focus()}}),patN=el('input',{id:'patn',type:'text',maxLength:30,placeholder:'Sequence name',hidden:true}),okB=btn('Save',()=>{const n=patN.value.trim();if(!n){patN.focus();return}pats[n]=patData();pat=n;const ok=ls('vierklang-muster',pats);patMenu();keep();patN.hidden=okB.hidden=true;say(ok?'Sequence saved: '+n:'This browser cannot store data here. The sequence stays until you close the page.')});okB.hidden=true;patN.onkeydown=e=>{if(e.key==='Enter')okB.click()};
+const dpB=btn('Delete own',()=>{delete pats[pat];ls('vierklang-muster',pats);say('Sequence removed from the list.');pat='Custom Pattern';patMenu();keep()});
+let low=48,page=0,ROWS=24;const octL=el('b'),octB=el('div',{className:'oct'},btn('▼',()=>{low=Math.max(12,low-12)}),octL,btn('▲',()=>{low=Math.min(96,low+12)}));octB.firstChild.setAttribute('aria-label','Grid one octave down');octB.lastChild.setAttribute('aria-label','Grid one octave up');
 const pgB=['1–8','9–16'].map((t,n)=>btn(t,()=>{page=n;laneUi()})),pgs=el('div',{id:'pages',className:'oct'},...pgB);
 const noteRow=el('div',{className:'row'},chSel,invSel,lenSel,octB),laneRow=el('div',{className:'row'},laneSel,smB);
-sec('Sequencer','Sequencer','b',24,row(goB,paB,reB,patB),el('div',{className:'tools'},el('div',{className:'row tight'},...viewB),noteRow,laneRow),cv,el('div',{className:'row side'},knob('sres','Step-Länge'),knob('slen','Steps'),knob('sgate','Notenlänge'),knob('sswing','Swing'),knob('bpm','Tempo'),seg('smode',['Frei','Per Taste'],[1,2]),recB,restB,clrB,svB,patN,okB,dpB)).classList.add('sq');
+sec('Sequencer','Sequencer','b',24,row(goB,paB,reB,patB),el('div',{className:'tools'},el('div',{className:'row tight'},...viewB),noteRow,laneRow),cv,el('div',{className:'row side'},knob('sres','Step Length'),knob('slen','Steps'),knob('sgate','Note Length'),knob('sswing','Swing'),knob('bpm','Tempo'),seg('smode',['Free','By key'],[1,2]),recB,restB,clrB,svB,patN,okB,dpB)).classList.add('sq');
 // Reihenfolge am Desktop: LFO neben Amp/Mod füllt die Zeile
 const order=[0,1,2,3,4,5,6,7,8,9,10,11];order.forEach(n=>$('main').append(secs[n]));
-const tabNames=[...new Set(secs.map(s=>s.dataset.t))],tabB=tabNames.map(t=>{const b=btn(t,()=>showTab(t));if(t==='Klang'||t==='Sequencer')b.dataset.w=1;$('tabs').append(b);return b});
+const tabNames=[...new Set(secs.map(s=>s.dataset.t))],tabB=tabNames.map(t=>{const b=btn(t,()=>showTab(t));if(t==='Sound'||t==='Sequencer')b.dataset.w=1;$('tabs').append(b);return b});
 function showTab(t){const q=t==='Sequencer';document.body.classList.toggle('seqv',q);if(q!==(document.body.classList.contains('nokeys')))$('kbd').click();secs.forEach(s=>s.classList.toggle('on',s.dataset.t===t));tabB.forEach(b=>b.setAttribute('aria-pressed',b.textContent===t));$('main').scrollTop=0}
 
 // ---------- Sequencer
 const clr=s=>{for(let k=0;k<8;k++){F[O.note+s*8+k]=60;F[O.vel+s*8+k]=0;F[O.gate+s*8+k]=75}},nextRec=()=>{rec=(rec+1)%Math.max(1,val(ID.slen))};
 const addN=(s,n,v=100)=>{for(let k=0;k<8;k++)if(F[O.vel+s*8+k]&&F[O.note+s*8+k]===n)return;for(let k=0;k<8;k++)if(!F[O.vel+s*8+k]){F[O.note+s*8+k]=n;F[O.vel+s*8+k]=v;F[O.gate+s*8+k]=75;return}};
-const edited=()=>{if(!/ \*$/.test(pat)&&pat!=='Eigenes Muster'){pat+=' *';patMenu()}};
+const edited=()=>{if(!/ \*$/.test(pat)&&pat!=='Custom Pattern'){pat+=' *';patMenu()}};
 const patData=()=>[F[ID.slen],F[ID.sres],F[ID.sswing],...F.slice(O.on,O.lane)];
-function patMenu(){patSel.replaceChildren();const own=Object.keys(pats).sort((a,b)=>a.localeCompare(b,'de',{numeric:true}));if(own.length){const o=el('optgroup',{label:'Meine Sequenzen'});own.forEach(k=>o.append(new Option(k,'u'+k)));patSel.append(o)}[8,9,0,1,2,3,4,5,6,7].forEach(g=>{const o=el('optgroup',{label:T.pcats[g]});for(let i=0;i<16;i++)o.append(new Option(T.pats[g*16+i],'f'+(g*16+i)));patSel.append(o)});const i=T.pats.indexOf(pat),v=pats[pat]?'u'+pat:i>=0?'f'+i:'';if(!v)patSel.prepend(new Option(pat||'Eigenes Muster',''));patSel.value=v;dpB.hidden=v[0]!=='u'}
-function usePat(v){if(v[0]==='f'){X.vk_pattern(+v.slice(1));const g=grab();F.set(g.slice(O.on,O.lane),O.on);for(const k of['slen','sres','sswing'])F[ID[k]]=g[ID[k]];pat=T.pats[+v.slice(1)]}else if(v[0]==='u'&&pats[v.slice(1)]){const g=pats[v.slice(1)];[F[ID.slen],F[ID.sres],F[ID.sswing]]=g;F.set(g.slice(3),O.on);pat=v.slice(1)}else return;fit();patMenu();refresh();pushAll();commit();say([1,2].includes(val(ID.vmode))&&v[0]==='f'&&+v.slice(1)>127?'Dieser Klang spielt einstimmig. Für Akkorde unter „Spiel“ auf Poly stellen.':'Sequenz „'+pat+'“ geladen. Der Klang bleibt gleich.')}
+function patMenu(){patSel.replaceChildren();const own=Object.keys(pats).sort((a,b)=>a.localeCompare(b,'de',{numeric:true}));if(own.length){const o=el('optgroup',{label:'My sequences'});own.forEach(k=>o.append(new Option(k,'u'+k)));patSel.append(o)}[8,9,0,1,2,3,4,5,6,7].forEach(g=>{const o=el('optgroup',{label:T.pcats[g]});for(let i=0;i<16;i++)o.append(new Option(T.pats[g*16+i],'f'+(g*16+i)));patSel.append(o)});const i=T.pats.indexOf(pat),v=pats[pat]?'u'+pat:i>=0?'f'+i:'';if(!v)patSel.prepend(new Option(pat||'Custom Pattern',''));patSel.value=v;dpB.hidden=v[0]!=='u'}
+function usePat(v){if(v[0]==='f'){X.vk_pattern(+v.slice(1));const g=grab();F.set(g.slice(O.on,O.lane),O.on);for(const k of['slen','sres','sswing'])F[ID[k]]=g[ID[k]];pat=T.pats[+v.slice(1)]}else if(v[0]==='u'&&pats[v.slice(1)]){const g=pats[v.slice(1)];[F[ID.slen],F[ID.sres],F[ID.sswing]]=g;F.set(g.slice(3),O.on);pat=v.slice(1)}else return;fit();patMenu();refresh();pushAll();commit();say([1,2].includes(val(ID.vmode))&&v[0]==='f'&&+v.slice(1)>127?'This sound is monophonic. For chords, set Performance to Poly.':'Sequence “'+pat+'” loaded. The sound stays the same.')}
 const stepPat=d=>{const o=[...patSel.options].filter(x=>x.value),b=pat.replace(/ \*$/,''),i=Math.max(0,o.findIndex(x=>x.text===b));usePat(o[(i+d+o.length)%o.length].value)};
 function fit(){let lo=999,hi=0;for(let i=0;i<128;i++)if(F[O.vel+i]){lo=Math.min(lo,F[O.note+i]);hi=Math.max(hi,F[O.note+i])}if(lo>900)return;ROWS=24;low=Math.floor(lo/12)*12;if(hi>low+23)low=lo;if(hi>low+23){ROWS=38;low=Math.max(12,Math.min(lo,hi-37));if(hi<low+36)low--}}
 function laneUi(){(lane<0?noteRow:laneRow).append(pgs);viewB.forEach((b,n)=>b.setAttribute('aria-pressed',n===lane+1));noteRow.hidden=lane>=0;laneRow.hidden=lane<0;invSel.disabled=+chSel.value<0;if(lane>=0){laneSel.value=F[O.lane+lane];if(laneSel.selectedIndex<0)laneSel.value=-1;smB.setAttribute('aria-pressed',!!F[O.sm+lane])}cv.style.touchAction=lane<0?'pan-y':'none';pgB.forEach((b,n)=>b.setAttribute('aria-pressed',n===page));recB.setAttribute('aria-pressed',rec>=0);restB.hidden=rec<0;const on=!!val(ID.srun)&&rec<0;goB.setAttribute('aria-pressed',on);paB.disabled=!on}
 const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],nn=n=>NN[n%12]+(Math.floor(n/12)-2),col=['#e2552f','#e0a526','#1b9a92','#6a77cc'];
-function chordName(s){const a=[];for(let k=0;k<8;k++)if(F[O.vel+s*8+k])a.push(F[O.note+s*8+k]);if(!a.length)return'';const lo=Math.min(...a),m=new Set(a.map(n=>n%12)),key=x=>[...x].sort((p,q)=>p-q).join();if(m.size===1)return NN[lo%12];for(let r=0;r<12;r++){const q=(lo+r)%12;for(const[,x,...iv]of T.tool.slice(0,19))if(key(new Set(iv.map(i=>(q+i)%12)))===key(m))return NN[q]+x+(r?'/'+NN[lo%12]:'')}{const q=lo%12;for(const[,x,...iv]of T.tool.slice(0,18))if(iv.length>3&&key(new Set([...m,(q+7)%12]))===key(new Set(iv.map(i=>(q+i)%12))))return NN[q]+x}return a.length+' Töne'}
+function chordName(s){const a=[];for(let k=0;k<8;k++)if(F[O.vel+s*8+k])a.push(F[O.note+s*8+k]);if(!a.length)return'';const lo=Math.min(...a),m=new Set(a.map(n=>n%12)),key=x=>[...x].sort((p,q)=>p-q).join();if(m.size===1)return NN[lo%12];for(let r=0;r<12;r++){const q=(lo+r)%12;for(const[,x,...iv]of T.tool.slice(0,19))if(key(new Set(iv.map(i=>(q+i)%12)))===key(m))return NN[q]+x+(r?'/'+NN[lo%12]:'')}{const q=lo%12;for(const[,x,...iv]of T.tool.slice(0,18))if(iv.length>3&&key(new Set([...m,(q+7)%12]))===key(new Set(iv.map(i=>(q+i)%12))))return NN[q]+x}return a.length+' notes'}
 const GUT=38,ST=64,geo=()=>{const w=cv.clientWidth,two=w<600,per=two?8:16,rh=two?(ROWS>24?16:21):Math.max(ROWS>24?14:18,Math.min(30,Math.floor((innerHeight-388)/ROWS)));return{w,two,per,off:two?page*8:0,cw:(w-GUT)/per,rh,R:ROWS*rh,h:ROWS*rh+ST}};
 function draw(){const g=geo();if(!g.w)return;$('pages').hidden=!g.two;const r=devicePixelRatio||1,H=g.h;if(cv.style.height!==H+'px')cv.style.height=H+'px';if(cv.width!==(g.w*r|0)||cv.height!==(H*r|0)){cv.width=g.w*r|0;cv.height=H*r|0}octL.textContent=nn(low)+' – '+nn(low+ROWS-1);
  const c=cv.getContext('2d');c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,g.w,H);c.textAlign='center';c.fillStyle='#0f1f20';c.fillRect(0,0,g.w,g.R);const len=val(ID.slen);
@@ -243,8 +243,8 @@ function draw(){const g=geo();if(!g.w)return;$('pages').hidden=!g.two;const r=de
   c.fillStyle='#14282a';c.font='700 13px system-ui';c.fillText(chordName(s),x+g.cw/2,g.R+15,g.cw-3);
   c.fillStyle=on?k:inn?'#eef3ee':'#eef3ee77';c.fillRect(x+1,g.R+20,W,27);c.fillStyle=on&&s>>2!==1?'#fff':'#14282a';c.font='700 14px system-ui';c.fillText(s+1,x+g.cw/2,g.R+38);
   c.fillStyle='#14282a26';c.fillRect(x+1,g.R+50,W,13);c.fillStyle=gt>=100?k:'#14282a';c.fillRect(x+1,g.R+50,W*gt/100,13)}
- c.fillStyle='#14282a';c.font='13px system-ui';c.fillText('Step',(GUT-3)/2,g.R+38);c.fillText('Länge',(GUT-3)/2,g.R+61,GUT-3);
- if(lane>=0&&F[O.lane+lane]<0){c.fillStyle='#eef3ee';c.font='16px system-ui';c.fillText('Erst oben ein Ziel wählen, dann einzeichnen',GUT+(g.w-GUT)/2,g.R/2,g.w-GUT-16)}}
+ c.fillStyle='#14282a';c.font='13px system-ui';c.fillText('Step',(GUT-3)/2,g.R+38);c.fillText('Length',(GUT-3)/2,g.R+61,GUT-3);
+ if(lane>=0&&F[O.lane+lane]<0){c.fillStyle='#eef3ee';c.font='16px system-ui';c.fillText('Pick a target above, then draw',GUT+(g.w-GUT)/2,g.R/2,g.w-GUT-16)}}
 let dr=null;const hit=e=>{const b=cv.getBoundingClientRect(),g=geo(),x=(e.clientX-b.left-GUT)/g.cw,y=e.clientY-b.top,q=Math.min(g.per-1,Math.max(0,Math.floor(x)));return{s:q+g.off,fx:x-q,y,g,gut:x<0,n:low+ROWS-1-Math.min(ROWS-1,Math.max(0,Math.floor(y/g.rh)))}};
 const has=(s,n)=>{for(let k=0;k<8;k++)if(F[O.vel+s*8+k]&&F[O.note+s*8+k]===n)return k;return-1};
 const ping=ns=>{if(val(ID.srun)&&rec<0)return;audio();ns.forEach(n=>send(['on',n,.7]));setTimeout(()=>ns.forEach(n=>send(['off',n])),260)};
@@ -291,47 +291,47 @@ $('kbd').onclick=()=>{const h=document.body.classList.toggle('nokeys');$('kbd').
 $('undo').onclick=()=>travel(-1);$('redo').onclick=()=>travel(1);
 
 // ---------- Klänge
-function menu(){const p=$('preset');p.replaceChildren();T.cats.forEach((c,g)=>{const o=el('optgroup',{label:c});for(let i=0;i<16;i++)o.append(new Option(T.bank[g*16+i],'f'+(g*16+i)));p.append(o)});const m=Object.keys(mine).sort((a,b)=>a.localeCompare(b,'de',{numeric:true}));if(m.length){const o=el('optgroup',{label:'Meine Klänge'});m.forEach(k=>o.append(new Option(k,'u'+k)));p.prepend(o)}if(cur==='x')p.prepend(new Option(name,'x'));p.value=cur}
-function use(f,nm,id,pt,keepRun=true){rec=-1;recHeld=0;const was=F;F=Float32Array.from(f);if(F[ID.smode]===0)F[ID.smode]=1;if(was&&keepRun){F[ID.srun]=was[ID.srun];F[ID.smode]=was[ID.smode]}name=nm;cur=id;pat=pt||'Eigenes Muster';fit();menu();patMenu();refresh();pushAll();commit();say((id[0]==='f'?T.cats[+id.slice(1)>>4]:'Eigener Klang')+' · Sequenz: '+pat+(F[ID.vmode]===3?' · Arpeggio: mehrere Tasten halten':''))}
+function menu(){const p=$('preset');p.replaceChildren();T.cats.forEach((c,g)=>{const o=el('optgroup',{label:c});for(let i=0;i<16;i++)o.append(new Option(T.bank[g*16+i],'f'+(g*16+i)));p.append(o)});const m=Object.keys(mine).sort((a,b)=>a.localeCompare(b,'de',{numeric:true}));if(m.length){const o=el('optgroup',{label:'My sounds'});m.forEach(k=>o.append(new Option(k,'u'+k)));p.prepend(o)}if(cur==='x')p.prepend(new Option(name,'x'));p.value=cur}
+function use(f,nm,id,pt,keepRun=true){rec=-1;recHeld=0;const was=F;F=Float32Array.from(f);if(F[ID.smode]===0)F[ID.smode]=1;if(was&&keepRun){F[ID.srun]=was[ID.srun];F[ID.smode]=was[ID.smode];F[ID.mtune]=was[ID.mtune]}name=nm;cur=id;pat=(pt||'Custom Pattern').replace('Eigenes Muster','Custom Pattern');fit();menu();patMenu();refresh();pushAll();commit();say((id[0]==='f'?T.cats[+id.slice(1)>>4]:'User sound')+' · Sequence: '+pat+(F[ID.vmode]===3?' · Arpeggio: hold several keys':''))}
 function load(id){if(id[0]==='f'){X.vk_factory(+id.slice(1));use(grab(),str(X.vk_text()),id,T.pats[+id.slice(1)])}else if(id[0]==='u'&&mine[id.slice(1)])use(mine[id.slice(1)],id.slice(1),id,(ls('vierklang-zuordnung')||{})[id.slice(1)])}
 $('preset').onchange=e=>load(e.target.value);const stepP=d=>{const o=[...$('preset').options].filter(x=>x.value!=='x'),i=o.findIndex(x=>x.value===cur);load(o[(i+d+o.length)%o.length].value)};$('prev').onclick=()=>stepP(-1);$('next').onclick=()=>stepP(1);
 const dlg=o=>{$('more').hidden=!o;$('lib').setAttribute('aria-expanded',o);if(o){$('nm').value=name;$('del').disabled=cur[0]!=='u';$('close').focus()}else $('lib').focus()};$('lib').onclick=()=>dlg(true);$('close').onclick=()=>dlg(false);$('more').onclick=e=>{if(e.target===$('more'))dlg(false)};
-$('save').onclick=()=>{const n=$('nm').value.trim();if(!n){$('nm').focus();return}mine[n]=[...F];{const z=ls('vierklang-zuordnung')||{};z[n]=pat;ls('vierklang-zuordnung',z)}name=n;cur='u'+n;const ok=ls('vierklang-klaenge',mine);menu();keep();dlg(false);say(ok?'Gespeichert: '+n:'Dieser Browser speichert hier nichts. Der Klang bleibt nur bis zum Schließen der Seite.')};
-$('del').onclick=()=>{if(cur[0]!=='u')return;delete mine[name];ls('vierklang-klaenge',mine);dlg(false);load('f32');say('Klang gelöscht.')};
-$('init').onclick=()=>{X.vk_neutral();use(grab(),'Neutral','x');dlg(false)};
+$('save').onclick=()=>{const n=$('nm').value.trim();if(!n){$('nm').focus();return}mine[n]=[...F];{const z=ls('vierklang-zuordnung')||{};z[n]=pat;ls('vierklang-zuordnung',z)}name=n;cur='u'+n;const ok=ls('vierklang-klaenge',mine);menu();keep();dlg(false);say(ok?'Saved: '+n:'This browser cannot store data here. The sound stays until you close the page.')};
+$('del').onclick=()=>{if(cur[0]!=='u')return;delete mine[name];ls('vierklang-klaenge',mine);dlg(false);load('f32');say('Sound deleted.')};
+$('init').onclick=()=>{X.vk_neutral();use(grab(),'Init','x');dlg(false)};
 $('imp').onclick=()=>$('file').click();$('file').onchange=async e=>{await imports([...e.target.files]);e.target.value=''};
 async function unzip(u){const d=new DataView(u.buffer,u.byteOffset,u.byteLength),out=[];let e=u.length-22;while(e>=0&&d.getUint32(e,true)!==0x06054b50)e--;if(e<0)return out;let p=d.getUint32(e+16,true);for(let i=0,n=d.getUint16(e+10,true);i<n&&p+46<=u.length;i++){if(d.getUint32(p,true)!==0x02014b50)break;const m=d.getUint16(p+10,true),cs=d.getUint32(p+20,true),nl=d.getUint16(p+28,true),xl=d.getUint16(p+30,true),cl=d.getUint16(p+32,true),lo=d.getUint32(p+42,true),nm=new TextDecoder().decode(u.subarray(p+46,p+46+nl));
  if(/\.prog_bin$/i.test(nm)){const s=lo+30+d.getUint16(lo+26,true)+d.getUint16(lo+28,true),raw=u.slice(s,s+cs);out.push([nm,m?new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()):raw])}p+=46+nl+xl+cl}return out.sort((a,b)=>a[0]<b[0]?-1:1)}
 function fromXml(t){const x=new DOMParser().parseFromString(t,'text/xml').documentElement;if(x.tagName!=='VIERKLANG')return null;X.vk_neutral();const f=grab(),p=x.querySelector('P'),s=x.querySelector('SEQ');T.defs.forEach((d,i)=>{const v=parseFloat(p&&p.getAttribute(d[0]));if(Number.isFinite(v))f[i]=Math.min(d[0]==='smode'?3:d[4],Math.max(d[3],v))});if(!p||!p.hasAttribute('srun'))old10(f);
- if(s){(s.getAttribute('on')||'').split(' ').slice(0,16).forEach((v,i)=>f[O.on+i]=+v?1:0);for(let i=0;i<16;i++)(s.getAttribute('s'+i)||'').split(' ').filter(Boolean).slice(0,8).forEach((q,k)=>{const[a,b,c]=q.split(':').map(Number);if([a,b,c].every(Number.isFinite)){f[O.note+i*8+k]=a&127;f[O.vel+i*8+k]=Math.min(127,b);f[O.gate+i*8+k]=Math.min(100,c)}});[...s.querySelectorAll('LANE')].slice(0,4).forEach((l,k)=>{f[O.lane+k]=ID[l.getAttribute('t')]??-1;f[O.sm+k]=+l.getAttribute('smooth')?1:0;(l.getAttribute('v')||'').split(' ').slice(0,16).forEach((v,i)=>{if(Number.isFinite(+v))f[O.lv+k*16+i]=+v})})}return[x.getAttribute('name')||'Ohne Namen',f]}
+ if(s){(s.getAttribute('on')||'').split(' ').slice(0,16).forEach((v,i)=>f[O.on+i]=+v?1:0);for(let i=0;i<16;i++)(s.getAttribute('s'+i)||'').split(' ').filter(Boolean).slice(0,8).forEach((q,k)=>{const[a,b,c]=q.split(':').map(Number);if([a,b,c].every(Number.isFinite)){f[O.note+i*8+k]=a&127;f[O.vel+i*8+k]=Math.min(127,b);f[O.gate+i*8+k]=Math.min(100,c)}});[...s.querySelectorAll('LANE')].slice(0,4).forEach((l,k)=>{f[O.lane+k]=ID[l.getAttribute('t')]??-1;f[O.sm+k]=+l.getAttribute('smooth')?1:0;(l.getAttribute('v')||'').split(' ').slice(0,16).forEach((v,i)=>{if(Number.isFinite(+v))f[O.lv+k*16+i]=+v})})}return[x.getAttribute('name')||'Untitled',f]}
 async function imports(files){let ok=0,bad=0,first=null;const put=(n,f)=>{let k=n,i=2;while(mine[k])k=n+' '+i++;mine[k]=[...f];if(!ok++)first=k};
  for(const f of files)try{if(/\.vierklang$/i.test(f.name)){const r=fromXml(await f.text());r?put(...r):bad++;continue}const u=new Uint8Array(await f.arrayBuffer()),l=/\.prog_bin$/i.test(f.name)?[['',u]]:await unzip(u);if(!l.length)bad++;for(const[,b]of l){const n=Math.min(4096,b.length);new Uint8Array(X.memory.buffer,X.vk_in(),n).set(b.subarray(0,n));X.vk_import(n)?put(str(X.vk_text()),grab()):bad++}}catch{bad++}
- dlg(false);if(ok){const s=ls('vierklang-klaenge',mine);load('u'+first);say(`${ok} ${ok===1?'Klang':'Klänge'} importiert${bad?`, ${bad} nicht lesbar`:''}.${s?'':' Nicht dauerhaft speicherbar in diesem Browser.'}`)}else say('Keine lesbaren Klänge in der Datei gefunden.')}
+ dlg(false);if(ok){const s=ls('vierklang-klaenge',mine);load('u'+first);say(`${ok} ${ok===1?'sound':'sounds'} imported${bad?`, ${bad} unreadable`:''}.${s?'':' This browser cannot keep them permanently.'}`)}else say('No readable sounds found in the file.')}
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files.length)imports([...e.dataTransfer.files])});
 const pol=document.permissionsPolicy||document.featurePolicy;if(!navigator.requestMIDIAccess||(pol&&pol.allowsFeature&&!pol.allowsFeature('midi')))$('midi').hidden=true;
-$('midi').onclick=async()=>{try{const m=await navigator.requestMIDIAccess(),bind=()=>m.inputs.forEach(i=>{i.onmidimessage=({data:[s,a,b]})=>{const c=s&240;if(c===144&&b)on(a,b/127);else if(c===128||c===144)off(a);else if(c===224)send(['c',0,((b<<7|a)-8192)/8192]);else if(c===176&&a===1)send(['c',1,b/127]);else if(c===176&&a===64)send(['c',2,b>63?1:0])}});bind();m.onstatechange=bind;dlg(false);say(m.inputs.size?'MIDI verbunden: '+[...m.inputs.values()].map(i=>i.name).join(', '):'Kein MIDI-Gerät gefunden. Einfach anstecken.')}catch{dlg(false);say('Der Browser hat MIDI abgelehnt.')}};
+$('midi').onclick=async()=>{try{const m=await navigator.requestMIDIAccess(),bind=()=>m.inputs.forEach(i=>{i.onmidimessage=({data:[s,a,b]})=>{const c=s&240;if(c===144&&b)on(a,b/127);else if(c===128||c===144)off(a);else if(c===224)send(['c',0,((b<<7|a)-8192)/8192]);else if(c===176&&a===1)send(['c',1,b/127]);else if(c===176&&a===64)send(['c',2,b>63?1:0])}});bind();m.onstatechange=bind;dlg(false);say(m.inputs.size?'MIDI connected: '+[...m.inputs.values()].map(i=>i.name).join(', '):'No MIDI device found. Just plug one in.')}catch{dlg(false);say('The browser refused MIDI access.')}};
 
 addEventListener('pagehide',saveNow);
 // ---------- Audio-Export: rendert offline mit einer eigenen Engine
-$('tempo').append(knob('bpm','Tempo'));
+$('tempo').append(knob('bpm','Tempo'),knob('mtune','Master Tune'));
 let dls=null;const local=!window.claude?.use;if(!local)window.claude.use('downloads').then(d=>{dls=d}).catch(()=>{});
-const SL=[.125,1/6,.25,1/3,.375,.5,.75,1,2,4],exSec=()=>SL[val(ID.sres)]*val(ID.slen)*60/val(ID.bpm)*+$('exn').value,exInfo=()=>{$('exi').textContent=`${name} mit „${pat}“, ${val(ID.bpm)} BPM, ${nf(exSec(),1)} Sekunden, 24 Bit. Danach die Datei auf eine Audiospur deiner DAW ziehen.`};
+const SL=[.125,1/6,.25,1/3,.375,.5,.75,1,2,4],exSec=()=>SL[val(ID.sres)]*val(ID.slen)*60/val(ID.bpm)*+$('exn').value,exInfo=()=>{$('exi').textContent=`${name} with “${pat}”, ${val(ID.bpm)} BPM, ${nf(exSec(),1)} seconds, 24-bit. Then drag the file onto an audio track in your DAW.`};
 const exDlg=o=>{$('exp').hidden=!o;if(o){exInfo();$('exgo').focus()}else $('wav').focus()};$('wav').onclick=()=>exDlg(true);$('exx').onclick=()=>exDlg(false);$('exn').onchange=exInfo;$('exp').onclick=e=>{if(e.target===$('exp'))exDlg(false)};
 async function bounce(prog){const sr=48000,x=vkInst(mod);x.vk_init(sr);new Float32Array(x.memory.buffer,x.vk_flat(),SIZE).set(F);x.vk_apply();const loop=+$('exl').value;let N=x.vk_bounce(sr,val(ID.bpm),+$('exn').value,loop);const body=Math.round(exSec()*sr),out=new Uint8Array(44+N*6);let n=0,q=0,t=performance.now();
  while(n<N){const k=Math.min(512,N-n);x.vk_bounceRun(k);const L=new Float32Array(x.memory.buffer,x.vk_l(),k),R=new Float32Array(x.memory.buffer,x.vk_r(),k);let pk=0,o=44+n*6;for(let i=0;i<k;i++)for(const c of[L,R]){const v=Math.max(-1,Math.min(1,c[i])),z=Math.round(v*8388607);pk=Math.max(pk,Math.abs(v));out[o++]=z;out[o++]=z>>8;out[o++]=z>>16}n+=k;if(!loop&&n>body){q=pk<1e-4?q+1:0;if(q>24)break}if(performance.now()-t>40){prog(n/N);await new Promise(r=>setTimeout(r));t=performance.now()}}
  const d=new DataView(out.buffer),w=(o,s)=>{for(let i=0;i<4;i++)out[o+i]=s.charCodeAt(i)},B=n*6;w(0,'RIFF');d.setUint32(4,36+B,true);w(8,'WAVE');w(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,2,true);d.setUint32(24,sr,true);d.setUint32(28,sr*6,true);d.setUint16(32,6,true);d.setUint16(34,24,true);w(36,'data');d.setUint32(40,B,true);return out.subarray(0,44+B)}
-let wavB=null,wavN='';const exReset=()=>{wavB=null;$('exgo').textContent='WAV sichern'};$('exl').addEventListener('change',exReset);$('exn').addEventListener('change',exReset);$('wav').addEventListener('click',exReset);
-$('exgo').onclick=async()=>{const g=$('exgo');if([...Array(val(ID.slen)).keys()].every(s=>!notesAt(s).length||!F[O.on+s])){$('exi').textContent='Die Sequenz ist leer. Erst Noten setzen oder eine Sequenz wählen.';return}
- if(!local&&!dls){$('exi').textContent='Hier lässt sich keine Datei sichern. Öffne die HTML-Datei von GitHub direkt im Browser, dort klappt der Export.';return}
- g.disabled=true;try{if(!wavB){wavN=`${name} - ${pat.replace(/ \*$/,'')} ${val(ID.bpm)} BPM.wav`.replace(/[\\/:*?"<>|]/g,'');wavB=new Blob([await bounce(p=>{g.textContent='Rendert … '+Math.round(p*100)+' %'})],{type:'audio/wav'})}
-  if(local){const a=el('a',{href:URL.createObjectURL(wavB),download:wavN});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}else await dls.save({filename:wavN,data:wavB});g.textContent='WAV sichern';exDlg(false);say('Audio gesichert: '+wavN)}
- catch(e){g.textContent=wavB?'Noch einmal sichern':'WAV sichern';$('exi').textContent=wavB?'Die Datei ist fertig, wurde aber nicht gesichert. Tippe noch einmal.':'Das Rendern hat nicht geklappt. Wähle eine kürzere Länge.'}g.disabled=false};
+let wavB=null,wavN='';const exReset=()=>{wavB=null;$('exgo').textContent='Save WAV'};$('exl').addEventListener('change',exReset);$('exn').addEventListener('change',exReset);$('wav').addEventListener('click',exReset);
+$('exgo').onclick=async()=>{const g=$('exgo');if([...Array(val(ID.slen)).keys()].every(s=>!notesAt(s).length||!F[O.on+s])){$('exi').textContent='The sequence is empty. Place notes or choose a sequence first.';return}
+ if(!local&&!dls){$('exi').textContent='Files cannot be saved here. Open the HTML file from GitHub directly in your browser to export.';return}
+ g.disabled=true;try{if(!wavB){wavN=`${name} - ${pat.replace(/ \*$/,'')} ${val(ID.bpm)} BPM.wav`.replace(/[\\/:*?"<>|]/g,'');wavB=new Blob([await bounce(p=>{g.textContent='Rendering … '+Math.round(p*100)+' %'})],{type:'audio/wav'})}
+  if(local){const a=el('a',{href:URL.createObjectURL(wavB),download:wavN});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}else await dls.save({filename:wavN,data:wavB});g.textContent='Save WAV';exDlg(false);say('Audio saved: '+wavN)}
+ catch(e){g.textContent=wavB?'Save again':'Save WAV';$('exi').textContent=wavB?'The file is ready but was not saved. Tap again.':'Rendering failed. Choose a shorter length.'}g.disabled=false};
 // ---------- Anzeige
 const sc=$('scope');function tick(){const r=devicePixelRatio||1,w=sc.clientWidth,h=sc.clientHeight;if(sc.width!==(w*r|0)||sc.height!==(h*r|0)){sc.width=w*r|0;sc.height=h*r|0}const c=sc.getContext('2d');c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,w,h);c.lineWidth=1.7;
  for(let v=0;v<4;v++){c.strokeStyle=['#ff7a54','#f2bd45','#36b8af','#8c98ea'][v];c.beginPath();if(!scope){c.globalAlpha=.4;c.moveTo(0,h/2);c.lineTo(w,h/2)}else{const a=i=>scope[v*1024+((spos-1000+i+2048)&1023)];let s=0,pk=0;for(let i=1;i<560;i++)if(a(i-1)<=0&&a(i)>0){s=i;break}for(let i=0;i<1000;i+=4)pk=Math.max(pk,Math.abs(a(i)));c.globalAlpha=pk>1e-4?1:.3;for(let i=0;i<420;i+=2)c.lineTo(i/418*w,Math.min(h-2,Math.max(2,h/2-a(s+i)*h*1.05)))}c.stroke()}c.globalAlpha=1;draw();requestAnimationFrame(tick)}
 new ResizeObserver(keys).observe($('keys'));
 const old=ls('vierklang-jetzt');if(old)old.f=lift(old.f);if(old&&good(old.f)&&typeof old.name==='string'){old.f[ID.srun]=0;use(old.f,old.name,old.cur==='x'||(old.cur||'')[0]==='u'&&!mine[old.cur.slice(1)]?'x':old.cur||'x',old.pat||(/^f\d+$/.test(old.cur)?T.pats[+old.cur.slice(1)]:''),false)}else load('f32');
-say('Taste antippen und losspielen. Play im Sequencer startet die Sequenz.');showTab('Klang');keys();tick();
+say('Tap a key and play. Play in the sequencer starts the sequence.');showTab('Sound');keys();tick();
 window.claude?.hot?.snapshot?.(()=>({name,pat,f:[...F]}));window.claude?.hot?.ready?.(d=>{if(d&&good(d.f=lift(d.f)))use(d.f,d.name,'x',d.pat)});
 }
 </script></body></html>

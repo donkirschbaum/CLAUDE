@@ -74,10 +74,10 @@ struct Vco {
     }
 };
 
-// ---------------------------------------------------------------- Filter: 2-Pol-Tiefpass, nichtlinear, selbstschwingend
+// ---------------------------------------------------------------- Filter: 2-Pol, nichtlinear, selbstschwingend. Typ 0 LP, 1 BP, 2 HP, 3 Notch
 struct Filter {
     float s1 = 0, s2 = 0, bp = 0;
-    float tick(float x, float g, float res, float drive)
+    float tick(float x, float g, float res, float drive, int type = 0)
     {
         if (drive > 0) { const float k = 1.f + 5.f * drive; x = softclip(x * k) * (1.f + 0.25f * drive) / std::sqrt(k); }
         const float k = 2.f - 2.06f * res;
@@ -88,7 +88,12 @@ struct Filter {
         s1 = 1.6f * softclip((2.f * v1 - s1) / 1.6f);        // Sättigung im Resonanzpfad
         s2 = 2.f * v2 - s2;
         s2 = clampf(s2, -6.f, 6.f);
-        return v2 * (1.f + 0.5f * res);
+        switch (type) {
+            case 1: return v1 * (0.8f + 0.5f * std::max(0.f, k));
+            case 2: return (x - k * v1 - v2) * (1.f + 0.2f * res);
+            case 3: return x - std::max(0.f, k) * v1;
+            default: return v2 * (1.f + 0.5f * res);
+        }
     }
 };
 struct OnePole { float z = 0; float lp(float x, float a) { z += a * (x - z); return z; } float hp(float x, float a) { return x - lp(x, a); } };

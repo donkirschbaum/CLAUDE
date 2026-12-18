@@ -1,6 +1,6 @@
 # VIERKLANG – vierstimmiger Hybrid-Synth (AU/VST3)
 
-Polyphoner Synthesizer für den Mac (Apple Silicon und Intel). Der Aufbau orientiert sich am Korg minilogue xd: zwei VCOs, ein dritter digitaler Oszillator, 2-Pol-Filter, drei Effekte gleichzeitig, 16-Step-Sequencer mit vier Motion-Spuren. Klangmodelle, Oberfläche, Name und Presets sind eigenständig; es besteht keine Verbindung zu Korg.
+Polyphoner Synthesizer für den Mac (Apple Silicon und Intel). Der Aufbau orientiert sich am Korg minilogue xd: zwei VCOs, ein dritter digitaler Oszillator, 2-Pol-Multimode-Filter, drei Effekte gleichzeitig, 16-Step-Sequencer mit vier Motion-Spuren. Klangmodelle, Oberfläche, Name und Presets sind eigenständig; es besteht keine Verbindung zu Korg.
 
 ![VIERKLANG](docs/screenshot.png)
 ![Sequencer](docs/sequencer.png)
@@ -20,7 +20,8 @@ Polyphoner Synthesizer für den Mac (Apple Silicon und Intel). Der Aufbau orient
 - 128 eigene Sequenzen, eine pro Klang, dazu 32 stimmgeführte Akkordfolgen; frei austauschbar und um eigene erweiterbar
 - Noten beliebig lang ziehen, auch über mehrere Steps
 - Zurück/Vor durch alle Änderungen
-- Tempo-Regler und Host-Sync in der Kopfzeile, Audio-Export der Sequenz per Ziehen in die DAW (im Web als WAV-Datei)
+- Filter umschaltbar: LP, BP, HP, Notch
+- Master Tune (±24 Halbtöne), Tempo-Regler und Host-Sync in der Kopfzeile, Audio-Export der Sequenz per Ziehen in die DAW (im Web als WAV-Datei)
 - 128 eigene Presets in 8 Gruppen, eigene Presets speichern
 - Import eigener `.mnlgxdprog`- und `.mnlgxdlib`-Dateien (es liegen keine fremden Klänge bei)
 

@@ -55,9 +55,9 @@ static const char* const kPat[128] = {
 // ---- Akkordwerkzeug
 struct ToolChord { const char* name; const char* suffix; int n, iv[5]; };
 constexpr int TOOLCHORDS = 20;
-static const ToolChord kTool[TOOLCHORDS] = { {"Dur","",3,{0,4,7}}, {"Moll","m",3,{0,3,7}}, {"Dur 7 (Dominant)","7",4,{0,4,7,10}}, {"Moll 7","m7",4,{0,3,7,10}}, {"Maj 7","maj7",4,{0,4,7,11}},
-    {"Moll 9","m9",5,{0,3,7,10,14}}, {"Maj 9","maj9",5,{0,4,7,11,14}}, {"Dominant 9","9",5,{0,4,7,10,14}}, {"Dur 6","6",4,{0,4,7,9}}, {"Moll 6","m6",4,{0,3,7,9}}, {"add9","add9",4,{0,4,7,14}},
-    {"sus2","sus2",3,{0,2,7}}, {"sus4","sus4",3,{0,5,7}}, {"7sus4","7sus4",4,{0,5,7,10}}, {"Vermindert","dim",3,{0,3,6}}, {"Halbvermindert","m7b5",4,{0,3,6,10}}, {"Übermäßig","aug",3,{0,4,8}}, {"Moll Maj 7","mMaj7",4,{0,3,7,11}}, {"Quinte","(5)",2,{0,7}}, {"Oktave","",2,{0,12}} };
+static const ToolChord kTool[TOOLCHORDS] = { {"Major","",3,{0,4,7}}, {"Minor","m",3,{0,3,7}}, {"Dominant 7","7",4,{0,4,7,10}}, {"Minor 7","m7",4,{0,3,7,10}}, {"Major 7","maj7",4,{0,4,7,11}},
+    {"Minor 9","m9",5,{0,3,7,10,14}}, {"Major 9","maj9",5,{0,4,7,11,14}}, {"Dominant 9","9",5,{0,4,7,10,14}}, {"Major 6","6",4,{0,4,7,9}}, {"Minor 6","m6",4,{0,3,7,9}}, {"add9","add9",4,{0,4,7,14}},
+    {"sus2","sus2",3,{0,2,7}}, {"sus4","sus4",3,{0,5,7}}, {"7sus4","7sus4",4,{0,5,7,10}}, {"Diminished","dim",3,{0,3,6}}, {"Half-diminished","m7b5",4,{0,3,6,10}}, {"Augmented","aug",3,{0,4,8}}, {"Minor Major 7","mMaj7",4,{0,3,7,11}}, {"Fifth","(5)",2,{0,7}}, {"Octave","",2,{0,12}} };
 inline int chordNotes(int type, int root, int inv, int* out)     // Umkehrung: unterste Töne eine Oktave hoch
 {
     const ToolChord& c = kTool[type]; for (int i = 0; i < c.n; ++i) out[i] = root + c.iv[i] + (i < inv && inv < c.n ? 12 : 0); return c.n;
@@ -69,7 +69,7 @@ inline std::string chordName(const Seq& q, int s)
     if (!cnt) return ""; if (mask == 1 << (low % 12)) return nn[low % 12];
     for (int r = 0; r < 12; ++r) { const int root = (low + r) % 12; for (int t = 0; t < 19; ++t) { int m = 0; for (int i = 0; i < kTool[t].n; ++i) m |= 1 << ((root + kTool[t].iv[i]) % 12); if (m == mask) return std::string(nn[root]) + kTool[t].suffix + (r ? std::string("/") + nn[low % 12] : ""); } }
     for (int t = 0; t < 18; ++t) { int m = 0; for (int i = 0; i < kTool[t].n; ++i) m |= 1 << ((low + kTool[t].iv[i]) % 12); if (kTool[t].n > 3 && (mask | 1 << ((low + 7) % 12)) == m) return std::string(nn[low % 12]) + kTool[t].suffix; }   // ohne Quinte
-    return std::to_string(cnt) + " Töne";
+    return std::to_string(cnt) + " notes";
 }
 
 
@@ -105,7 +105,7 @@ inline bool parseChord(const std::string& t, int& bass, int* pcs)
 // 32 ausnotierte Akkordfolgen. Format: Name|Steplänge Swing|Rhythmus je Akkord|Akkorde
 //   Rhythmus: x alle, b Bass, u Oberstimmen, 1 2 3 einzelne Oberstimme, - halten, . Pause
 constexpr int PROGS = 32, NPAT = 128 + PROGS;
-static const char* const kPatCats[10] = {"Bass","Lead","Flächen","Tasten","Gezupft","Streicher & Bläser","Sequenz & Arp","Perkussion & FX","Akkordfolgen, lang","Akkordfolgen, rhythmisch"};
+static const char* const kPatCats[10] = {"Bass","Lead","Pads","Keys","Plucks","Strings & Brass","Sequence & Arp","Percussion & FX","Chord Progressions, Long","Chord Progressions, Rhythmic"};
 static const char* const kProg[PROGS] = {
 "Kaminabend|7 0|x---|Fmaj9 Em7 Am9 Gadd9","Silberstreif|7 0|x---|Cmaj9 Am9 Fmaj9 G7sus4","Fernweh|7 0|x---|Am9 Fmaj9 Cmaj9 Em7","Winterlicht|7 0|x---|Dm9 Bbmaj9 Fmaj9 Cadd9",
 "Nachhauseweg|7 0|x-|Cmaj7 G/B Am7 Em7 Fmaj7 C/E Dm7 G7sus4","Blaue Fensterläden|7 0|x---|Ebmaj9 Cm9 Abmaj9 Bb7sus4","Sommerregen|7 0|x-|Fmaj9 Fm6 Em7 Am9 Dm9 G9 Cmaj9 C7","Stilles Wasser|7 0|x---|Gmaj9 Bm7 Em9 Cmaj9",

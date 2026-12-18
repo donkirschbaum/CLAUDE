@@ -93,6 +93,13 @@ int main(int argc, char** argv) {
         Patch p = factory(0); p.p[pSRes] = 2; p.p[pSLen] = 16; Bouncer b; b.begin(p, 48000, 125, 2, true); CHECK(b.total() == 184320, "Exportlänge %lld", b.total()); std::vector<float> x((size_t)b.total()), y(x); b.render(x.data(), y.data(), (int)x.size());
         float pk = 0, seam = 0, mx = 0; for (float v : x) pk = std::max(pk, std::fabs(v)); for (size_t i = 1; i < x.size(); ++i) mx = std::max(mx, std::fabs(x[i] - x[i - 1])); seam = std::fabs(x[0] - x.back()); CHECK(pk > .05f && seam <= mx * 1.5f + .01f, "Loop-Naht %.4f (max %.4f)", seam, mx);
         b.begin(p, 44100, 120, 1, false); std::vector<float> u((size_t)b.total()), w(u); b.render(u.data(), w.data(), (int)u.size()); float head = 0, end = 0; for (int i = 0; i < 4410; ++i) { head = std::max(head, std::fabs(u[(size_t)i])); end = std::max(end, std::fabs(u[u.size() - 1 - (size_t)i])); } CHECK(head > .03f && end < 1e-3f, "Export mit Ausklang %.3f %.5f", head, end); }
+    { // Filtertypen: Durchlass bei 1/8, 1 und 8 mal Eckfrequenz; Master Tune
+        const float fs = 96000, fc = 1000; const char* nm[4] = {"LP","BP","HP","Notch"}; float r[4][3];
+        for (int ty = 0; ty < 4; ++ty) for (int q = 0; q < 3; ++q) { Filter f; const float w = fc * (q == 0 ? .125f : q == 1 ? 1.f : 8.f); float pk = 0; for (int i = 0; i < 48000; ++i) { const float y = f.tick(.1f * std::sin(TAU * w * (float)i / fs), std::tan(PI * fc / fs), .2f, 0, ty); if (i > 24000) pk = std::max(pk, std::fabs(y)); } r[ty][q] = 20 * std::log10(pk / .1f + 1e-6f); }
+        for (int ty = 0; ty < 4; ++ty) std::printf("Filter %-5s %6.1f %6.1f %6.1f dB\n", nm[ty], r[ty][0], r[ty][1], r[ty][2]);
+        CHECK(r[0][0] > -2 && r[0][2] < -30, "LP"); CHECK(r[1][0] < -10 && r[1][1] > -4 && r[1][2] < -10, "BP"); CHECK(r[2][0] < -30 && r[2][2] > -2, "HP"); CHECK(r[3][0] > -2 && r[3][1] < -25 && r[3][2] > -2, "Notch");
+        for (int m : {-24, 24}) { Patch p = plain(); p.p[pMTune] = (float)m; load(e, p); e.prepare(48000); L.clear(); R.clear(); e.noteOn(69, 1); run(e, 1); const float w = 440 * std::exp2((float)m / 12); CHECK(std::fabs(pitchOf(9600, 48000) / w - 1) < .003f, "Master Tune %d: %.1f", m, pitchOf(9600, 48000)); }
+    }
     // Werksbank
     std::set<std::string> names; std::vector<float> lv; double cpu = 0, aud = 0;
     for (int i = 0; i < 128; ++i) {
