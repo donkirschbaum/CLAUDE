@@ -35,7 +35,16 @@ Step Length Mod  Einschalten, dann Balken malen: Mitte = unverändert, oben bis 
                  Eine Spur mit z. B. 7 Steps verschiebt sich gegen eine Sequenz mit 16.
 Echo Throw       Gedrückt halten: alles geht mit vollem Pegel ins Echo.
 Freeze Reverb    Friert den Hall ein.      FX Only   Nimmt das Direktsignal weg.
-Dub Filter       Hochpass über alles, der klassische Dub-Griff.
+Dub Filter       Filter über alles, umschaltbar: LP, HP oder BP, dazu Reso. Klick auf den
+                 aktiven Typ schaltet es aus. Bleibt beim Presetwechsel stehen.
+Global Tune      Stimmt alles um bis zu +/- 24 Halbtöne, Sequenz und Tasten.
+Global Step Length  Streckt oder kürzt alle Steps gemeinsam (x 0,1 bis x 64).
+                 "Length to All" gibt allen Steps die Länge des gewählten Steps.
+- C3 +           Über der Tastatur: tiefste Taste von C1 bis C5 einstellen.
+MIDI Map         Einschalten, Regler, Step oder Balken anklicken, am Controller drehen, fertig.
+                 "Remove" löst eine Zuordnung, "Clear All" alle. Gespeichert wird im Projekt.
+                 Ohne Controller-Mapping: In Ableton am Gerät auf "Configure" klicken und den
+                 Regler im Plugin bewegen, dann ist er für MIDI, Makros und Automation da.
 Doppelklick auf einen Regler = Grundwert. Umschalt + Ziehen = fein.
 
 Eigene Klänge und Sequenzen: ~/Library/Application Support/DUBKAMMER/Eigene.json

@@ -31,12 +31,14 @@ g("reverb",("von","Reverb",0,1,1,"b",""),("vsi","Size",0,1,.6,"f","%"),("vde","D
 g("pan",("aon","Auto-Pan",0,1,0,"b",""),("ara","Rate",0,12,8,"c",DIV),("ade","Depth",0,1,.5,"f","%"),("apa","Tremolo / Pan",0,1,1,"f","%"))
 g("pump",("uon","Pump",0,1,0,"b",""),("ude","Depth",0,1,.5,"f","%"),("ura","Rate",0,12,8,"c",DIV),("ush","Release",0,1,.5,"f","%"))
 g("lofi",("lon","Lo-Fi",0,1,0,"b",""),("lbi","Bits",4,16,12,"f","bit"),("lra","Sample Rate",1000,44100,22000,"e","Hz"),("lhi","Tape Hiss",0,1,.15,"f","%"),("lcr","Crackle",0,1,.15,"f","%"),("lmi","Mix",0,1,.6,"f","%"))
-g("out",("hpf","Dub Filter High-Pass",20,4000,20,"e","Hz"),("lpf","Dub Filter Low-Pass",200,20000,20000,"e","Hz"),("hre","Dub Filter Resonance",0,1,.2,"f","%"),("dry","Dry Level",0,1,1,"f","%"),("wid","Width",0,2,1.1,"f","%"),("glu","Compressor",0,1,.3,"f","%"),("lev","Sound Level",-30,24,0,"f","dB"))
+g("out",("hpf","Low Cut",20,4000,20,"e","Hz"),("lpf","High Cut",200,20000,20000,"e","Hz"),("hre","Cut Resonance",0,1,.2,"f","%"),("dry","Dry Level",0,1,1,"f","%"),("wid","Width",0,2,1.1,"f","%"),("glu","Compressor",0,1,.3,"f","%"),("lev","Sound Level",-30,24,0,"f","dB"))
 # Ab hier nicht Teil eines Klang-Presets
 g("seq",("sra","Rate",0,12,2,"c",DIV),("sle","Sequence Length",1,64,16,"i",""),("ssw","Swing",0,1,0,"f","%"),("sga","Gate",.1,2,1,"f","%"),("bpm","Tempo",40,220,122,"f","BPM"),
   ("mvo","Velocity Mod",0,1,0,"b",""),("mvl","Velocity Mod Steps",1,64,16,"i",""),("mvd","Velocity Mod Depth",0,1,1,"f","%"),
   ("mlo","Step Length Mod",0,1,0,"b",""),("mll","Step Length Mod Steps",1,64,16,"i",""),("mld","Step Length Mod Depth",0,1,1,"f","%"))
-g("global",("son","Sequencer Run",0,1,0,"b",""),("hst","Host Sync",0,1,1,"b",""),("sro","Root Note",36,72,53,"i","Note"),("ske","Keys While Running",0,1,0,"c","Transpose|Play Along"),("hol","Hold Chord",0,1,0,"b",""),("thr","Echo Throw",0,1,0,"b",""),("frz","Freeze Reverb",0,1,0,"b",""),("kil","FX Only",0,1,0,"b",""),("vol","Volume",0,1,.7,"f","%"))
+g("global",("son","Sequencer Run",0,1,0,"b",""),("hst","Host Sync",0,1,1,"b",""),("sro","Root Note",36,72,53,"i","Note"),("ske","Keys While Running",0,1,0,"c","Transpose|Play Along"),("hol","Hold Chord",0,1,0,"b",""),("thr","Echo Throw",0,1,0,"b",""),("frz","Freeze Reverb",0,1,0,"b",""),("kil","FX Only",0,1,0,"b",""),("vol","Volume",0,1,.7,"f","%"),
+  ("tun","Global Tune",-24,24,0,"i","st"),("gsl","Global Step Length",.1,64,1,"e","x"),("koc","Keyboard Octave",-2,2,0,"i",""),
+  ("dft","Dub Filter Type",0,3,2,"c","Off|LP|HP|BP"),("dfc","Dub Filter Cutoff",20,20000,20,"e","Hz"),("dfr","Dub Filter Resonance",0,1,.25,"f","%"))
 SOUND = [p for p in P if p[0] not in ("seq","global")]
 SEQ = [p for p in P if p[0]=="seq"]
 IDS = [p[1] for p in P]

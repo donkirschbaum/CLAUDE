@@ -77,7 +77,7 @@ DubkammerEditor::DubkammerEditor (DubkammerProcessor& p)
 }
 DubkammerEditor::~DubkammerEditor()
 {
-    stopTimer(); proc.keys.allNotesOff (1);
+    stopTimer(); proc.keys.allNotesOff (1); proc.setLearn ({});
     for (int i = 0; i < NP; ++i) if (grabbed[(size_t) i]) proc.param (i)->endChangeGesture();
     if (auto* t = proc.param (pthr); t->getValue() > .5f) t->setValueNotifyingHost (0);   // der Wurf-Knopf darf nicht hängen bleiben
 }
@@ -104,15 +104,17 @@ void DubkammerEditor::event (const juce::var& e)
     }
     else if (t == "user") { auto f = userFile(); f.getParentDirectory().createDirectory(); f.replaceWithText (e["s"].toString()); }
     else if (t == "export") { bar.setVisible (! bar.isVisible()); resized(); }
+    else if (t == "map") proc.setMap (e["m"].toString());
+    else if (t == "learn") proc.setLearn (e["k"].toString());
     else if (t == "go") proc.force = true;
     else if (t == "ready") { ready = true; sendAll(); }
 }
 
 void DubkammerEditor::sendAll()
 {
-    version = proc.stateVersion.load(); juce::Array<juce::var> p, s; for (int i = 0; i < NP; ++i) { sent[(size_t) i] = proc.value (i); p.add (sent[(size_t) i]); }
+    version = proc.stateVersion.load(); mapSeen = proc.mapVersion.load(); stepSeen = proc.stepVersion.load(); juce::Array<juce::var> p, s; for (int i = 0; i < NP; ++i) { sent[(size_t) i] = proc.value (i); p.add (sent[(size_t) i]); }
     float a[MAXSTEP][STEPF]; proc.getSteps (a); for (auto& r : a) for (float v : r) s.add (v);
-    auto* all = new juce::DynamicObject(); all->setProperty ("p", p); all->setProperty ("s", s); all->setProperty ("c", proc.uiInfo); all->setProperty ("u", userFile().loadFileAsString());
+    auto* all = new juce::DynamicObject(); all->setProperty ("p", p); all->setProperty ("s", s); all->setProperty ("c", proc.uiInfo); all->setProperty ("map", proc.getMap()); all->setProperty ("u", userFile().loadFileAsString());
     auto* o = new juce::DynamicObject(); o->setProperty ("all", juce::var (all)); web.emitEventIfBrowserIsVisible ("nat", juce::var (o));
 }
 
@@ -122,5 +124,7 @@ void DubkammerEditor::timerCallback()
     auto* o = new juce::DynamicObject(); const juce::var msg (o); juce::Array<juce::var> m, l, p;
     for (auto& x : proc.meter) m.add (x.load()); for (int i = 0; i < 128; ++i) if (proc.lit[(size_t) (i / 32)].load() >> (i % 32) & 1u) l.add (i);
     for (int i = 0; i < NP; ++i) if (const float v = proc.value (i); std::abs (v - sent[(size_t) i]) > 1e-6f) { sent[(size_t) i] = v; juce::Array<juce::var> q; q.add (i); q.add (v); p.add (juce::var (q)); }
+    if (const int v = proc.mapVersion.load(); v != mapSeen) { mapSeen = v; o->setProperty ("map", proc.getMap()); }
+    if (const int v = proc.stepVersion.load(); v != stepSeen) { stepSeen = v; float a[MAXSTEP][STEPF]; proc.getSteps (a); juce::Array<juce::var> s; for (auto& r : a) for (float x : r) s.add (x); o->setProperty ("s", s); }
     o->setProperty ("m", m); o->setProperty ("l", l); if (! p.isEmpty()) o->setProperty ("p", p); web.emitEventIfBrowserIsVisible ("nat", msg);
 }

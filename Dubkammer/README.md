@@ -6,10 +6,12 @@ Dub-Chord-Synthesizer mit Sequencer und eingebauter Effektkette. Web-Version und
 
 - **Akkorde**: 26 Akkordtypen auf einer Taste, mit Umkehrung, vier Lagen, Strum und Grundton im Bass, 24 Stimmen
 - **Klang**: zwei Oszillatoren mit 7 Wellen, Sub, Rauschen, 5 Filtertypen, zwei Hüllkurven, zwei LFOs
-- **Effekte**: Space Echo mit drei Köpfen und Federhall, Tape Delay, Reverse, Hall mit Shimmer und Freeze, Drive, Phaser, Chorus, Auto-Pan/Tremolo, Pump, Lo-Fi, Dub-Filter, Kompressor
+- **Effekte**: Space Echo mit drei Köpfen und Federhall, Tape Delay, Reverse, Hall mit Shimmer und Freeze, Drive, Phaser, Chorus, Auto-Pan/Tremolo, Pump, Lo-Fi, Dub-Filter (LP, HP, BP), Kompressor
 - **200 Klänge und 200 Sequenzen** in 10 Kategorien, eins zu eins zugeordnet und frei tauschbar
 - **Sequencer**: bis 64 Schritte, je Schritt Ton, Akkord, Anschlag, Länge (bis 64 Schritte), Zufall, Echo-Wurf und Reverse
 - **Modulation**: optionale Spuren für Velocity und Step Length, ein Balken je Step, eigene Länge von 1 bis 64 Steps
+- **Global**: Tune +/- 24 Halbtöne und Step Length für alle Steps
+- **MIDI Map**: jeder Regler, Schalter, Step und Modulations-Balken lässt sich auf einen Controller legen
 - **Host-Schalter**: Tempo, Start und Position der DAW, im Browser per MIDI-Clock
 - **Audio-Export**: nahtloser Loop oder mit Ausklang, im Plugin direkt auf die Spur ziehen, im Browser als WAV
 

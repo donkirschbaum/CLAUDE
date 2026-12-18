@@ -1,13 +1,15 @@
 // DUBKAMMER – Plugin-Hülle um den Klangkern
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
+#include <map>
 #include "Render.h"
 #include "Bank.h"
 
-class DubkammerProcessor : public juce::AudioProcessor
+class DubkammerProcessor : public juce::AudioProcessor, private juce::Timer
 {
 public:
     DubkammerProcessor();
+    ~DubkammerProcessor() override { stopTimer(); }
     void prepareToPlay (double, int) override;
     void releaseResources() override {}
     bool isBusesLayoutSupported (const BusesLayout&) const override;
@@ -37,6 +39,11 @@ public:
     struct Job { std::array<float, dub::NP> p {}; float steps[dub::MAXSTEP][dub::STEPF] {}; double bpm = 120, rate = 48000; int bars = 4, trans = 0; bool loop = true; juce::String name; juce::String key() const; };
     Job exportJob (int bars, bool loop) const;
     static bool render (const Job&, const juce::File&, const std::function<bool()>& cancelled);
+    // MIDI-Mapping. Schlüssel: "p:<Regler>" oder "s:<Schritt>:<Feld>", Wert: Kanal * 128 + CC. Läuft auch bei geschlossenem Fenster.
+    void setMap (const juce::String& text);
+    juce::String getMap() const;
+    void setLearn (const juce::String& key);
+    std::atomic<int> mapVersion { 0 }, stepVersion { 0 };
     std::atomic<bool> force { false };                    // Start trotz stehender DAW
     juce::MidiKeyboardState keys;
     juce::String uiInfo;                                  // Namen der geladenen Presets, von der Oberfläche gepflegt
@@ -53,5 +60,13 @@ private:
     float steps[dub::MAXSTEP][dub::STEPF] {};
     mutable juce::SpinLock lock;
     std::atomic<bool> dirty { true };
+    struct Cc { int id, value; };
+    void timerCallback() override;
+    void applyCc (Cc, bool mayLearn);
+    juce::AbstractFifo fifo { 1024 };
+    std::array<Cc, 1024> ccs {};
+    juce::CriticalSection mapLock;
+    std::map<juce::String, int> map;
+    juce::String learn;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DubkammerProcessor)
 };

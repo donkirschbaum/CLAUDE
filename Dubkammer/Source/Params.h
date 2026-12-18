@@ -3,7 +3,7 @@
 namespace dub {
 struct Param { const char *id, *name, *group; float min, max, def; char kind; const char* info; };
 enum Pid {
-po1w, po1o, po1l, po2w, po2o, po2s, po2d, po2l, psub, pnoi, ppw, pfat, pdri, pspr, pfty, pcut, pres, pfdr, pfen, pfky, pfve, pfa, pfd, pfs, pfr, paa, pad, pas, par, pl1w, pl1r, pl1c, pl1p, pl2w, pl2r, pl2p, pl2a, pcty, pcin, pcsp, pcst, pcoc, pcba, pgli, pdon, pdam, pdto, pdmi, ppon, ppra, ppde, ppfb, ppmi, pcon, pcra, pcde, pcmi, pron, prti, prse, prfb, prle, peon, pemo, peti, pefb, peba, petr, pewo, pese, pele, pesp, pton, pttl, pttr, ptfb, ptpp, pthp, ptlp, ptsa, ptwo, ptse, ptle, ptdu, pvon, pvsi, pvde, pvda, pvlo, pvpr, pvsh, pvmo, pvmi, paon, para, pade, papa, puon, pude, pura, push, plon, plbi, plra, plhi, plcr, plmi, phpf, plpf, phre, pdry, pwid, pglu, plev, psra, psle, pssw, psga, pbpm, pmvo, pmvl, pmvd, pmlo, pmll, pmld, pson, phst, psro, pske, phol, pthr, pfrz, pkil, pvol, NP };
+po1w, po1o, po1l, po2w, po2o, po2s, po2d, po2l, psub, pnoi, ppw, pfat, pdri, pspr, pfty, pcut, pres, pfdr, pfen, pfky, pfve, pfa, pfd, pfs, pfr, paa, pad, pas, par, pl1w, pl1r, pl1c, pl1p, pl2w, pl2r, pl2p, pl2a, pcty, pcin, pcsp, pcst, pcoc, pcba, pgli, pdon, pdam, pdto, pdmi, ppon, ppra, ppde, ppfb, ppmi, pcon, pcra, pcde, pcmi, pron, prti, prse, prfb, prle, peon, pemo, peti, pefb, peba, petr, pewo, pese, pele, pesp, pton, pttl, pttr, ptfb, ptpp, pthp, ptlp, ptsa, ptwo, ptse, ptle, ptdu, pvon, pvsi, pvde, pvda, pvlo, pvpr, pvsh, pvmo, pvmi, paon, para, pade, papa, puon, pude, pura, push, plon, plbi, plra, plhi, plcr, plmi, phpf, plpf, phre, pdry, pwid, pglu, plev, psra, psle, pssw, psga, pbpm, pmvo, pmvl, pmvd, pmlo, pmll, pmld, pson, phst, psro, pske, phol, pthr, pfrz, pkil, pvol, ptun, pgsl, pkoc, pdft, pdfc, pdfr, NP };
 static const Param kParams[NP] = {
     {"o1w", "Wave 1", "osc1", 0.f, 6.f, 0.f, 'c', "Saw|Pulse|Triangle|Sine|Supersaw|Organ|FM Bell"},
     {"o1o", "Octave 1", "osc1", -2.f, 2.f, 0.f, 'i', ""},
@@ -112,9 +112,9 @@ static const Param kParams[NP] = {
     {"lhi", "Tape Hiss", "lofi", 0.f, 1.f, 0.15f, 'f', "%"},
     {"lcr", "Crackle", "lofi", 0.f, 1.f, 0.15f, 'f', "%"},
     {"lmi", "Mix", "lofi", 0.f, 1.f, 0.6f, 'f', "%"},
-    {"hpf", "Dub Filter High-Pass", "out", 20.f, 4000.f, 20.f, 'e', "Hz"},
-    {"lpf", "Dub Filter Low-Pass", "out", 200.f, 20000.f, 20000.f, 'e', "Hz"},
-    {"hre", "Dub Filter Resonance", "out", 0.f, 1.f, 0.2f, 'f', "%"},
+    {"hpf", "Low Cut", "out", 20.f, 4000.f, 20.f, 'e', "Hz"},
+    {"lpf", "High Cut", "out", 200.f, 20000.f, 20000.f, 'e', "Hz"},
+    {"hre", "Cut Resonance", "out", 0.f, 1.f, 0.2f, 'f', "%"},
     {"dry", "Dry Level", "out", 0.f, 1.f, 1.f, 'f', "%"},
     {"wid", "Width", "out", 0.f, 2.f, 1.1f, 'f', "%"},
     {"glu", "Compressor", "out", 0.f, 1.f, 0.3f, 'f', "%"},
@@ -139,6 +139,12 @@ static const Param kParams[NP] = {
     {"frz", "Freeze Reverb", "global", 0.f, 1.f, 0.f, 'b', ""},
     {"kil", "FX Only", "global", 0.f, 1.f, 0.f, 'b', ""},
     {"vol", "Volume", "global", 0.f, 1.f, 0.7f, 'f', "%"},
+    {"tun", "Global Tune", "global", -24.f, 24.f, 0.f, 'i', "st"},
+    {"gsl", "Global Step Length", "global", 0.1f, 64.f, 1.f, 'e', "x"},
+    {"koc", "Keyboard Octave", "global", -2.f, 2.f, 0.f, 'i', ""},
+    {"dft", "Dub Filter Type", "global", 0.f, 3.f, 2.f, 'c', "Off|LP|HP|BP"},
+    {"dfc", "Dub Filter Cutoff", "global", 20.f, 20000.f, 20.f, 'e', "Hz"},
+    {"dfr", "Dub Filter Resonance", "global", 0.f, 1.f, 0.25f, 'f', "%"},
 };
 static constexpr int NSOUND = 114, NSEQP = 11, SEQ0 = 114;  // erst Klang-, dann Sequenz-, dann globale Werte
 struct Chord { const char* name; int n; int iv[6]; };

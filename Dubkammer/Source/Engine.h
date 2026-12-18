@@ -69,7 +69,7 @@ public:
     void reset() {
         for (auto& v : vo) v = Voice(); for (auto* l : {&echo, &dl, &dr, &revb[0], &revb[1], &chb[0], &chb[1], &pre[0], &pre[1], &shb}) l->clear();
         for (auto& l : fdn) l.clear(); for (auto& c : dif) for (auto& l : c) l.clear(); for (auto& l : spr) l.clear(); for (auto& l : spa) l.clear();
-        std::memset(ap, 0, sizeof ap); std::memset(pfbz, 0, sizeof pfbz); for (auto& f : mf) for (auto& x : f) x = Svf(); for (auto& o : op) o = OnePole(); std::memset(&st, 0, sizeof st); st.gr = 1; st.revN = sr;
+        std::memset(ap, 0, sizeof ap); std::memset(pfbz, 0, sizeof pfbz); for (auto& f : mf) for (auto& x : f) x = Svf(); for (auto& o : op) o = OnePole(); std::memset(&st, 0, sizeof st); st.gr = 1; st.revN = sr; st.dm = -1;
         eT = tL = tR = 0; std::memcpy(S, P, sizeof S);
     }
     void noteOn(int n, float v) {
@@ -98,8 +98,8 @@ private:
     float sr = 44100, isr = 1 / 44100.f, kS = .02f, kSlow = .002f; Sine sn; Rng rng; Voice vo[MAXV]; uint32_t clock = 0;
     bool keys[128] = {}, hostOn = false, waitHost = false, wasSeq = false, wasF = false, wasHold = false; int lastKey = 48, trans = 0; long lastK = -1; double beat = 0; float lastPit = 48, arm = 0;
     float thrT = 0, rvT = 0, thrE = 0, rvE = 0, bL[CH], bR[CH], lfo1 = 0, lfo2 = 0, lh1 = 0, lh2 = 0, eT = 0, tL = 0, tR = 0;
-    Line echo, dl, dr, revb[2], chb[2], pre[2], dif[2][4], fdn[8], shb, spr[2], spa[10]; float ap[2][6], pfbz[2]; Svf mf[4][2]; OnePole op[40];
-    struct { float ph1, ph2, pph, cph, w1, w2, w3, wn, rp, revN, env, duck, gr, lhL, lhR, lc, crk, nenv, shp, rmod, me, md, mv, mi, pk, er, dfL, dfR, rx[8], sl, srr, g1; } st{};
+    Line echo, dl, dr, revb[2], chb[2], pre[2], dif[2][4], fdn[8], shb, spr[2], spa[10]; float ap[2][6], pfbz[2]; Svf mf[6][2]; OnePole op[40];
+    struct { float ph1, ph2, pph, cph, w1, w2, w3, wn, rp, revN, env, duck, gr, lhL, lhR, lc, crk, nenv, shp, rmod, me, md, mv, mi, pk, er, dfL, dfR, rx[8], sl, srr, g1, dw; int dm; } st{};
 
     void rel(int k) { for (auto& v : vo) if (v.act && v.key == k) { v.key = -1; if (v.delay > 0) { v.act = false; } v.ae.off(); v.fe.off(); } }
     void resync() { const double sb = beatsOf(P[psra]); lastK = (long)std::floor(beat / sb) + 1; while (start(lastK, sb) >= beat - 1e-4) --lastK; }
@@ -154,7 +154,7 @@ private:
                     auto lane = [&](int len_, int f) { const long m = (long)clampf(P[len_] + .5f, 1, MAXSTEP); return step[((lastK % m) + m) % m][f]; };
                     const float vel = P[pmvo] > .5f ? s[3] * (1 - P[pmvd] * (1 - lane(pmvl, 8))) : s[3], sl = P[pmlo] > .5f ? clampf(s[4] * std::exp2(6 * (lane(pmll, 9) - .5f) * P[pmld]), .05f, 64) : s[4];
                     if (vel < .01f) continue;
-                    const long g = (long)(sl * P[psga] * (float)sb / bps * sr); chord((int)P[psro] + trans + (int)std::lround(s[1]), (int)std::lround(s[2]), vel, g < 200 ? 200 : g, -2);
+                    const long g = (long)(clampf(sl * P[pgsl], .05f, 64) * P[psga] * (float)sb / bps * sr); chord((int)P[psro] + trans + (int)std::lround(s[1]), (int)std::lround(s[2]), vel, g < 200 ? 200 : g, -2);
                     thrT = s[5] > .5f ? 1.f : 0.f; rvT = s[6] > .5f ? 1.f : 0.f;
                 }
             }
@@ -180,9 +180,9 @@ private:
             if (!v.act) continue; if (v.delay > 0) { v.delay -= n; continue; } if (v.off >= 0) { v.off -= n; if (v.off < 0) { v.key = -1; v.ae.off(); v.fe.off(); } }
             if (v.ae.st != 3 && v.note < 128) lit[v.note] = 1; v.pit += ((float)v.note - v.pit) * gk;
             const float a = v.ae.tick(aA, aD, P[pas], aR), e = v.fe.tick(fA, fD, P[pfs], fR); if (v.ae.st == 0) { v.act = false; continue; }
-            const float base = v.pit + L2 * S[pl2p] * S[pl2p] * 2 + v.dr1 * S[pdri] * .12f; auto inc = [&](float nn) { return 440.f * std::exp2((nn - 69) / 12) * isr; };
+            const float tp = v.pit + S[ptun], base = tp + L2 * S[pl2p] * S[pl2p] * 2 + v.dr1 * S[pdri] * .12f; auto inc = [&](float nn) { return 440.f * std::exp2((nn - 69) / 12) * isr; };
             const float d1 = inc(base + oct1), d2 = inc(base + oct2 + v.dr2 * S[pdri] * .1f), ds = inc(base - 12);
-            const float oc = S[pfen] * e * 6 + S[pl1c] * L1 * 2.5f + S[pfky] * (v.pit - 60) / 12 + S[pfve] * (v.vel > 0 ? (clampf(v.vel * 2.2f, 0, 1) - 1) * 2.f : 0) + v.dr2 * S[pdri] * .15f;
+            const float oc = S[pfen] * e * 6 + S[pl1c] * L1 * 2.5f + S[pfky] * (tp - 60) / 12 + S[pfve] * (v.vel > 0 ? (clampf(v.vel * 2.2f, 0, 1) - 1) * 2.f : 0) + v.dr2 * S[pdri] * .15f;
             const float fc = clampf(S[pcut] * std::exp2(oc), 20, sr * .45f), g = std::tan(PI * fc * isr); const float amp = a * a * v.vel * trem * .5f, da = (amp - v.lastG) / fn; float gg = v.lastG; v.lastG = amp;
             const float pn = v.pan * S[pspr], gl = std::sqrt(.5f * (1 - pn)) * 1.4142f, gr = std::sqrt(.5f * (1 + pn)) * 1.4142f, l1 = S[po1l], l2 = S[po2l], ls = S[psub], ln = S[pnoi], nm = 1 / (1 + .35f * S[pfdr]);
             for (int i = 0; i < n; ++i) {
@@ -216,6 +216,9 @@ private:
         const float vdk = frz ? 1.f : coef(900 + 13000 * (1 - S[pvda]) * (1 - S[pvda])), vlk = coef(S[pvlo]), vpd = 1 + S[pvpr] * .001f * sr, vin = S[pvon] * (frz ? 0.f : 1.f), vlv = S[pvmi] * 1.5f, shm = frz ? 0.f : S[pvsh] * .55f, shw = .09f * sr;
         // --- Ausgang
         const float hF = std::tan(PI * clampf(S[phpf], 16, sr * .4f) * isr), lF = std::tan(PI * clampf(S[plpf], 100, sr * .42f) * isr), hk = 1.41f - 1.25f * S[phre]; const bool hOn = S[phpf] > 21.5f, lpOn = S[plpf] < 19000;
+        // Dub-Filter: Typwechsel wird kurz ausgeblendet, an den Anschlägen (HP unten, LP oben) ist es ganz aus
+        int dty = (int)clampf(P[pdft] + .5f, 0, 3); if ((dty == 2 && S[pdfc] < 21.5f) || (dty == 1 && S[pdfc] > 19000)) dty = 0; const float dF = std::tan(PI * clampf(S[pdfc], 16, sr * .42f) * isr), dk3 = 1.41f - 1.3f * S[pdfr], dst = 1.f / (.008f * sr);
+        if (s.dm < 0) { s.dm = dty; s.dw = dty ? 1.f : 0.f; } if (s.dm == 0 && dty) { s.dm = dty; for (int c = 0; c < 2; ++c) mf[4][c] = mf[5][c] = Svf(); } const bool dKeep = dty == s.dm; const int dNow = s.dm;
         const double bt = beat; const float bstep = bps * isr; auto ph = [&](float d, int i) { const double q = (bt - bps * (fn - (float)i) * isr) / (double)beatsOf(d); return (float)(q - std::floor(q)); }; (void)bstep;
         const float dry = S[pdry] * (1 - S[pkil]), kf = coef(8), kA = 1 - std::exp(-isr / .006f), kRl = 1 - std::exp(-isr / .16f), gA = 1 - std::exp(-isr / .012f), gR = 1 - std::exp(-isr / .22f), lb = std::exp2(S[plbi] - 1), lstep = S[plra] * isr, lm = S[plmi] * S[plon], vol = S[pvol] * std::pow(10.f, S[plev] * .05f) * 1.25f;
         float pkL = 0, pkR = 0;
@@ -257,11 +260,16 @@ private:
                 const float lv = std::fabs(m[0]) * 4; s.nenv += ((lv > 1 ? 1 : lv) - s.nenv) * (lv > s.nenv ? .002f : .000012f); if (rng.uni() < 9 * isr * S[plcr]) s.crk = rng.bi() * (.3f + rng.uni()); const float cr = s.crk * .12f * S[plcr]; s.crk *= -.72f; const float h = op[30].hp(rng.bi(), .25f) * .03f * S[plhi]; const float nz = (h + cr) * s.nenv * S[plon]; m[0] += nz; m[1] += nz * .9f + op[31].lp(h, .5f) * .3f * s.nenv;
             }
             for (int c = 0; c < 2; ++c) { float l, b, h; if (hOn) { mf[0][c].run(m[c], hF, hk, l, b, h); mf[1][c].run(h, hF, 1.3f, l, b, m[c]); } if (lpOn) { mf[2][c].run(m[c], lF, hk, l, b, h); mf[3][c].run(l, lF, 1.3f, m[c], b, h); } }
+            if (dNow) {
+                s.dw = clampf(s.dw + (dKeep ? dst : -dst), 0, 1);
+                for (int c = 0; c < 2; ++c) { float l, b, h, y; mf[4][c].run(m[c], dF, dk3, l, b, h); if (dNow == 1) { mf[5][c].run(l, dF, 1.3f, y, b, h); } else if (dNow == 2) { float u; mf[5][c].run(h, dF, 1.3f, l, u, y); } else { float u; mf[5][c].run(b * dk3, dF, 1.6f, l, u, h); y = u * 1.6f * 1.6f; } m[c] += (y - m[c]) * s.dw; }
+            }
             const float mid = .5f * (m[0] + m[1]), sd = .5f * (m[0] - m[1]) * S[pwid]; float yl = mid + sd, yr = mid - sd; yl -= op[32].lp(yl, kf * .25f); yr -= op[33].lp(yr, kf * .25f);
             const float a = std::fabs(yl) > std::fabs(yr) ? std::fabs(yl) : std::fabs(yr); s.pk += (a - s.pk) * (a > s.pk ? gA : gR); const float th = .5f - .36f * S[pglu], red = s.pk > th ? std::pow(s.pk / th, -.65f * S[pglu]) : 1.f, mk = (1 + .7f * S[pglu]) * red * vol; yl *= mk; yr *= mk;
             auto lim = [](float z) { const float b = std::fabs(z); if (b < .7f) return z; const float y = .7f + .28f * (float)std::tanh((b - .7f) / .28f); return z < 0 ? -y : y; }; yl = lim(yl); yr = lim(yr); if (!(yl == yl) || !(yr == yr)) { yl = yr = 0; bad = true; }
             oL[i] = yl; oR[i] = yr; if (std::fabs(yl) > pkL) pkL = std::fabs(yl); if (std::fabs(yr) > pkR) pkR = std::fabs(yr); if (lvl > s.mi) s.mi = lvl; else s.mi *= .9994f;
         }
+        if (!dKeep && s.dw <= 0) { s.dm = dty; for (int c = 0; c < 2; ++c) mf[4][c] = mf[5][c] = Svf(); }
         if (bad) { bad = false; reset(); }
         meter[0] = pkL > meter[0] ? pkL : meter[0] * .985f; meter[1] = pkR > meter[1] ? pkR : meter[1] * .985f; meter[3] = s.mi; meter[4] = s.me; meter[5] = s.md; meter[6] = s.mv; meter[7] = eT * isr; meter[8] = (float)hm; meter[9] = thrE; meter[10] = (float)beat; meter[11] = P[pson] > .5f && !waitHost ? (float)(lastK % 4194304) : -1.f;
         meter[12] = P[pbpm]; meter[13] = waitHost && P[pson] > .5f ? 1.f : 0.f; meter[15] = (float)trans; if (P[pson] < .5f || waitHost) meter[2] = -1;

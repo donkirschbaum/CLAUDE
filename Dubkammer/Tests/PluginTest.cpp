@@ -13,8 +13,8 @@ struct Window : juce::Timer
     Window() { e->setTopLeftPosition (0, 0); e->addToDesktop (juce::ComponentPeer::windowAppearsOnTaskbar); e->setVisible (true); startTimer (1000); }
     void timerCallback() override
     {
-        if (++n == 5) p.param (idx ("hpf"))->setValueNotifyingHost (p.param (idx ("hpf"))->convertTo0to1 (900)); if (n < 14) return;
-        float s[dub::MAXSTEP][dub::STEPF]; p.getSteps (s); std::cout << "son " << p.value (idx ("son")) << " hpf " << p.value (idx ("hpf")) << " cut " << p.value (idx ("cut")) << " Schritt1 " << s[0][0] << " Info " << p.uiInfo.toStdString() << std::endl; stopTimer(); e.reset(); juce::MessageManager::getInstance()->stopDispatchLoop();
+        if (++n == 5) p.param (idx ("dfc"))->setValueNotifyingHost (p.param (idx ("dfc"))->convertTo0to1 (900)); if (n == 11) { p.prepareToPlay (48000, 480); juce::AudioBuffer<float> b (2, 480); juce::MidiBuffer m; m.addEvent (juce::MidiMessage::controllerEvent (1, 50, 100), 0); p.processBlock (b, m); } if (n < 14) return;
+        float s[dub::MAXSTEP][dub::STEPF]; p.getSteps (s); std::cout << "son " << p.value (idx ("son")) << " dfc " << p.value (idx ("dfc")) << " map " << p.getMap().toStdString() << " cut " << p.value (idx ("cut")) << " Schritt1 " << s[0][0] << " Info " << p.uiInfo.toStdString() << std::endl; stopTimer(); e.reset(); juce::MessageManager::getInstance()->stopDispatchLoop();
     }
 };
 int main (int argc, char** argv)
@@ -45,6 +45,13 @@ int main (int argc, char** argv)
         DubkammerProcessor p; Head h; h.bpm = 97; p.setPlayHead (&h); p.setPlayConfigDetails (0, 2, 48000, 480); p.prepareToPlay (48000, 480); p.param (idx ("son"))->setValueNotifyingHost (1); juce::AudioBuffer<float> b (2, 480); auto run = [&] (int n) { for (int k = 0; k < n; ++k) { juce::MidiBuffer m; p.processBlock (b, m); h.ppq += 480. / 48000 * h.bpm / 60; } };
         h.play = false; run (50); check (p.meter[13].load() > .5f && p.meter[2].load() < 0, "Host an: wartet, bis die DAW startet"); p.force = true; run (5); check (p.meter[13].load() < .5f && p.meter[2].load() >= 0, "Play startet trotz stehender DAW");
         check (p.meter[12].load() == 97.f && p.meter[14].load() > .5f, "Host an: Tempo der DAW"); p.param (idx ("hst"))->setValueNotifyingHost (0); run (3); check (p.meter[12].load() == 124.f && p.meter[14].load() < .5f, "Host aus: eigenes Tempo"); p.setPlayHead (nullptr);
+        {   // MIDI-Mapping: lernen, Regler, Schalter, Schritt, speichern
+            DubkammerProcessor q; q.setPlayConfigDetails (0, 2, 48000, 480); q.prepareToPlay (48000, 480); auto cc = [&] (int ch, int n, int v) { juce::MidiBuffer m; m.addEvent (juce::MidiMessage::controllerEvent (ch, n, v), 10); q.processBlock (b, m); for (int k = 0; k < 12; ++k) { juce::Thread::sleep (10); juce::Timer::callPendingTimersSynchronously(); } };
+            q.setLearn ("p:cut"); cc (2, 74, 5); check (q.getMap() == "p:cut=" + juce::String (128 + 74), "Mapping: CC wird gelernt"); std::cout << "        " << q.getMap().toStdString() << std::endl; cc (2, 74, 127); const float hi = q.value (idx ("cut")); cc (2, 74, 0); check (std::abs (hi - 18000) < 1 && std::abs (q.value (idx ("cut")) - 30) < .1f, "Mapping: Regler folgt über den ganzen Bereich"); cc (1, 74, 64); check (q.value (idx ("cut")) < 31, "Mapping: anderer Kanal ist getrennt");
+            q.setMap (q.getMap() + ";s:3:8=20;p:von=21;p:dft=22;Unsinn;p:x=9999"); cc (1, 20, 0); cc (1, 21, 0); cc (1, 22, 127); float s[dub::MAXSTEP][dub::STEPF]; q.getSteps (s); check (s[3][8] == 0 && q.value (idx ("von")) < .5f && q.value (idx ("dft")) == 3, "Mapping: Schritt, Schalter und Auswahl");
+            juce::MemoryBlock m; q.getStateInformation (m); DubkammerProcessor r; r.setStateInformation (m.getData(), (int) m.getSize()); check (r.getMap() == q.getMap() && r.getMap().contains ("s:3:8=20"), "Mapping wird im Projekt gespeichert");
+            q.setNonRealtime (true); juce::MidiBuffer mm; mm.addEvent (juce::MidiMessage::controllerEvent (2, 74, 127), 0); q.processBlock (b, mm); check (q.value (idx ("cut")) > 17999, "Mapping: wirkt beim Offline-Export sofort");
+        }
         auto f = juce::File::createTempFile ("wav"); const auto j = p.exportJob (4, true); const bool ok = DubkammerProcessor::render (j, f, [] { return false; }); juce::WavAudioFormat w; std::unique_ptr<juce::AudioFormatReader> rd (w.createReaderFor (f.createInputStream().release(), true));
         check (ok && rd != nullptr && rd->lengthInSamples == std::lround (16 * 60. / 124 * 48000) && rd->bitsPerSample == 24 && rd->numChannels == 2, j.name.toStdString().c_str()); rd.reset(); f.deleteFile();
         auto e = j; for (auto& s : e.steps) s[0] = 0; check (! DubkammerProcessor::render (e, f, [] { return false; }), "Leere Sequenz wird nicht exportiert");

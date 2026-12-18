@@ -49,7 +49,7 @@ private:
     DubkammerProcessor& proc;
     std::array<float, dub::NP> sent {};
     std::array<bool, dub::NP> grabbed {};
-    bool ready = false; int version = 0;
+    bool ready = false; int version = 0, mapSeen = 0, stepSeen = 0;
     juce::WebBrowserComponent web;
     ExportBar bar;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DubkammerEditor)

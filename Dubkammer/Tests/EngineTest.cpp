@@ -1,6 +1,7 @@
 // Prüft den Klangkern: alle 200 Sounds mit ihrer Sequenz, Pegel, Stabilität, Hänger. "levels" schreibt Tools/levels.json.
 #include "../Source/Render.h"
 #include "../Source/Bank.h"
+#include <array>
 #include <chrono>
 #include <cstdio>
 #include <string>
@@ -34,6 +35,12 @@ int main(int argc, char** argv) {
     { auto run = [&](auto setup, long* on) { Engine e; loadSound(e, 0); loadSeq(e, 0); e.P[pson] = 1; setup(e); e.prepare(sr); double s = 0; long c = 0; for (int b = 0; b < 800; ++b) { e.process(L.data(), R.data(), 480); for (int k = 0; k < 480; ++k) s += L[(size_t)k] * L[(size_t)k]; for (int k = 0; k < 128; ++k) c += e.lit[k]; } if (on) *on = c; return s; };
       long a0, a1, a2, a3; const double n0 = run([](Engine&) {}, &a0), n1 = run([](Engine& e) { e.P[pmvo] = e.P[pmlo] = 1; }, &a1), z = run([](Engine& e) { e.P[pmvo] = 1; for (auto& s : e.step) s[8] = 0; }, nullptr); run([](Engine& e) { e.P[pmlo] = 1; for (auto& s : e.step) s[9] = 1; }, &a2); run([](Engine& e) { e.P[pmlo] = 1; e.P[pmll] = 3; e.step[0][9] = 1; }, &a3);
       if (n0 != n1 || a0 != a1 || z > 1e-6 || a2 < a0 * 4 || a3 <= a0 || a3 >= a2) { printf("Modulation: %g %g %g, %ld %ld %ld %ld\n", n0, n1, z, a0, a1, a2, a3); ++fail; } }
+    // Dub-Filter: misst Tiefen, Mitten und Höhen eines breiten Klangs je Typ
+    { auto bands = [&](int type, float fc) { Engine e; loadSound(e, 0); for (int p : {peon, pvon, pcon, pton}) e.P[p] = 0; e.P[pcut] = 18000; e.P[pas] = 1; e.P[pdft] = (float)type; e.P[pdfc] = fc; e.P[pglu] = 0; e.prepare(sr); e.noteOn(36, 1); std::array<double, 3> r{}; OnePole a, b; for (int k = 0; k < 200; ++k) { e.process(L.data(), R.data(), 480); for (int i = 0; i < 480; ++i) { const float lo = a.lp(L[(size_t)i], .026f), hi = L[(size_t)i] - b.lp(L[(size_t)i], .41f); r[0] += lo * lo; r[2] += hi * hi; r[1] += (L[(size_t)i] - lo - hi) * (L[(size_t)i] - lo - hi); } } return r; };
+      const auto o = bands(0, 1000), l = bands(1, 300), h = bands(2, 3000), b = bands(3, 1000), n = bands(2, 20); if (l[2] > o[2] * .15 || l[0] < o[0] * .3 || h[0] > o[0] * .02 || h[2] < o[2] * .3 || b[0] > o[0] * .3 || b[2] > o[2] * .7 || b[1] < o[1] * .1 || std::fabs(n[0] / o[0] - 1) > .02) { printf("Dub-Filter %g %g %g | %g %g %g | %g %g %g | %g %g %g\n", o[0], o[1], o[2], l[0], l[1], l[2], h[0], h[1], h[2], b[0], b[1], b[2]); ++fail; } }
+    // Global Tune: +12 verdoppelt die Frequenz. Global Step Length: streckt alle Schritte
+    { auto zc = [&](float t) { Engine e; e.P[pcty] = 0; e.P[po1w] = 3; e.P[po2l] = e.P[psub] = e.P[peon] = e.P[pvon] = e.P[pdri] = e.P[pdon] = 0; e.P[pas] = 1; e.P[ptun] = t; e.prepare(sr); e.noteOn(60, 1); int c = 0; float q = 0; for (int k = 0; k < 100; ++k) { e.process(L.data(), R.data(), 480); for (int i = 0; i < 480; ++i) { if (q <= 0 && L[(size_t)i] > 0) ++c; q = L[(size_t)i]; } } return c; }; const int a = zc(0), u = zc(12), d = zc(-24); if (std::abs(a - 262) > 3 || std::abs(u - 523) > 4 || std::abs(d - 65) > 2) { printf("Tune %d %d %d\n", a, u, d); ++fail; }
+      auto on = [&](float g) { Engine e; loadSound(e, 0); loadSeq(e, 0); e.P[pson] = 1; e.P[pgsl] = g; e.prepare(sr); long c = 0; for (int k = 0; k < 800; ++k) { e.process(L.data(), R.data(), 480); for (int i = 0; i < 128; ++i) c += e.lit[i]; } return c; }; const long x = on(1), y = on(3), z = on(.3f); if (y < x * 2.4 || z > x * .6) { printf("Global Length %ld %ld %ld\n", x, y, z); ++fail; } }
     // Export: exakte Länge, Ton ab dem Anfang, glatte Nahtstelle, Ausklang endet still
     for (int i : {0, 7, 100, 120, 199}) for (int mode = 0; mode < 2; ++mode) {
         Render r; loadSound(r.e, i); loadSeq(r.e, i); r.e.prepare(sr); r.sr = sr; r.begin(2, r.e.P[pbpm], mode == 0, 0); std::vector<float> o; int n; while ((n = r.next(L.data(), R.data(), 512)) >= 0) o.insert(o.end(), L.begin(), L.begin() + n);
