@@ -54,6 +54,17 @@ jobs:
           cp "$f" "SHRUTHI-4-$VERSION.rfm1"
           ls -la SHRUTHI-4-*.rfm1
 
+      - name: Build the web version (the browser emulator, same firmware)
+        run: |
+          python3 base/tools/build.py app --web --release "$VERSION"
+          rm -rf web-out && mkdir -p web-out
+          cp -r app/build/emu/. web-out/
+          cp -r app/build/fonts web-out/fonts
+          rm -rf web-out/o2 web-out/web
+          sed -i 's#\.\./fonts/#fonts/#g' web-out/index.html
+          ls -la web-out
+          (cd web-out && zip -qr ../SHRUTHI-4-Web.zip .)
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -71,6 +82,7 @@ jobs:
           name: SHRUTHI-4-rfm1
           path: |
             ShruthiFM1/SHRUTHI-4-*.rfm1
+            ShruthiFM1/web-out
             ShruthiFM1/sim/*.png
             ShruthiFM1/rfm1-test/*.png
 
@@ -80,4 +92,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete shruthi-fm1-latest --yes --cleanup-tag || true
-          gh release create shruthi-fm1-latest SHRUTHI-4-*.rfm1 --latest=false --title "SHRUTHI-4 für das FM-1 – neuester Build" --notes "Shruthi XT als 4-stimmige FM-1-Firmware. SHRUTHI-4-$VERSION.rfm1: in der RemoteFM1-App unter Firmware > Add firmware… hinzufügen, oder auf remotefm1.com ziehen. Automatisch gebaut aus ${GITHUB_SHA::7}." --target "$GITHUB_SHA"
+          gh release create shruthi-fm1-latest SHRUTHI-4-*.rfm1 SHRUTHI-4-Web.zip --latest=false --title "SHRUTHI-4 für das FM-1 – neuester Build" --notes "Shruthi XT als 4-stimmige FM-1-Firmware. SHRUTHI-4-$VERSION.rfm1: in der RemoteFM1-App unter Firmware > Add firmware… hinzufügen, oder auf remotefm1.com ziehen. SHRUTHI-4-Web.zip: Browser-Version (entpacken, index.html über einen Webserver öffnen). Automatisch gebaut aus ${GITHUB_SHA::7}." --target "$GITHUB_SHA"
