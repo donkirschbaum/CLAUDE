@@ -1,0 +1,32 @@
+Six Skins – Installation auf dem Mac
+====================================
+
+1. ZIP entpacken.
+2. Rechtsklick auf "Install.command" > Öffnen > Öffnen.
+   Das Skript kopiert Plugin (VST3 und AU) nach ~/Library/Audio/Plug-Ins/, die
+   Standalone-App nach Programme und entfernt die macOS-Sperre
+   (das Plugin ist nicht bei Apple notarisiert).
+   Blockt macOS das Skript: Terminal öffnen, "bash " tippen, die Datei
+   Install.command hineinziehen, Enter.
+3. Ableton Live: Einstellungen > Plug-Ins > VST3 bzw. Audio Units einschalten > Neu scannen.
+4. Plug-Ins > donkirschbaum > Six Skins auf eine MIDI-Spur ziehen.
+
+Bedienung (alle Beschriftungen sind englisch)
+---------------------------------------------
+Host             An: Tempo, Position, Start und Stopp kommen aus der DAW.
+Steps            Tippen setzt oder löscht, seitlich ziehen malt. Die Ebenen Velocity, Pitch,
+                 Stroke, Chance, Ratchet und Timing bearbeiten dieselben Steps.
+Spurzeile        M = Mute, S = Solo, Rnd = Zufall nur für diese Spur, dann Länge (1-64),
+                 Raster und Laufrichtung.
+Key              An: alles rastet auf Root Key und Scale ein. Samples mit erkannter Tonart
+                 werden auf den Root Key verschoben (Follow Root Key).
+Engine           Jedes Modul (Exciter, Resonator, Body, Oscillator, Noise, Sampler, Filter)
+                 lässt sich je Spur ein- und ausschalten und frei mischen.
+Sampler          Audiodatei auf eine Spur ziehen. Sie wird analysiert und mit Tonart in der
+                 Library gespeichert. Die Root-Auswahl korrigiert eine falsche Erkennung.
+Drag-Leiste      Unten im Fenster: Mix, 6 Stems oder MIDI als 4-Takt-Loop in die DAW ziehen.
+MIDI-Noten       Spur 1-6: ab Note 36 Open, ab 48 Slap, ab 60 Mute, ab 72 Bass.
+Ausgänge         Main, sechs Einzelspuren und FX Return.
+Doppelklick auf einen Regler = Grundwert. Umschalt + Ziehen = fein.
+
+Eigene Presets und Samples: ~/Library/Application Support/Six Skins

@@ -1,0 +1,4 @@
+// Every effect at every corner of its range must stay bounded and die away
+import {boot} from './host.mjs';import {ENUM,ENGINES,engineParams} from '../shared/spec.mjs';let fail=0,n=0;
+for(let ty=1;ty<16;ty++){let mx=0,tl=0;for(const a of[0,.5,1])for(const b of[0,.5,1])for(const c of[0,.5,1]){const h=boot();h.engine(0,'Snare');h.set(0,'e1t',ty);h.set(0,'e1a',a);h.set(0,'e1b',b);h.set(0,'e1c',c);h.set(0,'e1m',1);h.set(0,'srev',0);h.m.trigger(0,1,0,0);const o=h.render(96000*2,1)[2];let p=0,t=0;o.forEach((v,i)=>{v=isFinite(v)?Math.abs(v):1e9;p=Math.max(p,v);if(i>96000*1.8)t=Math.max(t,v)});mx=Math.max(mx,p);tl=Math.max(tl,t);n++}
+const bad=mx>12||tl>(ty===11?.6:.3);if(bad)fail++;console.log(ENUM.fx[ty].padEnd(12),'peak',mx.toFixed(2),'after 3.6s',tl.toFixed(4),bad?'FAIL':'')}console.log({n,fail});process.exit(fail?1:0);

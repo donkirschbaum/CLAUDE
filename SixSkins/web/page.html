@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Six Skins groovebox</title>
+<meta name="claude:search" content="Percussion groovebox in the browser: a six-track step sequencer with synthesized congas, bongos, cajon, cowbell, djembe, tabla and more, plus a sampler. The player taps steps, turns knobs, browses 200 sound presets and 200 rhythm presets, randomizes and exports WAV stems or MIDI. Red lacquer hardware look with a black step grid; a drum machine, beat maker or rhythm composer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--red:#b22d1a;--red2:#8d2012;--deep:#5f150b;--ink:#1c1210;--blk:#17100f;--cell:#302422;--bone:#f0e7da;--bone2:#ddd0be;--mute:#6b574c;--tc:#ff7a59;--disp:"Barlow Condensed","Arial Narrow",sans-serif}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--red);color:#fff;font:500 15px/1.4 Barlow,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+button,select,input{font:600 15px/1 var(--disp);color:inherit;letter-spacing:.01em}
+button,select{min-height:38px;border:0;border-radius:6px;padding:0 12px;background:var(--red2);color:#fff;cursor:pointer;touch-action:manipulation}
+select{padding:0 8px;-webkit-appearance:none;appearance:none;text-overflow:ellipsis}select option{background:#2a1d1a;color:#fff}
+button:active{transform:translateY(1px)}button[aria-pressed=true]{background:#fff;color:var(--ink)}
+:focus-visible{outline:3px solid #ffd45c;outline-offset:2px}button:disabled{opacity:.45;cursor:default}
+main,header{max-width:1280px;margin:auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding-top:12px}.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+h1{font:700 30px/1 var(--disp);margin:0 10px 0 0}
+#play{min-width:84px;min-height:46px;background:#fff;color:var(--ink);font-size:18px}#play[aria-pressed=true]{background:#ffd45c}
+.nav{display:flex;flex:1 1 260px;background:var(--deep);border-radius:6px}.nav button{background:none}.nav .nm{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px}
+.glob{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:8px 6px;align-items:end;padding:12px 0}
+.knob{display:grid;align-content:start;justify-items:center;gap:3px;touch-action:none;cursor:ns-resize;user-select:none;-webkit-user-select:none;border-radius:6px;font:600 13px/1.1 var(--disp);text-align:center}
+.knob i{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 50% 50%,var(--kf,#2a1a16) 0 57%,transparent 58%),conic-gradient(from 225deg,var(--kv,#fff) calc(var(--v)*270deg),var(--kb,#7a1c0f) 0 270deg,transparent 0);position:relative}
+.knob i::after{content:"";position:absolute;left:calc(50% - 1.5px);top:11px;width:3px;height:11px;border-radius:2px;background:var(--kp,#fff);transform-origin:50% 12px;transform:rotate(calc(-135deg + var(--v)*270deg))}
+.knob b{font-weight:600;font-variant-numeric:tabular-nums;font-size:14px}.knob span{opacity:.85}
+.fld{display:grid;gap:4px;font:600 13px/1.1 var(--disp)}.fld select{width:100%}
+</style>
+<header>
+  <div class="bar"><h1>Six Skins</h1>
+    <button id="play" aria-pressed="false">Play</button>
+    <button id="undo" aria-label="Undo">Undo</button><button id="redo" aria-label="Redo">Redo</button>
+    <button id="host" aria-pressed="false" title="Follow the DAW tempo and transport">Host</button>
+    <div class="nav"><button id="gprev" aria-label="Previous preset">&#9664;</button><button class="nm" id="gname">Preset</button><button id="gnext" aria-label="Next preset">&#9654;</button></div>
+    <button id="gsave">Save</button><button id="rall">Random All</button><button id="rsnd">Random Sounds</button><button id="export">Export</button>
+  </div>
+  <div class="glob" id="glob"></div>
+</header>
+<style>
+.seq{background:var(--blk);padding:12px 0 16px}.seq>div{max-width:1280px;margin:auto;padding:0 16px}
+.tools{gap:8px;margin-bottom:10px}.seq button,.seq select{background:var(--cell)}.seq button[aria-pressed=true]{background:#fff}.seq .nav{background:var(--cell)}
+.row{display:grid;grid-template-columns:392px 1fr;gap:10px;align-items:center;padding:4px 0;border-top:1px solid #2a1e1c}
+.hd{display:grid;grid-template-columns:1fr 34px 34px 38px 44px 54px 44px;gap:4px}.hd button,.hd select{padding:0 4px;min-height:40px;text-align:center}
+.hd .tn{text-align:left;padding:0 8px;display:flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap;background:none;border:2px solid transparent;font-size:16px}.hd .tn::before{content:"";flex:none;width:12px;height:22px;border-radius:3px;background:var(--tc);opacity:calc(.45 + var(--m,0)*.55)}.hd .tn[aria-pressed=true]{background:#3a2c29;color:#fff;border-color:var(--tc)}
+.hd .mu[aria-pressed=true]{background:#e2482c;color:#fff}.hd .so[aria-pressed=true]{background:#ffd45c;color:var(--ink)}
+.steps{display:grid;grid-template-columns:repeat(16,1fr);gap:4px}.st{height:44px;border-radius:5px;background:var(--cell);position:relative;overflow:hidden;cursor:pointer;touch-action:pan-y;font:600 13px/1 var(--disp)}
+.vals .st{touch-action:none}.st:nth-child(4n+1){background:#443431}.st.no{opacity:.25}.st::before{content:"";position:absolute;inset:auto 0 0;height:calc(var(--h)*100%);background:var(--tc);opacity:var(--o,1)}
+.st u{position:absolute;inset:auto 0 4px;text-align:center;text-decoration:none;color:var(--ink);pointer-events:none}.st.off u{color:#a8948d}.st.cur{box-shadow:inset 0 0 0 3px #fff}
+@media(max-width:900px){.row{grid-template-columns:1fr;gap:5px;padding:8px 0}}
+@media(max-width:700px){#modes{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}#modes button{flex:none}}
+@media(max-width:600px){.steps{grid-template-columns:repeat(8,1fr)}.st{height:38px}h1{width:100%}.hd{grid-template-columns:1fr 34px 34px 36px 38px 50px 38px}}
+.hint{color:#b9a59d;margin:10px 0 0;font-size:14px}
+</style>
+<section class="seq" aria-label="Sequencer"><div>
+  <div class="bar tools"><div class="nav"><button id="sprev" aria-label="Previous pattern">&#9664;</button><button class="nm" id="sname">Pattern</button><button id="snext" aria-label="Next pattern">&#9654;</button></div><button id="ssave">Save</button><button id="rseq">Random Sequence</button></div>
+  <div class="bar tools" id="modes"></div>
+  <div id="rows"></div><p class="hint" id="hint"></p>
+</div></section>
+<style>
+main{padding-top:14px;padding-bottom:40px}.tabs{gap:6px;margin-bottom:12px}.pads{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}.pads button{min-height:54px;background:var(--tc);color:var(--ink);font-size:18px;touch-action:none}
+.mods{columns:3 340px;column-gap:12px}.card{break-inside:avoid;background:var(--bone);color:var(--ink);border-radius:8px;padding:10px 12px;margin:0 0 12px;--kf:#2a1a16;--kv:#b22d1a;--kb:#cdbfac;--kp:#f0e7da}
+.card h2{font:700 19px/38px var(--disp);margin:0;display:flex;justify-content:space-between;gap:8px}.card h2 button{background:var(--bone2);color:var(--mute);min-width:56px}.card h2 button[aria-pressed=true]{background:var(--red);color:#fff}
+.card select,.card .b{background:var(--bone2);color:var(--ink)}.card .b[aria-pressed=true]{background:var(--ink);color:#fff}
+.ks{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:12px 6px;padding-top:6px}.ks .w{grid-column:span 2;align-self:center}.ks .b{align-self:center;padding:0 4px;line-height:1.05}
+#wave{width:100%;height:96px;display:block;background:#241815;border-radius:6px;touch-action:none;cursor:ew-resize}.drop{border:2px dashed #a8937e;border-radius:8px;padding:8px}.drop.on{border-color:var(--red);background:#fff}
+.sb{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}.sb p{margin:0;flex:1 1 100%;font-size:14px}
+dialog{border:0;border-radius:10px;background:var(--bone);color:var(--ink);padding:16px;width:min(640px,calc(100vw - 24px));max-height:88%;overflow:auto}dialog::backdrop{background:#170d0bcc}
+dialog h2{font:700 24px/1 var(--disp);margin:0 0 12px}dialog button,dialog select{background:var(--bone2);color:var(--ink)}dialog button.go{background:var(--red);color:#fff}dialog button[aria-pressed=true]{background:var(--ink);color:#fff}
+dialog input{width:100%;height:44px;border:2px solid #b8a792;border-radius:6px;background:#fff;color:var(--ink);padding:0 10px;font-size:16px;margin-bottom:10px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px}.chips button{flex:none}.list{max-height:46vh;overflow:auto;margin:0 -4px}.it{display:flex;gap:6px;margin-bottom:4px}.it button:first-child{flex:1;text-align:left;min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:17px}.it small{font:500 14px/1.1 Barlow,sans-serif;opacity:.75;text-align:right}
+.dl{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.dl .fld{flex:1 1 130px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#fff;color:var(--ink);padding:10px 16px;border-radius:8px;font-weight:600;max-width:92vw;z-index:9;box-shadow:0 4px 18px #0007}#toast:empty{display:none}
+</style>
+<main>
+  <div class="bar tabs" id="tabs"></div>
+  <div class="pads" id="pads"></div>
+  <div class="mods" id="mods"></div>
+</main>
+<dialog id="dlg"></dialog><div id="toast" role="status"></div>
+<input type="file" id="file" accept="audio/*,.wav,.aif,.aiff,.mp3,.flac,.ogg,.m4a" hidden><input type="file" id="bank" accept=".json" hidden>
+<script>/*__CORE__*/</script>
+<script>/*__APP__*/</script>
+</body>
+</html>
