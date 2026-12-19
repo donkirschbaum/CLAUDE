@@ -1,0 +1,40 @@
+TIEFGANG – Installation auf dem Mac
+===================================
+
+1. ZIP entpacken.
+2. Rechtsklick auf "Install.command" > Öffnen > Öffnen.
+   Das Skript kopiert TIEFGANG.vst3 und TIEFGANG.component (AU) nach
+   ~/Library/Audio/Plug-Ins/, die Standalone-App nach Programme und entfernt
+   die macOS-Sperre (das Plugin ist nicht bei Apple notarisiert).
+   Blockt macOS das Skript: Terminal öffnen, "bash " tippen, die Datei
+   Install.command hineinziehen, Enter.
+3. Ableton Live: Einstellungen > Plug-Ins > VST3 bzw. Audio Units einschalten > Neu scannen.
+4. Plug-Ins > donkirschbaum > TIEFGANG auf eine MIDI-Spur ziehen.
+
+
+Bedienung (alle Beschriftungen im Plugin sind englisch)
+-------------------------------------------------------
+Generate         Neue Bassline im nächsten freien Take (A bis H). Taste G macht dasselbe.
+Vary             Ändert nur ein paar Noten des aktuellen Takes.
+Lock Rhythm      Rhythmus bleibt, nur die Töne werden neu.
+Lock Notes       Tonfolge bleibt, nur der Rhythmus wird neu.
+Keep             Schützt den Take. Generate überspringt ihn.
+Styles           12 Stile mit eigenem Rhythmus, eigener Tonleiter, eigenem Klang und Tempo.
+                 "Style sets sound" aus = der Klang bleibt beim Stilwechsel.
+Line             Density, Movement, Offbeat, Octave Jumps, Slides, Note Length und Roots formen die
+                 aktuelle Linie weiter, statt sie neu zu würfeln. Von Hand bearbeitete Takes
+                 bleiben unberührt, dort gelten die Regler erst beim nächsten Generate.
+Key, Scale       Wechseln jederzeit, alle Takes ziehen mit.
+Karte            Ins Leere klicken setzt eine Note, anklicken wählt sie, nochmal klicken löscht sie.
+                 Ziehen verschiebt, am rechten Rand ziehen ändert die Länge. Unten: Velocity malen.
+                 "Slide" lässt die gewählte Note in die nächste gleiten.
+Regler           Waagerecht ziehen. Umschalt = fein, Doppelklick = Grundwert.
+Guide Kick       Kick zum Mithören, landet nicht im Export. Duck senkt den Bass auf jedem Schlag ab.
+Host Sync        An: Tempo, Start und Position kommen aus der DAW. Steht die DAW, kannst du mit Play
+                 vorhören.
+Drag MIDI/Audio  Leiste unten: Fläche auf eine Spur ziehen. Dateien liegen in ~/Music/TIEFGANG.
+Andere Synths    "Synth On" ausschalten. In Ableton auf einer zweiten MIDI-Spur "MIDI From" =
+                 TIEFGANG-Spur, darunter TIEFGANG wählen, Monitor auf "In".
+Keys             Play: Tasten spielen den Bass. Transpose: Tasten verschieben die laufende Linie.
+
+Der Export dauert im Hintergrund einen Moment, dann wird die Fläche farbig.

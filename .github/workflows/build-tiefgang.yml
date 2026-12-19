@@ -1,0 +1,66 @@
+name: Build TIEFGANG macOS (AU + VST3)
+
+on:
+  push:
+    paths:
+      - 'Tiefgang/**'
+      - '.github/workflows/build-tiefgang.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: Tiefgang
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Engine test
+        run: clang++ -std=c++17 -O3 -ffast-math -fno-finite-math-only -ISource Tests/EngineTest.cpp -o engine-test && ./engine-test
+
+      - name: "Configure (universal arm64 + x86_64)"
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DTG_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --config Release -j 4
+
+      - name: Plugin test
+        run: $(find build -name TiefgangTest -type f -perm -u+x | head -1)
+
+      - name: Package (ad-hoc signed)
+        run: |
+          A="build/Tiefgang_artefacts/Release"
+          D="dist/TIEFGANG-macOS"
+          mkdir -p "$D"
+          cp -R "$A/VST3/TIEFGANG.vst3" "$A/AU/TIEFGANG.component" "$A/Standalone/TIEFGANG.app" "$D/"
+          codesign --force --deep -s - "$D/TIEFGANG.vst3" "$D/TIEFGANG.component" "$D/TIEFGANG.app"
+          cp packaging/Install.command INSTALLIEREN.txt "$D/"
+          chmod +x "$D/Install.command"
+          lipo -info "$D/TIEFGANG.vst3/Contents/MacOS/TIEFGANG"
+          cp Web/index.html TIEFGANG-Web.html
+          cd dist && ditto -c -k --keepParent TIEFGANG-macOS ../TIEFGANG-macOS.zip
+
+      - name: Validate Audio Unit (auval)
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "dist/TIEFGANG-macOS/TIEFGANG.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 2
+          auval -v aumu Tfgg Dnkb
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TIEFGANG-macOS
+          path: Tiefgang/TIEFGANG-macOS.zip
+
+      - name: Publish as release "tiefgang-latest"
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete tiefgang-latest --yes --cleanup-tag || true
+          gh release create tiefgang-latest TIEFGANG-macOS.zip TIEFGANG-Web.html --latest=false --title "TIEFGANG – neuester Build" --notes "Bassline-Generator mit eingebautem Synth: 12 Stile, 8 Takes, 18 Klaenge, MIDI und Audio per Ziehen. TIEFGANG-macOS.zip: VST3 + AU + Standalone (Apple Silicon und Intel). TIEFGANG-Web.html: Web-Version, im Browser oeffnen. Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: ZIP entpacken, Rechtsklick auf Install.command > Oeffnen (siehe INSTALLIEREN.txt)." --target "$GITHUB_SHA"
