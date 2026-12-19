@@ -175,7 +175,7 @@ private:
         auto k = [&](float t) { return 1 - std::exp(-dt * 4.6f / t); };
         const float aA = dt / P[paa], aD = k(P[pad]), aR = k(P[par]), fA = dt / P[pfa], fD = k(P[pfd]), fR = k(P[pfr]);
         const int w1 = (int)(P[po1w] + .5f), w2 = (int)(P[po2w] + .5f), ft = (int)(P[pfty] + .5f); const float pw = clampf(S[ppw] + S[pl1p] * .4f * L1, .05f, .95f), kr = 2 - 1.93f * std::sqrt(S[pres]), drv = 1 + 5 * S[pfdr];
-        const float trem = 1 - S[pl2a] * (.5f - .5f * L2), oct1 = std::round(P[po1o]) * 12, oct2 = std::round(P[po2o]) * 12 + std::round(P[po2s]) + P[po2d] * .01f, gk = P[pgli] > .001f ? 1 - std::exp(-dt * 4 / P[pgli]) : 1;
+        const float trem = 1 - S[pl2a] * (.5f - .5f * L2), oct1 = std::round(P[po1o]) * 12 + std::round(P[po1s]) + P[po1d] * .01f, oct2 = std::round(P[po2o]) * 12 + std::round(P[po2s]) + P[po2d] * .01f, gk = P[pgli] > .001f ? 1 - std::exp(-dt * 4 / P[pgli]) : 1;
         for (auto& v : vo) {
             if (!v.act) continue; if (v.delay > 0) { v.delay -= n; continue; } if (v.off >= 0) { v.off -= n; if (v.off < 0) { v.key = -1; v.ae.off(); v.fe.off(); } }
             if (v.ae.st != 3 && v.note < 128) lit[v.note] = 1; v.pit += ((float)v.note - v.pit) * gk;

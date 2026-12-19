@@ -3,15 +3,17 @@
 namespace dub {
 struct Param { const char *id, *name, *group; float min, max, def; char kind; const char* info; };
 enum Pid {
-po1w, po1o, po1l, po2w, po2o, po2s, po2d, po2l, psub, pnoi, ppw, pfat, pdri, pspr, pfty, pcut, pres, pfdr, pfen, pfky, pfve, pfa, pfd, pfs, pfr, paa, pad, pas, par, pl1w, pl1r, pl1c, pl1p, pl2w, pl2r, pl2p, pl2a, pcty, pcin, pcsp, pcst, pcoc, pcba, pgli, pdon, pdam, pdto, pdmi, ppon, ppra, ppde, ppfb, ppmi, pcon, pcra, pcde, pcmi, pron, prti, prse, prfb, prle, peon, pemo, peti, pefb, peba, petr, pewo, pese, pele, pesp, pton, pttl, pttr, ptfb, ptpp, pthp, ptlp, ptsa, ptwo, ptse, ptle, ptdu, pvon, pvsi, pvde, pvda, pvlo, pvpr, pvsh, pvmo, pvmi, paon, para, pade, papa, puon, pude, pura, push, plon, plbi, plra, plhi, plcr, plmi, phpf, plpf, phre, pdry, pwid, pglu, plev, psra, psle, pssw, psga, pbpm, pmvo, pmvl, pmvd, pmlo, pmll, pmld, pson, phst, psro, pske, phol, pthr, pfrz, pkil, pvol, ptun, pgsl, pkoc, pdft, pdfc, pdfr, NP };
+po1w, po1o, po1s, po1d, po1l, po2w, po2o, po2s, po2d, po2l, psub, pnoi, ppw, pfat, pdri, pspr, pfty, pcut, pres, pfdr, pfen, pfky, pfve, pfa, pfd, pfs, pfr, paa, pad, pas, par, pl1w, pl1r, pl1c, pl1p, pl2w, pl2r, pl2p, pl2a, pcty, pcin, pcsp, pcst, pcoc, pcba, pgli, pdon, pdam, pdto, pdmi, ppon, ppra, ppde, ppfb, ppmi, pcon, pcra, pcde, pcmi, pron, prti, prse, prfb, prle, peon, pemo, peti, pefb, peba, petr, pewo, pese, pele, pesp, pton, pttl, pttr, ptfb, ptpp, pthp, ptlp, ptsa, ptwo, ptse, ptle, ptdu, pvon, pvsi, pvde, pvda, pvlo, pvpr, pvsh, pvmo, pvmi, paon, para, pade, papa, puon, pude, pura, push, plon, plbi, plra, plhi, plcr, plmi, phpf, plpf, phre, pdry, pwid, pglu, plev, psra, psle, pssw, psga, pbpm, pmvo, pmvl, pmvd, pmlo, pmll, pmld, pson, phst, psro, pske, phol, pthr, pfrz, pkil, pvol, ptun, pgsl, pkoc, pdft, pdfc, pdfr, NP };
 static const Param kParams[NP] = {
     {"o1w", "Wave 1", "osc1", 0.f, 6.f, 0.f, 'c', "Saw|Pulse|Triangle|Sine|Supersaw|Organ|FM Bell"},
     {"o1o", "Octave 1", "osc1", -2.f, 2.f, 0.f, 'i', ""},
+    {"o1s", "Semitone 1", "osc1", -12.f, 12.f, 0.f, 'i', "st"},
+    {"o1d", "Detune 1", "osc1", 0.f, 50.f, 0.f, 'f', "ct"},
     {"o1l", "Level 1", "osc1", 0.f, 1.f, 0.8f, 'f', "%"},
     {"o2w", "Wave 2", "osc2", 0.f, 6.f, 1.f, 'c', "Saw|Pulse|Triangle|Sine|Supersaw|Organ|FM Bell"},
     {"o2o", "Octave 2", "osc2", -2.f, 2.f, 0.f, 'i', ""},
     {"o2s", "Semitone 2", "osc2", -12.f, 12.f, 0.f, 'i', "st"},
-    {"o2d", "Detune", "osc2", 0.f, 50.f, 8.f, 'f', "ct"},
+    {"o2d", "Detune 2", "osc2", 0.f, 50.f, 8.f, 'f', "ct"},
     {"o2l", "Level 2", "osc2", 0.f, 1.f, 0.6f, 'f', "%"},
     {"sub", "Sub", "mix", 0.f, 1.f, 0.2f, 'f', "%"},
     {"noi", "Noise", "mix", 0.f, 1.f, 0.f, 'f', "%"},
@@ -146,7 +148,7 @@ static const Param kParams[NP] = {
     {"dfc", "Dub Filter Cutoff", "global", 20.f, 20000.f, 20.f, 'e', "Hz"},
     {"dfr", "Dub Filter Resonance", "global", 0.f, 1.f, 0.25f, 'f', "%"},
 };
-static constexpr int NSOUND = 114, NSEQP = 11, SEQ0 = 114;  // erst Klang-, dann Sequenz-, dann globale Werte
+static constexpr int NSOUND = 116, NSEQP = 11, SEQ0 = 116;  // erst Klang-, dann Sequenz-, dann globale Werte
 struct Chord { const char* name; int n; int iv[6]; };
 static constexpr int NCHORD = 26;
 static const Chord kChords[NCHORD] = {

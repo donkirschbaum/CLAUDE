@@ -38,8 +38,9 @@ Freeze Reverb    Friert den Hall ein.      FX Only   Nimmt das Direktsignal weg.
 Dub Filter       Filter über alles, umschaltbar: LP, HP oder BP, dazu Reso. Klick auf den
                  aktiven Typ schaltet es aus. Bleibt beim Presetwechsel stehen.
 Random           Würfel neben Sound: neue Sound-Engine, Effekte bleiben. Würfel neben Sequence:
-                 neue Sequenz. "Random All": Sound, Effekte und Sequenz. "Random Effects" im
-                 Tab Effects. Tempo und Lautstärke bleiben, Pfeil links oben macht rückgängig.
+                 neue Sequenz. "Random Effects" im Tab Effects: nur Effekte. "Random All": alle
+                 Klangparameter, auch Tempo, Osc-Tuning, Global Tune, Dub Filter und Modulation.
+                 Volume, Host und Play bleiben. Der Pfeil nach links macht alles rückgängig.
 Global Tune      Stimmt alles um bis zu +/- 24 Halbtöne, Sequenz und Tasten.
 Global Step Length  Streckt oder kürzt alle Steps gemeinsam (x 0,1 bis x 64).
                  "Length to All" gibt allen Steps die Länge des gewählten Steps.

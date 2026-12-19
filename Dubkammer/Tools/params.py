@@ -12,8 +12,8 @@ P = []
 def g(group, *rows):
     for r in rows: P.append((group,)+r)
 # id, Name, min, max, Grundwert, Art (f linear, e exponentiell, c Auswahl, b Schalter), Einheit oder Auswahl
-g("osc1",("o1w","Wave 1",0,6,0,"c",WAV),("o1o","Octave 1",-2,2,0,"i",""),("o1l","Level 1",0,1,.8,"f","%"))
-g("osc2",("o2w","Wave 2",0,6,1,"c",WAV),("o2o","Octave 2",-2,2,0,"i",""),("o2s","Semitone 2",-12,12,0,"i","st"),("o2d","Detune",0,50,8,"f","ct"),("o2l","Level 2",0,1,.6,"f","%"))
+g("osc1",("o1w","Wave 1",0,6,0,"c",WAV),("o1o","Octave 1",-2,2,0,"i",""),("o1s","Semitone 1",-12,12,0,"i","st"),("o1d","Detune 1",0,50,0,"f","ct"),("o1l","Level 1",0,1,.8,"f","%"))
+g("osc2",("o2w","Wave 2",0,6,1,"c",WAV),("o2o","Octave 2",-2,2,0,"i",""),("o2s","Semitone 2",-12,12,0,"i","st"),("o2d","Detune 2",0,50,8,"f","ct"),("o2l","Level 2",0,1,.6,"f","%"))
 g("mix",("sub","Sub",0,1,.2,"f","%"),("noi","Noise",0,1,0,"f","%"),("pw","Pulse Width",.05,.95,.5,"f","%"),("fat","Supersaw Spread",0,1,.35,"f","%"),("dri","Analog Drift",0,1,.25,"f","%"),("spr","Stereo Spread",0,1,.4,"f","%"))
 g("filter",("fty","Type",0,4,1,"c","Low-Pass 12|Low-Pass 24|Band-Pass|High-Pass|Notch"),("cut","Cutoff",30,18000,900,"e","Hz"),("res","Resonance",0,1,.25,"f","%"),("fdr","Drive",0,1,.15,"f","%"),("fen","Envelope",-1,1,.4,"f","%"),("fky","Key Track",0,1,.3,"f","%"),("fve","Velocity",0,1,.35,"f","%"))
 g("fenv",("fa","Attack",.001,4,.002,"e","s"),("fd","Decay",.01,8,.3,"e","s"),("fs","Sustain",0,1,.1,"f","%"),("fr","Release",.01,10,.3,"e","s"))
