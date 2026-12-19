@@ -850,9 +850,13 @@ void ExportTile::paint (juce::Graphics& g)
         g.setColour (ui::mute);
         g.setFont (ui::font (11.5f));
         const double beats = proc.loopBeats (true), bpm = proc.exportBpm();
+        const bool host = proc.hostBpmKnown.load();
         g.drawFittedText ("Export renders " + juce::String (beats / 4.0, std::abs (beats / 4.0 - std::round (beats / 4.0)) < 1e-6 ? 0 : 2)
-                          + " bars at " + juce::String (bpm, 1) + " BPM as WAV, until all tracks repeat.",
-                          txt.toNearestInt(), juce::Justification::topLeft, 4);
+                          + " bars at " + juce::String (bpm, 2) + " BPM, until all tracks repeat.",
+                          txt.removeFromTop (30).toNearestInt(), juce::Justification::topLeft, 2);
+        g.setColour (host ? ui::track[2] : ui::track[1]);
+        g.drawFittedText (host ? "Tempo from host" : "No host tempo received - using Int. Tempo.",
+                          txt.toNearestInt(), juce::Justification::topLeft, 2);
     }
     else if (st == 1)
     {

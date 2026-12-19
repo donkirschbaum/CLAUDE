@@ -207,7 +207,16 @@ public:
         file.deleteFile();
         juce::WavAudioFormat wav;
         std::unique_ptr<juce::OutputStream> stream = std::make_unique<juce::FileOutputStream> (file);
-        auto w = wav.createWriterFor (stream, juce::AudioFormatWriterOptions{}.withSampleRate (sr).withNumChannels (2).withBitsPerSample (24));
+        // ACID-Daten: Tempo, Schlagzahl und 4/4, damit die DAW den Loop nicht raten muss
+        std::unordered_map<juce::String, juce::String> meta {
+            { juce::WavAudioFormat::acidOneShot, "0" }, { juce::WavAudioFormat::acidRootSet, "1" },
+            { juce::WavAudioFormat::acidStretch, "1" }, { juce::WavAudioFormat::acidDiskBased, "0" },
+            { juce::WavAudioFormat::acidizerFlag, "0" }, { juce::WavAudioFormat::acidRootNote, "60" },
+            { juce::WavAudioFormat::acidBeats, juce::String (juce::jmax (1, juce::roundToInt (beats))) },
+            { juce::WavAudioFormat::acidDenominator, "4" }, { juce::WavAudioFormat::acidNumerator, "4" },
+            { juce::WavAudioFormat::acidTempo, juce::String (bpm, 4) } };
+        auto w = wav.createWriterFor (stream, juce::AudioFormatWriterOptions{}.withSampleRate (sr).withNumChannels (2).withBitsPerSample (24)
+                                                  .withMetadataValues (meta));
         const bool ok = w != nullptr && w->writeFromAudioSampleBuffer (loop, 0, total);
         w.reset();
         proc.exportFile = file;
@@ -261,7 +270,7 @@ std::unique_ptr<juce::Thread> ShakerProcessor::makeExportJob()
     const auto name = "Shaker Lab - " + juce::String (juce::roundToInt (bpm)) + " BPM - " + barsTxt + (bars == 1.0 ? " bar - " : " bars - ")
                       + juce::Time::getCurrentTime().formatted ("%Y-%m-%d %H%M%S") + ".wav";
     auto f = juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("Shaker Lab Exports").getChildFile (name);
-    exportInfo = barsTxt + (bars == 1.0 ? " bar" : " bars") + " @ " + juce::String (bpm, 1) + " BPM"
+    exportInfo = barsTxt + (bars == 1.0 ? " bar" : " bars") + " @ " + juce::String (bpm, 2) + " BPM" + (hostBpmKnown.load() ? " (host)" : " (internal!)")
                  + (loopBeats (false) > beats + 1e-6 ? " (cut to " + juce::String ((int) maxExportBars) + " bars)" : juce::String());
     exportKey = currentKey();
     exportProgress.store (0.0f);
