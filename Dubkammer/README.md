@@ -11,6 +11,7 @@ Dub-Chord-Synthesizer mit Sequencer und eingebauter Effektkette. Web-Version und
 - **Sequencer**: bis 64 Schritte, je Schritt Ton, Akkord, Anschlag, Länge (bis 64 Schritte), Zufall, Echo-Wurf und Reverse
 - **Modulation**: optionale Spuren für Velocity und Step Length, ein Balken je Step, eigene Länge von 1 bis 64 Steps
 - **Global**: Tune +/- 24 Halbtöne und Step Length für alle Steps
+- **Random**: für Sequenz, Sound-Engine, Effekte oder alles zusammen, automatisch pegelgleich
 - **MIDI Map**: jeder Regler, Schalter, Step und Modulations-Balken lässt sich auf einen Controller legen
 - **Host-Schalter**: Tempo, Start und Position der DAW, im Browser per MIDI-Clock
 - **Audio-Export**: nahtloser Loop oder mit Ausklang, im Plugin direkt auf die Spur ziehen, im Browser als WAV

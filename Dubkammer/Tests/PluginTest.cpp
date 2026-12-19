@@ -14,7 +14,7 @@ struct Window : juce::Timer
     void timerCallback() override
     {
         if (++n == 5) p.param (idx ("dfc"))->setValueNotifyingHost (p.param (idx ("dfc"))->convertTo0to1 (900)); if (n == 11) { p.prepareToPlay (48000, 480); juce::AudioBuffer<float> b (2, 480); juce::MidiBuffer m; m.addEvent (juce::MidiMessage::controllerEvent (1, 50, 100), 0); p.processBlock (b, m); } if (n < 14) return;
-        float s[dub::MAXSTEP][dub::STEPF]; p.getSteps (s); std::cout << "son " << p.value (idx ("son")) << " dfc " << p.value (idx ("dfc")) << " map " << p.getMap().toStdString() << " cut " << p.value (idx ("cut")) << " Schritt1 " << s[0][0] << " Info " << p.uiInfo.toStdString() << std::endl; stopTimer(); e.reset(); juce::MessageManager::getInstance()->stopDispatchLoop();
+        float s[dub::MAXSTEP][dub::STEPF]; p.getSteps (s); std::cout << "son " << p.value (idx ("son")) << " dfc " << p.value (idx ("dfc")) << " map " << p.getMap().toStdString() << " lev " << p.value (idx ("lev")) << " cut " << p.value (idx ("cut")) << " Schritt1 " << s[0][0] << " Info " << p.uiInfo.toStdString() << std::endl; stopTimer(); e.reset(); juce::MessageManager::getInstance()->stopDispatchLoop();
     }
 };
 int main (int argc, char** argv)
