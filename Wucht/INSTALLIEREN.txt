@@ -1,0 +1,47 @@
+WUCHT – Installation auf dem Mac
+================================
+
+1. ZIP entpacken.
+2. Rechtsklick auf "Install.command" > Öffnen > Öffnen.
+   Das Skript kopiert WUCHT.vst3 und WUCHT.component (AU) nach
+   ~/Library/Audio/Plug-Ins/, die Standalone-App nach Programme und entfernt
+   die macOS-Sperre (das Plugin ist nicht bei Apple notarisiert).
+   Blockt macOS das Skript: Terminal öffnen, "bash " tippen, die Datei
+   Install.command hineinziehen, Enter.
+3. Ableton Live: Einstellungen > Plug-Ins > VST3 bzw. Audio Units einschalten > Neu scannen.
+4. Plug-Ins > donkirschbaum > WUCHT auf eine MIDI-Spur ziehen.
+
+
+Bedienung (alle Beschriftungen im Plugin sind englisch)
+-------------------------------------------------------
+Sound, Sequence  200 Klänge und 200 Sequenzen in 10 Stilen: Dub, Dub Techno, Deep House, Tech House,
+                 Tribal, Rominimal, Techno, Hard Techno, Acid, Electro.
+                 "Follows Sound" = jeder Klang bringt seine Sequenz mit. Draufklicken ("Free") =
+                 jede Sequenz mit jedem Klang kombinieren. Klick auf den Namen öffnet die Liste
+                 mit Suche, Stilen und "Save Own" für eigene Presets.
+Root Key         Stimmt Kick und Bass gemeinsam. "Lock" hält die Tonart beim Presetwechsel fest.
+Master BPM       Eigenes Tempo. Gilt, wenn Host aus ist.
+Host             An: Tempo, Start und Position kommen aus der DAW. Aus: eigenes Tempo, eigener Start.
+Wellenbild       Rot = Kick, Blau = Bass, dunkel = beide gleichzeitig. Je weniger Dunkel,
+                 desto mehr Platz haben sie füreinander (Duck im Reiter Bass Engine hilft).
+Patterns 1 - 8   Acht Speicherplätze. Gewechselt wird am nächsten Taktanfang. Copy / Paste / Clear.
+                 Der Slot lässt sich in der DAW automatisieren ("Pattern Slot").
+Steps            Kick und Bass haben eine eigene Länge von 1 bis 128 und ein eigenes Raster.
+                 Klick setzt einen Step, Klick auf den gewählten löscht ihn. "Double" verdoppelt.
+                 Beim Bass ist die Höhe die Note, nach rechts ziehen macht sie länger.
+Vel              Balken malen = Velocity pro Step.
+Darunter         Für den gewählten Step: Note, Velocity, Länge, Chance, Roll, Shift und Slide.
+Automation       4 Lanes mit je bis zu 128 Steps. Ziel wählen, Werte malen. "Erase" malt Lücken,
+                 dort gilt der Regler. Smooth gleitet von Step zu Step.
+Modulation       4 LFOs, frei auf fast jeden Parameter. Ein Punkt am Regler zeigt: wird bewegt.
+Random           Rnd Engine / Rnd Seq an Kick und Bass einzeln, Engines und Sequences für beide,
+                 Master Random für alles samt LFOs, Lanes und Effekten. Tempo und Tonart bleiben.
+                 Undo macht es rückgängig.
+Audio to DAW     Leiste unten: rote, blaue oder weiße Fläche auf eine Audiospur ziehen = Kick, Bass
+                 oder Mix als WAV (24 Bit). Dateien liegen in ~/Music/WUCHT.
+Einzelausgänge   Das Plugin hat die Ausgänge Mix, Kick und Bass. In Ableton: neue Audiospur,
+                 "Audio From" = WUCHT-Spur, darunter "Kick" oder "Bass" wählen.
+MIDI             Bis B0 (Note 35) spielt die Kick, ab C1 (Note 36) der Bass.
+Doppelklick auf einen Regler = Grundwert. Umschalt + Ziehen = fein.
+
+Eigene Presets: ~/Library/Application Support/WUCHT/Eigene.json

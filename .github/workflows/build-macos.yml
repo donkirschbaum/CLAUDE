@@ -19,6 +19,8 @@ on:
       - '.github/workflows/build-vierklang.yml'
       - 'ShruthiFM1/**'
       - '.github/workflows/build-shruthi-fm1.yml'
+      - 'Wucht/**'
+      - '.github/workflows/build-wucht.yml'
   workflow_dispatch:
 
 permissions:

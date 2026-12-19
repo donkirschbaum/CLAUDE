@@ -41,3 +41,4 @@ GPL v3.0 – siehe `LICENSE`. Werksdaten aus der Shruthi-1-Firmware von Émilie 
 - [`ShruthiFM1/`](ShruthiFM1/) – **SHRUTHI-4**, die Shruthi-XT-Engine als vierstimmige Firmware für den M-VAVE FM-1, als .rfm1 für RemoteFM1 (Release `shruthi-fm1-latest`)
 - [`Traube/`](Traube/) – **Traube**, generativer Akkord-Sequencer mit eingebautem Synth, MIDI-Ausgang und MIDI-Clips per Ziehen (AU/VST3, Release `traube-latest`)
 - [`Schwingwerk/`](Schwingwerk/) – **SCHWINGWERK**, Physical-Modelling-Synth mit zwei gekoppelten Objekten (Saite, Stab, Platte, Fell, Rohr, Glocke, Glas), 48 Klängen, Arpeggiator und Effekten (AU/VST3 und Web-Version, Release `schwingwerk-latest`)
+- [`Wucht/`](Wucht/) – **WUCHT**, Kick- und Bass-Synth mit gemeinsamem Root Key, Sequencer bis 128 Steps, 200 Klängen und 200 Sequenzen, 8 Pattern-Slots, 4 Automation Lanes, 4 LFOs und Audio-Export für Kick und Bass einzeln (AU/VST3 und Web-Version, Release `wucht-latest`)
