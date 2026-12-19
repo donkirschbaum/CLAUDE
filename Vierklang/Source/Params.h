@@ -21,7 +21,7 @@ enum P {
     pROn, pRType, pRTime, pRDepth, pRMix,
     pArpRate, pArpGate, pLatch,
     pSMode, pSRes, pSLen, pSSwing, pBpm,
-    pSRun, pSGate, pFType, pMTune,                                                               // ab 1.1, hinten angehängt
+    pSRun, pSGate, pFType, pMTune, pScOn, pScRoot, pScale, pGain,                                                               // ab 1.1, hinten angehängt
     NUM_PARAMS
 };
 
@@ -77,9 +77,19 @@ inline const Def* defs()
         {"slen","Steps",IntK,1,16,16,nullptr}, {"sswing","Swing",Bip,-1,1,0,nullptr}, {"bpm","Tempo",IntK,40,240,120,nullptr},
         {"srun","Sequencer Play",Choice,0,1,0,onoff}, {"sgate","Note Length",Knob,0,1,0.5f,nullptr},
         {"ftype","Filter Type",Choice,0,3,0,"LP|BP|HP|Notch"}, {"mtune","Master Tune",IntK,-24,24,0,nullptr},
+        {"scon","Scale Lock",Choice,0,1,0,onoff}, {"scroot","Root Key",Choice,0,11,0,"C|C#|D|D#|E|F|F#|G|G#|A|A#|B"},
+        {"scale","Scale",Choice,0,12,0,"Major|Minor|Dorian|Phrygian|Lydian|Mixolydian|Locrian|Harmonic Minor|Melodic Minor|Major Pentatonic|Minor Pentatonic|Blues|Whole Tone"}, {"mgain","Master Gain",Knob,-24,12,0,nullptr},
     };
     return d;
 }
+
+constexpr int SCALES = 13;
+struct ScaleDef { int n, v[7]; };
+static const ScaleDef kScales[SCALES] = {{7,{0,2,4,5,7,9,11}},{7,{0,2,3,5,7,8,10}},{7,{0,2,3,5,7,9,10}},{7,{0,1,3,5,7,8,10}},{7,{0,2,4,6,7,9,11}},{7,{0,2,4,5,7,9,10}},{7,{0,1,3,5,6,8,10}},{7,{0,2,3,5,7,8,11}},{7,{0,2,3,5,7,9,11}},{5,{0,2,4,7,9}},{5,{0,3,5,7,10}},{6,{0,3,5,6,7,10}},{6,{0,2,4,6,8,10}}};
+inline int scaleMask(int root, int sc) { int m = 0; const ScaleDef& d = kScales[sc < 0 ? 0 : sc >= SCALES ? SCALES - 1 : sc]; for (int i = 0; i < d.n; ++i) m |= 1 << ((root + d.v[i]) % 12); return m; }
+// nächster Ton der Tonleiter, bei gleichem Abstand der tiefere
+inline int snapNote(int n, int root, int sc) { const int m = scaleMask(root, sc); for (int d = 0; d < 7; ++d) { if (m >> ((n - d + 120) % 12) & 1) return n - d; if (m >> ((n + d) % 12) & 1) return n + d; } return n; }
+inline int snapNote(int n, const float* p) { return p[pScOn] > 0.5f ? snapNote(n, (int)(p[pScRoot] + 0.5f), (int)(p[pScale] + 0.5f)) : n; }
 
 inline int findParam(const char* id)
 {

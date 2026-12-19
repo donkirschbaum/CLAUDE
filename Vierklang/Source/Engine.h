@@ -126,7 +126,7 @@ public:
             if (e[pMFOn] > 0.5f) mf.tick(l, r, ic(pMFType), ic(pMFSub), e[pMFRate], e[pMFDepth]);
             if (e[pDOn] > 0.5f) df.tick(l, r, ic(pDType), dSec, e[pDDepth], clampf(e[pDMix] + fxAdd, 0, 1));
             if (e[pROn] > 0.5f) rf.tick(l, r, ic(pRType), e[pRTime], e[pRDepth], clampf(e[pRMix] + fxAdd, 0, 1));
-            L[i] = clampf(l, -1.5f, 1.5f); R[i] = clampf(r, -1.5f, 1.5f);
+            if (ctl % 16 == 0) gain = std::pow(10.f, e[pGain] / 20.f); L[i] = limit(l * gain); R[i] = limit(r * gain);
         }
     }
 
@@ -146,6 +146,8 @@ private:
     bool arpOn() const { return ic(pVMode) == 3; }
     bool keySeq() const { return (int)(p[pSMode] + 0.5f) == 2 && p[pSRun] > 0.5f; }
 
+    float gain = 1;
+    static float limit(float x) { const float a = std::fabs(x); if (a < 0.85f) return x; return std::copysign(0.85f + 0.14f * std::tanh((a - 0.85f) / 0.14f), x); }      // weiche Grenze unter 0 dBFS
     void addHeld(int n, float v) {
         for (int i = 0; i < nHeld; ++i) if (held[i] == n) { hvel[i] = v; return; }
         if (nHeld < 32) { held[nHeld] = n; hvel[nHeld++] = v; }
@@ -173,7 +175,7 @@ private:
         const bool fresh = !v.active();
         v.note = n; v.vel = vel; v.target = pitch; v.det = det; v.gain = gain; v.age = ++ageCnt;
         if (fresh || (e[pGlide] < 0.001f)) v.cur = pitch;
-        if (glideFrom >= 0 && e[pGlide] >= 0.001f && fresh) v.cur = glideFrom + (pitch - (float)n);
+        if (glideFrom >= 0 && e[pGlide] >= 0.001f && fresh) v.cur = glideFrom + (pitch - (float)snapNote(n, p));
         if (fresh) { v.snap = true; v.f = Filter(); }
         if (!(legato && v.gate)) {
             if (fresh) v.amp.v = 0; v.eg.v = 0; v.eg.st = Adsr::Idle;
@@ -184,18 +186,18 @@ private:
     }
     float glideFrom = -1;
     void start(int n, float vel, bool back = false) {
-        const int m = ic(pVMode), N = nv(); const float d = e[pVDepth]; const bool leg = back || (e[pLegato] > 0.5f && nHeld > 1);
-        if (m == 1) { for (int i = 0; i < N; ++i) { const float x = N > 1 ? 2.f * (float)i / (float)(N - 1) - 1.f : 0; fire(vo[i], n, (float)n, vel, x * d * 0.5f, 1.3f / std::sqrt((float)N), leg); } }
+        const float qn = (float)snapNote(n, p); const int m = ic(pVMode), N = nv(); const float d = e[pVDepth]; const bool leg = back || (e[pLegato] > 0.5f && nHeld > 1);
+        if (m == 1) { for (int i = 0; i < N; ++i) { const float x = N > 1 ? 2.f * (float)i / (float)(N - 1) - 1.f : 0; fire(vo[i], n, qn, vel, x * d * 0.5f, 1.3f / std::sqrt((float)N), leg); } }
         else if (m == 2) {
             const int* c = kChords[std::min(13, (int)(d * 13.999f))];
-            for (int i = 0; i < 4; ++i) { if (c[i] < 0) { vo[i].gate = false; vo[i].amp.off(); vo[i].eg.off(); } else fire(vo[i], n, (float)(n + c[i]), vel, 0, 0.75f, leg); }
+            for (int i = 0; i < 4; ++i) { if (c[i] < 0) { vo[i].gate = false; vo[i].amp.off(); vo[i].eg.off(); } else fire(vo[i], n, (float)snapNote(n + c[i], p), vel, 0, 0.75f, leg); }
         } else {
             for (int i = 0; i < N; ++i) if (vo[i].gate && vo[i].note == n) { vo[i].gate = false; vo[i].amp.off(); }
             const bool duo = m == 0 && d >= 0.25f; const float x = (d - 0.25f) / 0.75f;
-            fire(alloc(n), n, (float)n, vel, duo ? -x * 0.25f : 0, duo ? 0.75f : 1.f, false);
-            if (duo) fire(alloc(n), n, (float)n, vel, x * 0.25f, 0.75f, false);
+            fire(alloc(n), n, qn, vel, duo ? -x * 0.25f : 0, duo ? 0.75f : 1.f, false);
+            if (duo) fire(alloc(n), n, qn, vel, x * 0.25f, 0.75f, false);
         }
-        glideFrom = (float)n;
+        glideFrom = qn;
     }
     void release(int n) { for (auto& v : vo) if (v.gate && v.note == n) { v.gate = false; v.amp.off(); v.eg.off(); } }
 

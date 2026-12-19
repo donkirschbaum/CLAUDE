@@ -25,7 +25,7 @@ Der Klang ist eine Annäherung; Cutoff und Pegel eventuell nachstellen.
 Bedienung (Beschriftungen im Plugin sind englisch)
 --------------------------------------------------
 VCO 1/2      Welle, Oktave, Pitch (±1200 Cent), Shape (Pulsweite / Faltung / zweite Säge)
-Coupling     Sync, Ringmodulation, Cross Mod (VCO 1 moduliert die Tonhöhe von VCO 2)
+X-Mod        Sync, Ringmodulation, Cross Mod (VCO 1 moduliert die Tonhöhe von VCO 2)
 Multi        Noise, FM (16 Algorithmen) oder Digital (8 Modelle), vor (pre) oder nach (post) dem Filter
 Filter       LP (Tiefpass), BP (Bandpass), HP (Hochpass) oder Notch (Kerbfilter), 2-Pol mit Drive.
              Bei voller Resonanz schwingt es selbst; der Notch wird dann sehr schmal.
@@ -38,6 +38,19 @@ Kopfzeile
 Undo / Redo  Änderungen rückgängig machen oder wiederherstellen
 Tempo        Geschwindigkeit der Sequenz. Im Host-Betrieb steht dort das Tempo der DAW.
 Master Tune  Stimmt den ganzen Synth um bis zu ±24 Halbtöne. Bleibt beim Klangwechsel erhalten.
+Master Gain  Gesamtlautstärke -24 bis +12 dB, mit weicher Grenze gegen Übersteuern. Bleibt beim
+             Klangwechsel erhalten.
+Scale        Schaltet die Tonart an oder aus. Daneben Grundton und Tonleiter (13 Stück). An: Tastatur,
+             Sequenz, Arp und Akkorde rasten auf die Tonleiter ein, das Raster zeigt sie an.
+             Jeder Klang und jede Sequenz bringt ihre Tonart mit; gespeichert wird sie mit.
+             Mit "Scale" klingen Akkorde mit Tönen außerhalb der Tonleiter anders.
+Random       Würfelt Klang, Effekte und Sequenz neu. Tempo, Master Tune und Master Gain bleiben.
+Kleine       Neben "Sound": kompletter Klang. Neben "Sequencer": Noten, Timing und Lanes.
+Würfel       In jedem Modul: nur dieses Modul. Im Sequencer neben den Lanes: nur die Seite, die
+             gerade offen ist. Bei aktiver Scale bleibt der Zufall in der Tonart.
+             Undo holt den vorigen Stand zurück.
+Save         Oben: ganzer Klang mit Effekten, Sequenz und Tonart. Im Sequencer: nur die Sequenz
+             mit Timing und Tonart.
 Host         Koppelt die Sequenz an die DAW: gleiches Tempo, Start und Stopp mit der DAW,
              Step 1 auf dem Taktanfang. Noch ein Klick = eigenes Tempo.
 Drag to DAW  Knopf gedrückt halten und direkt auf eine Audiospur ziehen: die Sequenz landet dort

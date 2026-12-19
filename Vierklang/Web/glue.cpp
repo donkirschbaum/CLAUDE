@@ -1,6 +1,7 @@
 // VIERKLANG im Browser: dünne C-Schnittstelle um die Plugin-Engine.
 // Ein Klang ist ein flaches Float-Feld: Parameter | on[16] | note[128] | vel[128] | gate[128] | lane[4] | smooth[4] | lval[64]
 #include "../Source/Bounce.h"
+#include "../Source/Random.h"
 #include <emscripten.h>
 using namespace vk;
 static Engine* E; static float F[NUM_PARAMS + 16 + 3 * 128 + 8 + 64], L[512], R[512]; static uint8_t in[4096]; static char txt[64]; static std::string js;
@@ -23,6 +24,14 @@ EMSCRIPTEN_KEEPALIVE void vk_pattern(int i) { Patch p; applyPattern(p, pattern(i
 static Bouncer* B;
 EMSCRIPTEN_KEEPALIVE int vk_bounce(float sr, float bpm, int runs, int loop) { Patch p; const Engine* k = E; (void)k; if (!B) B = new Bouncer(); for (int i = 0; i < NUM_PARAMS; ++i) p.p[i] = E->p[i]; p.seq = E->seq; B->begin(p, sr, bpm, runs, loop != 0); return (int)B->total(); }
 EMSCRIPTEN_KEEPALIVE void vk_bounceRun(int n) { B->render(L, R, n); }
+static char ptxt[64];
+EMSCRIPTEN_KEEPALIVE const char* vk_pat() { return ptxt; }
+EMSCRIPTEN_KEEPALIVE void vk_random(int m, int seed) {                // liest und schreibt das flache Feld
+    Patch p; const float* f = F; for (float& v : p.p) v = *f++; Seq& q = p.seq; for (auto& v : q.on) v = (uint8_t)*f++;
+    for (auto& a : q.note) for (auto& v : a) v = (uint8_t)*f++; for (auto& a : q.vel) for (auto& v : a) v = (uint8_t)*f++; for (auto& a : q.gate) for (auto& v : a) v = (uint8_t)*f++;
+    for (auto& v : q.lane) v = (int)*f++; for (auto& v : q.laneSmooth) v = (uint8_t)*f++; for (auto& a : q.lval) for (auto& v : a) v = *f++;
+    randomize(p, m, (uint32_t)seed); toFlat(p); std::snprintf(ptxt, sizeof ptxt, "%s", p.pat.c_str());
+}
 EMSCRIPTEN_KEEPALIVE void vk_restart() { E->restart = true; }
 EMSCRIPTEN_KEEPALIVE void vk_neutral() { toFlat(Patch()); }
 EMSCRIPTEN_KEEPALIVE int vk_import(int n) { Patch p; if (!importXd(in, (size_t)n, p)) return 0; toFlat(p); return 1; }
@@ -45,6 +54,7 @@ EMSCRIPTEN_KEEPALIVE const char* vk_json() {                       // Parametert
     js += "],\"bank\":["; for (int i = 0; i < 128; ++i) { const std::string b = kBank[i]; js += (i ? "," : "") + s(b.substr(0, b.find(';')).c_str()); }
     js += "],\"cats\":["; for (int i = 0; i < 8; ++i) js += (i ? "," : "") + s(kCats[i]); js += "],\"chords\":["; for (int i = 0; i < 14; ++i) js += (i ? "," : "") + s(kChordNames[i]); js += "],\"arps\":["; for (int i = 0; i < 13; ++i) js += (i ? "," : "") + s(kArpNames[i]); js += "],\"pats\":["; for (int i = 0; i < NPAT; ++i) js += (i ? "," : "") + s(pattern(i).name.c_str());
     js += "],\"pcats\":["; for (int i = 0; i < 10; ++i) js += (i ? "," : "") + s(kPatCats[i]);
-    js += "],\"tool\":["; for (int i = 0; i < TOOLCHORDS; ++i) { js += std::string(i ? "," : "") + "[" + s(kTool[i].name) + "," + s(kTool[i].suffix); for (int k = 0; k < kTool[i].n; ++k) js += "," + std::to_string(kTool[i].iv[k]); js += "]"; } js += "]}"; return js.c_str();
+    js += "],\"tool\":["; for (int i = 0; i < TOOLCHORDS; ++i) { js += std::string(i ? "," : "") + "[" + s(kTool[i].name) + "," + s(kTool[i].suffix); for (int k = 0; k < kTool[i].n; ++k) js += "," + std::to_string(kTool[i].iv[k]); js += "]"; } js += "],\"scales\":["; for (int i = 0; i < SCALES; ++i) { js += i ? ",[" : "["; for (int k = 0; k < kScales[i].n; ++k) js += (k ? "," : "") + std::to_string(kScales[i].v[k]); js += "]"; }
+    js += "],\"rnd\":["; for (int i = 0; i < 28; ++i) js += (i ? "," : "") + s(rndName(i)); js += "]}"; return js.c_str();
 }
 }

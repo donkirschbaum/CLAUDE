@@ -166,12 +166,12 @@ inline Patch factory(int idx)
         parseNotes(sq.substr(0, at), o.seq);
         const size_t c = lanes.find(':');
         if (c != std::string::npos) { o.seq.lane[0] = findParam(lanes.substr(0, c).c_str()); size_t k = c + 1; for (int n = 0; n < STEPS && k < lanes.size(); ++n) { o.seq.lval[0][n] = (float)std::atof(lanes.c_str() + k); k = lanes.find(',', k); if (k == std::string::npos) break; ++k; } }
-        o.pat = kPat[idx]; o.pat = o.pat.substr(0, o.pat.find('|'));
+        o.pat = kPat[idx]; o.pat = o.pat.substr(0, o.pat.find('|')); { int r = 0, c = 0; detectKey(o.seq, r, c); o.p[pScRoot] = (float)r; o.p[pScale] = (float)c; }
     } else applyPattern(o, writtenPattern(idx));
     return o;
 }
 
 // Muster Nr. idx = die Sequenz, die Klang Nr. idx mitbringt
-inline Pattern pattern(int idx) { if (idx >= 128) return progression(idx - 128); const Patch p = factory(idx); Pattern q; q.name = p.pat; q.seq = p.seq; q.slen = p.p[pSLen]; q.sres = p.p[pSRes]; q.swing = p.p[pSSwing]; return q; }
+inline Pattern pattern(int idx) { if (idx >= 128) return progression(idx - 128); const Patch p = factory(idx); Pattern q; q.name = p.pat; q.seq = p.seq; q.slen = p.p[pSLen]; q.sres = p.p[pSRes]; q.swing = p.p[pSSwing]; q.root = (int)p.p[pScRoot]; q.scale = (int)p.p[pScale]; return q; }
 
 } // namespace vk

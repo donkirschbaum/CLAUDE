@@ -12,6 +12,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout VierklangProcessor::layout()
         const Def& d = defs()[i]; const juce::ParameterID id(d.id, 1); const auto name = u8(d.name);
         if (d.kind == Choice) l.add(std::make_unique<juce::AudioParameterChoice>(id, name, juce::StringArray::fromTokens(u8(d.choices), "|", ""), (int)d.def));
         else if (d.kind == IntK) l.add(std::make_unique<juce::AudioParameterInt>(id, name, (int)d.lo, (int)d.hi, (int)d.def));
+        else if (i == pGain) l.add(std::make_unique<juce::AudioParameterFloat>(id, name, juce::NormalisableRange<float>(d.lo, d.hi, .1f), d.def, juce::AudioParameterFloatAttributes().withLabel("dB")));
         else l.add(std::make_unique<juce::AudioParameterFloat>(id, name, juce::NormalisableRange<float>(d.lo, d.hi), d.def,
                  juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) { return juce::String(juce::roundToInt(v * 100)) + " %"; })
                                                       .withValueFromStringFunction([](const juce::String& s) { return s.getFloatValue() * 0.01f; })));
@@ -69,7 +70,7 @@ void VierklangProcessor::processBlock(juce::AudioBuffer<float>& buf, juce::MidiB
 void VierklangProcessor::loadPatch(const Patch& p, int idx, bool keep)
 {
     engine.recStep = -1;
-    for (int i = 0; i < NUM_PARAMS; ++i) if (keep && (i == pSRun || i == pSMode || i == pMTune)) continue; else if (auto* q = apvts.getParameter(defs()[i].id)) q->setValueNotifyingHost(q->convertTo0to1(p.p[i]));
+    for (int i = 0; i < NUM_PARAMS; ++i) if (keep && (i == pSRun || i == pSMode || i == pMTune || i == pGain || (idx >= 0 && i == pScOn))) continue; else if (auto* q = apvts.getParameter(defs()[i].id)) q->setValueNotifyingHost(q->convertTo0to1(p.p[i]));
     engine.seq = p.seq; patchName = u8(p.name); patchGroup = u8(p.cat); patternName = u8(p.pat); if (idx >= 0) { program = idx; currentFile = juce::File(); } ++patchSerial; commit();
 }
 Patch VierklangProcessor::currentPatch() const
@@ -102,6 +103,7 @@ bool VierklangProcessor::fromXml(const juce::XmlElement& x, Patch& p)
             for (auto& t : juce::StringArray::fromTokens(s->getStringAttribute("s" + juce::String(i)), " ", "")) { const auto f = juce::StringArray::fromTokens(t, ":", ""); if (f.size() == 3) p.seq.add(i, f[0].getIntValue() & 127, juce::jlimit(1, 127, f[1].getIntValue()), juce::jlimit(0, TIE, f[2].getIntValue())); } }
         int l = 0; for (auto* e : s->getChildWithTagNameIterator("LANE")) { if (l >= LANES) break; p.seq.lane[l] = findParam(e->getStringAttribute("t").toRawUTF8()); p.seq.laneSmooth[l] = e->getIntAttribute("smooth", 1) ? 1 : 0; const auto v = juce::StringArray::fromTokens(e->getStringAttribute("v"), " ", ""); for (int i = 0; i < STEPS && i < v.size(); ++i) p.seq.lval[l][i] = juce::jlimit(0.f, 1.f, v[i].getFloatValue()); ++l; }
     }
+    if (auto* q = x.getChildByName("P")) if (!q->hasAttribute("scroot")) { int r = 0, c = 0; detectKey(p.seq, r, c); p.p[pScRoot] = (float)r; p.p[pScale] = (float)c; }      // Stände bis 1.5
     return true;
 }
 void VierklangProcessor::getStateInformation(juce::MemoryBlock& m) { auto x = toXml(currentPatch()); x->setAttribute("program", program.load()); copyXmlToBinary(*x, m); }
@@ -164,13 +166,13 @@ void VierklangProcessor::step(int dir)
 void VierklangProcessor::usePattern(const Pattern& q)
 {
     engine.recStep = -1; Patch p = currentPatch(); applyPattern(p, q); engine.seq = p.seq; patternName = u8(q.name);
-    for (int i : { (int)pSLen, (int)pSRes, (int)pSSwing }) { auto* r = apvts.getParameter(defs()[i].id); r->setValueNotifyingHost(r->convertTo0to1(p.p[i])); }
+    for (int i : { (int)pSLen, (int)pSRes, (int)pSSwing, (int)pScRoot, (int)pScale }) { auto* r = apvts.getParameter(defs()[i].id); r->setValueNotifyingHost(r->convertTo0to1(p.p[i])); }
     ++patchSerial; commit();
 }
 bool VierklangProcessor::loadUserPattern(const juce::File& f)
 {
     Patch p; auto x = juce::parseXML(f); if (!x || !fromXml(*x, p)) return false;
-    Pattern q; q.name = f.getFileNameWithoutExtension().toStdString(); q.seq = p.seq; q.slen = p.p[pSLen]; q.sres = p.p[pSRes]; q.swing = p.p[pSSwing]; usePattern(q); return true;
+    Pattern q; q.name = f.getFileNameWithoutExtension().toStdString(); q.seq = p.seq; q.slen = p.p[pSLen]; q.sres = p.p[pSRes]; q.swing = p.p[pSSwing]; q.root = (int)p.p[pScRoot]; q.scale = (int)p.p[pScale]; usePattern(q); return true;
 }
 void VierklangProcessor::saveUserPattern(const juce::String& n)
 {
@@ -183,6 +185,13 @@ void VierklangProcessor::stepPattern(int dir)
     for (int i = 0; i < NPAT && at <= 0; ++i) if (u8(pattern(i).name) == base) { at = i; break; }
     for (int i = 0; i < own.size(); ++i) if (own[i].getFileNameWithoutExtension() == base) at = NPAT + i;
     at = (at + dir + n) % n; if (at < NPAT) usePattern(pattern(at)); else loadUserPattern(own[at - NPAT]);
+}
+
+// ---- Zufall
+void VierklangProcessor::random(int m)
+{
+    commit(); Patch p = currentPatch(); randomize(p, m, (uint32_t)juce::Random::getSystemRandom().nextInt()); const float sc = p.p[pScOn]; loadPatch(p, -1);
+    auto* q = apvts.getParameter("scon"); q->setValueNotifyingHost(sc); if (m == gGlobal) currentFile = juce::File(); commit();
 }
 
 // ---- Audio-Export

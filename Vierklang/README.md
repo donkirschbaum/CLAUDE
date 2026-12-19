@@ -21,7 +21,9 @@ Polyphoner Synthesizer für den Mac (Apple Silicon und Intel). Der Aufbau orient
 - Noten beliebig lang ziehen, auch über mehrere Steps
 - Zurück/Vor durch alle Änderungen
 - Filter umschaltbar: LP, BP, HP, Notch
-- Master Tune (±24 Halbtöne), Tempo-Regler und Host-Sync in der Kopfzeile, Audio-Export der Sequenz per Ziehen in die DAW (im Web als WAV-Datei)
+- Musikalischer Zufall: pro Modul, pro Bereich oder alles, mit Lautstärke-Angleich und Undo
+- Root Key und 13 Skalen, zuschaltbar, jedem Klang und jeder Sequenz zugeordnet
+- Master Gain, Master Tune (±24 Halbtöne), Tempo-Regler und Host-Sync in der Kopfzeile, Audio-Export der Sequenz per Ziehen in die DAW (im Web als WAV-Datei)
 - 128 eigene Presets in 8 Gruppen, eigene Presets speichern
 - Import eigener `.mnlgxdprog`- und `.mnlgxdlib`-Dateien (es liegen keine fremden Klänge bei)
 

@@ -1,5 +1,6 @@
 // VIERKLANG – Engine-Test (ohne JUCE). "--levels" gibt den Pegelausgleich der Werksbank aus.
 #include "Bounce.h"
+#include "Random.h"
 #include <cstdio>
 #include <memory>
 #include <set>
@@ -99,6 +100,23 @@ int main(int argc, char** argv) {
         for (int ty = 0; ty < 4; ++ty) std::printf("Filter %-5s %6.1f %6.1f %6.1f dB\n", nm[ty], r[ty][0], r[ty][1], r[ty][2]);
         CHECK(r[0][0] > -2 && r[0][2] < -30, "LP"); CHECK(r[1][0] < -10 && r[1][1] > -4 && r[1][2] < -10, "BP"); CHECK(r[2][0] < -30 && r[2][2] > -2, "HP"); CHECK(r[3][0] > -2 && r[3][1] < -25 && r[3][2] > -2, "Notch");
         for (int m : {-24, 24}) { Patch p = plain(); p.p[pMTune] = (float)m; load(e, p); e.prepare(48000); L.clear(); R.clear(); e.noteOn(69, 1); run(e, 1); const float w = 440 * std::exp2((float)m / 12); CHECK(std::fabs(pitchOf(9600, 48000) / w - 1) < .003f, "Master Tune %d: %.1f", m, pitchOf(9600, 48000)); }
+    }
+    { // Zufall: hörbar, im Pegel, nur das gewählte Modul ändert sich, reproduzierbar
+        int quiet = 0, loud = 0; float lo = 99, hi = -99; std::set<std::string> pn; auto en = std::make_unique<Engine>();
+        for (int s = 1; s <= 150; ++s) { Patch p; randomize(p, gGlobal, (uint32_t)s); const float d = loudness(p, *en); lo = std::min(lo, d); hi = std::max(hi, d); quiet += d < -24; loud += d > -9; pn.insert(p.name); int c = 0; for (int i = 0; i < 16; ++i) for (int k = 0; k < POLY; ++k) if (p.seq.vel[i][k]) { ++c; CHECK(p.seq.note[i][k] >= 30 && p.seq.note[i][k] <= 90, "Zufallsnote %d", (int)p.seq.note[i][k]); } CHECK(c >= 4, "Zufallssequenz %d zu leer (%d)", s, c); CHECK(p.p[pMTune] == 0 && p.p[pBpm] == 120 && p.p[pSRun] == 0 && p.p[pTrans] == 0, "Global ändert Transport"); }
+        std::printf("Zufall: %.1f bis %.1f dB, %d leise, %d laut\n", lo, hi, quiet, loud); CHECK(quiet <= 3 && loud <= 3, "Zufallspegel");
+        Patch a = factory(32), b = a, c2 = a; randomize(b, rReverb, 5); randomize(c2, rReverb, 5); int ch = 0, odd = 0; for (int i = 0; i < NUM_PARAMS; ++i) { CHECK(b.p[i] == c2.p[i], "nicht reproduzierbar"); if (a.p[i] != b.p[i]) { ++ch; odd += i < pROn || i > pRMix; } } CHECK(ch >= 3 && odd == 0, "Reverb-Zufall %d/%d", ch, odd);
+        b = a; randomize(b, rLane3, 9); CHECK(b.seq.lane[2] >= 0 && b.seq.lane[0] == a.seq.lane[0] && b.seq.note[0][0] == a.seq.note[0][0], "Lane-Zufall"); b = a; randomize(b, rNotes, 3); bool nd = false; for (int i = 0; i < 16; ++i) for (int k = 0; k < POLY; ++k) nd |= b.seq.vel[i][k] != a.seq.vel[i][k]; CHECK(nd && b.p[pCut] == a.p[pCut] && b.pat != a.pat, "Noten-Zufall");
+        b = a; const auto t0 = std::chrono::steady_clock::now(); randomize(b, gGlobal, 4); std::printf("Dauer Global %.0f ms\n", std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() * 1000);
+    }
+    { // Scale: Klaviatur, Chord-Modus und Sequenz rasten ein; aus = unverändert; jeder Klang hat eine passende Tonart; Gain
+        CHECK(snapNote(61, 0, 0) == 60 && snapNote(66, 0, 0) == 65 && snapNote(63, 0, 10) == 63 && snapNote(60, 0, 0) == 60, "Einrasten");
+        Patch p = plain(); p.p[pScOn] = 1; p.p[pScRoot] = 9; p.p[pScale] = 1; load(e, p); e.prepare(48000); L.clear(); R.clear(); e.noteOn(70, 1); run(e, 1); CHECK(std::fabs(pitchOf(9600, 48000) - 440) < 1, "Scale live %.1f", pitchOf(9600, 48000)); e.noteOff(70); run(e, 4); CHECK(e.activeVoices() == 0, "Scale: Note hängt");
+        p.p[pScOn] = 0; load(e, p); e.prepare(48000); L.clear(); R.clear(); e.noteOn(70, 1); run(e, 1); CHECK(std::fabs(pitchOf(9600, 48000) - 466.16f) < 1, "Scale aus");
+        int miss = 0, tot = 0; for (int i = 0; i < NPAT; ++i) { const Pattern q = pattern(i); const int m = scaleMask(q.root, q.scale); int bad = 0, c = 0; for (int s = 0; s < 16; ++s) for (int k = 0; k < POLY; ++k) if (q.seq.vel[s][k]) { ++c; bad += !(m >> (q.seq.note[s][k] % 12) & 1); } tot += c; miss += bad; if (i < 96) CHECK(bad == 0, "Tonart %s", q.name.c_str()); } std::printf("Tonart passt zu %.1f %% aller Noten\n", 100.0 * (tot - miss) / tot); CHECK(miss * 25 < tot, "Tonarterkennung");
+        for (int s = 1; s < 60; ++s) { Patch z; z.p[pScOn] = 1; z.p[pScRoot] = (float)(s % 12); z.p[pScale] = (float)(s % 13); randomize(z, s & 1 ? gSequencer : rNotes, (uint32_t)s); const int m = scaleMask(s % 12, s % 13); CHECK((int)z.p[pScRoot] == s % 12 && (int)z.p[pScale] == s % 13, "Zufall ändert Tonart"); for (int a = 0; a < 16; ++a) for (int k = 0; k < POLY; ++k) if (z.seq.vel[a][k]) CHECK(m >> (z.seq.note[a][k] % 12) & 1, "Zufall außerhalb der Scale"); }
+        p = plain(); p.p[pLevel] = .3f; load(e, p); e.prepare(48000); L.clear(); R.clear(); e.noteOn(60, 1); run(e, 1); const float r0 = rms(24000, 48000); p.p[pGain] = -12; load(e, p); e.prepare(48000); L.clear(); R.clear(); e.noteOn(60, 1); run(e, 1); const float gd = 20 * std::log10(rms(24000, 48000) / r0); CHECK(std::fabs(gd + 12) < .6f, "Gain %.2f", gd);
+        p = factory(6); p.p[pGain] = 12; load(e, p); e.prepare(48000); L.clear(); R.clear(); for (int n : {36,43,48}) e.noteOn(n, 1); run(e, 1); float pk = 0; for (float x : L) pk = std::max(pk, std::fabs(x)); CHECK(pk <= 1, "Gain übersteuert %.2f", pk);
     }
     // Werksbank
     std::set<std::string> names; std::vector<float> lv; double cpu = 0, aud = 0;

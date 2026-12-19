@@ -10,7 +10,7 @@
 
 namespace vk {
 
-struct Pattern { std::string name; Seq seq; float slen = 16, sres = 2, swing = 0; };
+struct Pattern { std::string name; Seq seq; float slen = 16, sres = 2, swing = 0; int root = 0, scale = 0; };
 static const char* const kPat[128] = {
 // Bass
 "Schwere Schritte|m 45 n 2 0|0'..0..2.0'.0..4.2","Hüpfburg|d 48 n 2 .2|0'.70..6.4'.40..2.","Labortisch|y 45 n 2 0|0'0701'0.70'3.01'070","Tieflader|m 43 n 5 0|0'---0.2.y---z.0.",
@@ -51,6 +51,14 @@ static const char* const kPat[128] = {
 "Gischt|m 60 n 8 0|0---..0---..0---","Orbitpost|p 60 n 2 0|0'..4.2..6'..1.5..","Wackelige Leitung|m 60 n 2 0|0'0.0..0'0...0'.00.","Spuk um Mitternacht|h 57 n 8 0|0---1---z---2---",
 "Walzstraße|y 43 n 5 0|0'-0-1'-0-0'-0-z'-0-","Kullerspiel|P 72 n 3 0|0'53142'0421'5302","Meerenge|m 64 n 7 0|0---2---1---z---","Leere Halle|y 45 q 8 0|0-------1-------",
 };
+
+// Tonart einer Sequenz: größte Abdeckung, bevorzugt der erste Basston als Grundton
+inline void detectKey(const Seq& q, int& root, int& scale)
+{
+    float w[12] {}; int bass = -1; for (int s = 0; s < STEPS; ++s) { int lo = 999; for (int k = 0; k < POLY; ++k) if (q.vel[s][k]) { w[q.note[s][k] % 12] += 1; lo = std::min(lo, (int)q.note[s][k]); } if (bass < 0 && lo < 999) bass = lo % 12; }
+    if (bass < 0) return; static const int ord[8] = {1,0,2,5,3,4,7,8}; float best = -1e9f, sum = 0; for (float x : w) sum += x;
+    for (int r = 0; r < 12; ++r) for (int o = 0; o < 8; ++o) { const int m = scaleMask(r, ord[o]); float in = 0; for (int i = 0; i < 12; ++i) if (m >> i & 1) in += w[i]; const float sc = in / sum + (r == bass ? .12f : 0) + .05f * w[r] / sum - .012f * (float)o; if (sc > best) { best = sc; root = r; scale = ord[o]; } }
+}
 
 // ---- Akkordwerkzeug
 struct ToolChord { const char* name; const char* suffix; int n, iv[5]; };
@@ -130,6 +138,7 @@ inline Pattern progression(int idx)
         v = leadChord(bass, pcs, first ? nullptr : &v); first = false;
         for (int k = 0; k < block; ++k, ++st) { const char x = k < (int)rh.size() ? rh[(size_t)k] : '-'; if (x == '-' && st > 0) holdStep(o.seq, st); else addHit(o.seq, st, v, x); }
         i = e + 1; }
+    detectKey(o.seq, o.root, o.scale);
     return o;
 }
 
@@ -161,6 +170,7 @@ inline Pattern writtenPattern(int idx)
     Pattern o; const std::string s = kPat[idx]; const size_t a = s.find('|'); o.name = s.substr(0, a); if (a == std::string::npos) return o;
     const size_t b = s.find('|', a + 1); const std::string hd = s.substr(a + 1, b - a - 1), st = s.substr(b + 1); char sc = 'm', mode = 'n'; int root = 60, rate = 2; float sw = 0;
     std::sscanf(hd.c_str(), "%c %d %c %d %f", &sc, &root, &mode, &rate, &sw); o.sres = (float)rate; o.swing = sw;
+    { static const char order[8] = "Mmdyhp"; static const int to[7] = {0,1,2,3,7,10,0}; o.root = root % 12; o.scale = sc == 'P' ? 9 : to[std::min<size_t>(6, std::string(order).find(sc))]; }
     struct Sc { char c; int n, v[7]; }; static const Sc scs[7] = {{'m',7,{0,2,3,5,7,8,10}},{'M',7,{0,2,4,5,7,9,11}},{'d',7,{0,2,3,5,7,9,10}},{'p',5,{0,3,5,7,10}},{'P',5,{0,2,4,7,9}},{'h',7,{0,2,3,5,7,8,11}},{'y',7,{0,1,3,5,7,8,10}}};
     const Sc* k = scs; for (auto& x : scs) if (x.c == sc) k = &x;
     auto pitch = [&](int d) { const int oct = d >= 0 ? d / k->n : -((-d + k->n - 1) / k->n); return root + 12 * oct + k->v[d - oct * k->n]; };
@@ -170,7 +180,7 @@ inline Pattern writtenPattern(int idx)
         if (c == '-' && n > 0) { for (int q = 0; q < POLY; ++q) if (o.seq.vel[n - 1][q]) { o.seq.gate[n - 1][q] = TIE; o.seq.add(n, o.seq.note[n - 1][q], o.seq.vel[n - 1][q], 92); } }
         else if (c != '.') {
             const int d = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'e' ? c - 'a' + 10 : c - 'z' - 1, v = acc ? 118 : 90, g = mode == 'n' ? 60 : 70;
-            o.seq.add(n, pitch(d), v, g); if (mode == 'o') o.seq.add(n, pitch(d) + 12, v, g); if (mode == 'q') o.seq.add(n, pitch(d) + 7, v, g);
+            o.seq.add(n, pitch(d), v, g); if (mode == 'o') o.seq.add(n, pitch(d) + 12, v, g); if (mode == 'q') o.seq.add(n, snapNote(pitch(d) + 7, o.root, o.scale), v, g);
             if (mode == 't' || mode == 's') {                       // leitereigener Akkord, stimmgeführt
                 const int pcs[3] = { pitch(mode == 's' ? d + 2 : d) % 12, pitch(d + 4) % 12, pitch(mode == 's' ? d + 6 : d + 2) % 12 }; o.seq.clearStep(n);
                 v4 = leadChord(pitch(d) % 12, pcs, have ? &v4 : nullptr); have = true; for (int x : v4.n) o.seq.add(n, x, v, g);
@@ -183,7 +193,7 @@ inline Pattern writtenPattern(int idx)
 inline void applyPattern(Patch& o, const Pattern& q)             // tauscht nur Noten und Raster, Motion-Spuren und Tempo bleiben
 {
     for (int s = 0; s < STEPS; ++s) { o.seq.on[s] = q.seq.on[s]; for (int k = 0; k < POLY; ++k) { o.seq.note[s][k] = q.seq.note[s][k]; o.seq.vel[s][k] = q.seq.vel[s][k]; o.seq.gate[s][k] = q.seq.gate[s][k]; } }
-    o.p[pSLen] = q.slen; o.p[pSRes] = q.sres; o.p[pSSwing] = q.swing; o.pat = q.name;
+    o.p[pSLen] = q.slen; o.p[pSRes] = q.sres; o.p[pSSwing] = q.swing; o.p[pScRoot] = (float)q.root; o.p[pScale] = (float)q.scale; o.pat = q.name;
 }
 
 } // namespace vk

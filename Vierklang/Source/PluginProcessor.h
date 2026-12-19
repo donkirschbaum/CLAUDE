@@ -1,6 +1,7 @@
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "Bounce.h"
+#include "Random.h"
 
 class VierklangProcessor : public juce::AudioProcessor
 {
@@ -44,6 +45,7 @@ public:
     juce::Array<juce::File> listPatterns() const;
     static juce::File patternDir() { return userDir().getSiblingFile("Sequenzen"); }
     void stepPattern(int dir);
+    void random(int module);                                    // siehe RndModule
     void edited() { if (!patternName.endsWith(" *")) { patternName << " *"; ++patchSerial; } }
     juce::String patternName;
 

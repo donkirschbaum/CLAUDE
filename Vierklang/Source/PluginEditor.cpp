@@ -16,7 +16,7 @@ juce::Font Look::font(float h, bool b) const { return juce::Font(juce::FontOptio
 void Look::drawRotarySlider(juce::Graphics& g, int x, int y, int w, int h, float pos, float a0, float a1, juce::Slider& s)
 {
     const float d = (float)juce::jmin(w, h) - 4, cx = (float)x + (float)w * 0.5f, cy = (float)y + (float)h * 0.5f, r = d * 0.5f; const auto c = s.findColour(juce::Slider::rotarySliderFillColourId);
-    const float a = a0 + pos * (a1 - a0); const bool bip = s.getMinimum() < 0; const float z = bip ? (a0 + a1) * 0.5f : a0, th = juce::jmax(3.f, r * 0.13f);
+    const float a = a0 + pos * (a1 - a0); const bool bip = s.getMinimum() < 0; const float z = bip ? a0 + (float)(-s.getMinimum() / (s.getMaximum() - s.getMinimum())) * (a1 - a0) : a0, th = juce::jmax(3.f, r * 0.13f);
     juce::Path p; p.addCentredArc(cx, cy, r - th * .5f, r - th * .5f, 0, a0, a1, true); g.setColour(ink.withAlpha(.16f)); g.strokePath(p, juce::PathStrokeType(th));
     juce::Path q; q.addCentredArc(cx, cy, r - th * .5f, r - th * .5f, 0, juce::jmin(a, z), juce::jmax(a, z) + .01f, true); g.setColour(c); g.strokePath(q, juce::PathStrokeType(th));
     const float k = r - th - 3; g.setColour(ink); g.fillEllipse(cx - k, cy - k, 2 * k, 2 * k);
@@ -56,6 +56,7 @@ juce::String Knob::text() const
     switch (id) {
         case pV1Pitch: case pV2Pitch: return (v > 0 ? "+" : "") + juce::String((int)v) + " ct";
         case pTune: return (v > 0 ? "+" : "") + juce::String((int)v) + " ct";
+        case pGain: return (v > 0.049f ? "+" : "") + juce::String(v, 1) + " dB";
         case pMTune: return (v > 0 ? "+" : "") + juce::String((int)v) + " st";
         case pOct: case pTrans: return (v > 0 ? "+" : "") + juce::String((int)v);
         case pBend: case pSLen: return juce::String((int)v);
@@ -130,7 +131,8 @@ void Steps::paint(juce::Graphics& g)
     if (lane < 0) for (int i = 0; i < ROWS; ++i) {                  // Tastenspalte und Halbtonzeilen
         const int n = low + ROWS - 1 - i; const float y = (float)i * rh; const bool bl = isBlack(n); g.setColour(bl ? ink.brighter(.12f) : light); g.fillRect(0.f, y, (float)GUT - 3, rh - 1);
         g.setColour(bl ? ground : ink); g.setFont(lf.font(juce::jmin(12.5f, rh - 1.f), n % 12 == 0)); g.drawText(noteName(n), juce::Rectangle<float>(0, y, (float)GUT - 3, rh), juce::Justification::centred);
-        if (bl) { g.setColour(juce::Colours::black.withAlpha(.28f)); g.fillRect((float)GUT, y, (float)(getWidth() - GUT), rh); } g.setColour(juce::Colours::white.withAlpha(n % 12 == 0 ? .28f : .06f)); g.fillRect((float)GUT, y + rh - 1, (float)(getWidth() - GUT), 1.f);
+        const bool lockOn = proc.apvts.getRawParameterValue("scon")->load() > .5f; const int rt = (int)proc.apvts.getRawParameterValue("scroot")->load(), mask = scaleMask(rt, (int)proc.apvts.getRawParameterValue("scale")->load());
+        if (lockOn ? !(mask >> (n % 12) & 1) : bl) { g.setColour(juce::Colours::black.withAlpha(lockOn ? .6f : .28f)); g.fillRect((float)GUT, y, (float)(getWidth() - GUT), rh); } if (lockOn && n % 12 == rt) { g.setColour(voice[2].withAlpha(.28f)); g.fillRect((float)GUT, y, (float)(getWidth() - GUT), rh); } g.setColour(juce::Colours::white.withAlpha(n % 12 == 0 ? .28f : .06f)); g.fillRect((float)GUT, y + rh - 1, (float)(getWidth() - GUT), 1.f);
     }
     for (int s = 0; s < 16; ++s) {
         const auto c = voice[s / 4]; const float x = (float)GUT + w * (float)s; const bool in = s < len, on = q.on[s] && in;
@@ -149,7 +151,11 @@ void Steps::paint(juce::Graphics& g)
     g.setColour(ink); g.setFont(lf.font(12.5f)); g.drawText("Step", 0, rollH() + 21, GUT - 3, 26, juce::Justification::centred); g.drawText("Length", 0, rollH() + 49, GUT - 3, 17, juce::Justification::centred);
     if (lane >= 0 && q.lane[lane] < 0) { g.setColour(light); g.setFont(lf.font(17)); g.drawText(u8("Pick a target for this lane above, then draw values"), getLocalBounds().withTrimmedBottom(STRIP), juce::Justification::centred); }
 }
-std::vector<int> Steps::shape(int n) const { if (chord < 0) return { n }; int o[5]; const int c = chordNotes(chord, n, inv, o); std::vector<int> v; for (int i = 0; i < c; ++i) if (o[i] < 128) v.push_back(o[i]); return v; }
+std::vector<int> Steps::shape(int n) const
+{
+    const bool on = proc.apvts.getRawParameterValue("scon")->load() > .5f; const int rt = (int)proc.apvts.getRawParameterValue("scroot")->load(), sc = (int)proc.apvts.getRawParameterValue("scale")->load(); auto q = [&](int x) { return on ? snapNote(x, rt, sc) : x; };
+    if (chord < 0) return { q(n) }; int o[5]; const int c = chordNotes(chord, q(n), inv, o); std::vector<int> v; for (int i = 0; i < c; ++i) { const int x = q(o[i]); if (x < 128 && std::find(v.begin(), v.end(), x) == v.end()) v.push_back(x); } return v;
+}
 void Steps::ping(const std::vector<int>& v)                         // kurz vorhören, solange die Sequenz steht
 {
     if (proc.apvts.getRawParameterValue("srun")->load() > .5f || proc.engine.recStep.load() >= 0) return;
@@ -207,42 +213,44 @@ VierklangEditor::VierklangEditor(VierklangProcessor& p) : AudioProcessorEditor(p
     auto combo = [&](int id, int x, int y, int w) { add(std::make_unique<Combo>(p, id), { x, y, w, 24 }, id); };
     auto sec = [&](int x, int y, int w, int h, const char* n, juce::Colour c) { secs.push_back({ { x, y, w, h }, u8(n), c, view }); };
     auto cap = [&](int x, int y, int w, const char* t) { caps.push_back({ { x, y, w, 14 }, u8(t), view }); };
+    auto die = [&](int m, juce::Colour c, int x, int y, int w = 18, int h = 18) { auto d = std::make_unique<ui::Die>(c, u8(rndName(m))); d->onClick = [this, m] { roll(m); }; add(std::move(d), { x, y, w, h }, 1000 + m); };
     const auto A = voice[0], B = voice[1], C = voice[2], D = voice[3]; const juce::StringArray waves { "~p", "~d", "~s" }, oct { "16'", "8'", "4'", "2'" };
 
     // Reihe 1: Klangquellen -> Mixer -> Filter
     int y = 104; const int h1 = 222;
-    sec(20, y, 176, h1, "VCO 1", A); seg(pV1Wave, waves, A, 32, y + 36, 152, 28); seg(pV1Oct, oct, A, 32, y + 74, 152); knob(pV1Pitch, "Pitch", A, 34, y + 114, 70, true); knob(pV1Shape, "Shape", A, 112, y + 114, 70, true);
-    sec(204, y, 176, h1, "VCO 2", B); seg(pV2Wave, waves, B, 216, y + 36, 152, 28); seg(pV2Oct, oct, B, 216, y + 74, 152); knob(pV2Pitch, "Pitch", B, 218, y + 114, 70, true); knob(pV2Shape, "Shape", B, 296, y + 114, 70, true);
-    sec(388, y, 100, h1, "Coupling", B); seg(pSync, { "Sync" }, B, 400, y + 36, 76); seg(pRing, { "Ring" }, B, 400, y + 66, 76); knob(pXmod, "Cross Mod", B, 403, y + 114, 70, true);
-    sec(496, y, 252, h1, "Multi", C); seg(pMType, { "Noise", "FM", "Digital" }, C, 508, y + 36, 228); combo(pMNoise, 508, y + 68, 228); combo(pMVpm, 508, y + 68, 228); combo(pMWave, 508, y + 68, 228);
+    sec(20, y, 176, h1, "VCO 1", A); die(rVco1, A, 170, y + 8); seg(pV1Wave, waves, A, 32, y + 36, 152, 28); seg(pV1Oct, oct, A, 32, y + 74, 152); knob(pV1Pitch, "Pitch", A, 34, y + 114, 70, true); knob(pV1Shape, "Shape", A, 112, y + 114, 70, true);
+    sec(204, y, 176, h1, "VCO 2", B); die(rVco2, B, 354, y + 8); seg(pV2Wave, waves, B, 216, y + 36, 152, 28); seg(pV2Oct, oct, B, 216, y + 74, 152); knob(pV2Pitch, "Pitch", B, 218, y + 114, 70, true); knob(pV2Shape, "Shape", B, 296, y + 114, 70, true);
+    sec(388, y, 100, h1, "X-Mod", B); die(rXmod, B, 462, y + 8); seg(pSync, { "Sync" }, B, 400, y + 36, 76); seg(pRing, { "Ring" }, B, 400, y + 66, 76); knob(pXmod, "Cross Mod", B, 403, y + 114, 70, true);
+    sec(496, y, 252, h1, "Multi", C); die(rMulti, C, 722, y + 8); seg(pMType, { "Noise", "FM", "Digital" }, C, 508, y + 36, 228); combo(pMNoise, 508, y + 68, 228); combo(pMVpm, 508, y + 68, 228); combo(pMWave, 508, y + 68, 228);
     knob(pMShape, "Shape", C, 508, y + 114, 70, true); knob(pMShift, "Alt", C, 586, y + 114, 70, true); seg(pMOct, oct, C, 656, y + 118, 84, 22); seg(pMRoute, { "pre", "post" }, C, 656, y + 166, 84, 22); cap(656, y + 142, 84, "Octave"); cap(656, y + 190, 84, "Filter");
-    sec(756, y, 96, h1, "Mixer", D); knob(pMix1, "VCO 1", A, 780, y + 32, 46); knob(pMix2, "VCO 2", B, 780, y + 94, 46); knob(pMix3, "Multi", C, 780, y + 156, 46);
-    sec(860, y, 360, h1, "Filter", D); seg(pFType, { "LP", "BP", "HP", "Notch" }, D, 948, y + 8, 260); knob(pCut, "Cutoff", D, 874, y + 46, 124, true); knob(pRes, "Resonance", D, 1012, y + 62, 92, true); seg(pDrive, { "0", "50", "100" }, D, 1118, y + 48, 90); cap(1118, y + 74, 90, "Drive %"); seg(pKtrk, { "0", "50", "100" }, D, 1118, y + 98, 90); cap(1118, y + 124, 90, "Keytrack %"); knob(pCVel, "Velocity", D, 1138, y + 146, 48);
+    sec(756, y, 96, h1, "Mixer", D); die(rMixer, D, 827, y + 8); knob(pMix1, "VCO 1", A, 780, y + 32, 46); knob(pMix2, "VCO 2", B, 780, y + 94, 46); knob(pMix3, "Multi", C, 780, y + 156, 46);
+    sec(860, y, 360, h1, "Filter", D); seg(pFType, { "LP", "BP", "HP", "Notch" }, D, 934, y + 8, 250); die(rFilter, D, 1194, y + 8); knob(pCut, "Cutoff", D, 874, y + 46, 124, true); knob(pRes, "Resonance", D, 1012, y + 62, 92, true); seg(pDrive, { "0", "50", "100" }, D, 1118, y + 48, 90); cap(1118, y + 74, 90, "Drive %"); seg(pKtrk, { "0", "50", "100" }, D, 1118, y + 98, 90); cap(1118, y + 124, 90, "Keytrack %"); knob(pCVel, "Velocity", D, 1138, y + 146, 48);
 
     // Reihe 2: Modulation -> Effekte
     y += h1 + 8; const int h2 = 200;
-    sec(20, y, 250, h2, "Amp Envelope", A); int x = 28; for (auto k : { std::pair<int, const char*>{ pAA, "Attack" }, { pAD, "Decay" }, { pAS, "Sustain" }, { pAR, "Release" } }) { knob(k.first, k.second, A, x, y + 40, 56); x += 59; } knob(pAVel, "Velocity", A, 32, y + 124, 48); knob(pLevel, "Level", A, 92, y + 124, 48); seg(pVoices, { "4", "8" }, A, 160, y + 132, 94); cap(160, y + 158, 94, "Voices");
-    sec(278, y, 190, h2, "Mod Envelope", B); x = 286; for (auto k : { std::pair<int, const char*>{ pEA, "Attack" }, { pED, "Decay" }, { pEInt, "Amount" } }) { knob(k.first, k.second, B, x, y + 40, 56); x += 59; } seg(pETgt, { "Cutoff", "Pitch 2", "Pitch" }, B, 290, y + 132, 166); cap(290, y + 158, 166, "Target");
-    sec(476, y, 272, h2, "LFO", C); seg(pLWave, waves, C, 488, y + 36, 112); seg(pLMode, { "1x", "Free", "BPM" }, C, 488, y + 66, 112); knob(pLRate, "Rate", C, 608, y + 34, 60); knob(pLInt, "Amount", C, 676, y + 34, 60); seg(pLTgt, { "Cutoff", "Shape", "Pitch" }, C, 488, y + 124, 144); cap(488, y + 150, 144, "Target"); combo(pLOsc, 640, y + 124, 96); cap(640, y + 150, 96, "Oscillator"); seg(pLKey, { "Key Sync" }, C, 488, y + 168, 118, 22); seg(pLVoice, { "Per Voice" }, C, 618, y + 168, 118, 22);
-    sec(756, y, 464, h2, "Effects", D); const int fx[3] = { 768, 922, 1076 };
-    seg(pMFOn, { "Modulation" }, A, fx[0], y + 36, 132); combo(pMFType, fx[0], y + 66, 132); combo(pMFSub, fx[0], y + 96, 132); knob(pMFRate, "Rate", A, fx[0] + 12, y + 128, 48); knob(pMFDepth, "Depth", A, fx[0] + 72, y + 128, 48);
-    seg(pDOn, { "Delay" }, B, fx[1], y + 36, 132); combo(pDType, fx[1], y + 66, 132); seg(pDSync, { "Tempo Sync" }, B, fx[1], y + 96, 132); knob(pDTime, "Time", B, fx[1] - 2, y + 128, 45); knob(pDDepth, "Depth", B, fx[1] + 43, y + 128, 45); knob(pDMix, "Mix", B, fx[1] + 89, y + 128, 45);
-    seg(pROn, { "Reverb" }, C, fx[2], y + 36, 132); combo(pRType, fx[2], y + 66, 132); knob(pRTime, "Time", C, fx[2] - 2, y + 128, 45); knob(pRDepth, "Depth", C, fx[2] + 43, y + 128, 45); knob(pRMix, "Mix", C, fx[2] + 89, y + 128, 45);
+    sec(20, y, 250, h2, "Amp Envelope", A); die(rAmp, A, 244, y + 8); int x = 28; for (auto k : { std::pair<int, const char*>{ pAA, "Attack" }, { pAD, "Decay" }, { pAS, "Sustain" }, { pAR, "Release" } }) { knob(k.first, k.second, A, x, y + 40, 56); x += 59; } knob(pAVel, "Velocity", A, 32, y + 124, 48); knob(pLevel, "Level", A, 92, y + 124, 48); seg(pVoices, { "4", "8" }, A, 160, y + 132, 94); cap(160, y + 158, 94, "Voices");
+    sec(278, y, 190, h2, "Mod Envelope", B); die(rModEnv, B, 442, y + 8); x = 286; for (auto k : { std::pair<int, const char*>{ pEA, "Attack" }, { pED, "Decay" }, { pEInt, "Amount" } }) { knob(k.first, k.second, B, x, y + 40, 56); x += 59; } seg(pETgt, { "Cutoff", "Pitch 2", "Pitch" }, B, 290, y + 132, 166); cap(290, y + 158, 166, "Target");
+    sec(476, y, 272, h2, "LFO", C); die(rLfo, C, 722, y + 8); seg(pLWave, waves, C, 488, y + 36, 112); seg(pLMode, { "1x", "Free", "BPM" }, C, 488, y + 66, 112); knob(pLRate, "Rate", C, 608, y + 34, 60); knob(pLInt, "Amount", C, 676, y + 34, 60); seg(pLTgt, { "Cutoff", "Shape", "Pitch" }, C, 488, y + 124, 144); cap(488, y + 150, 144, "Target"); combo(pLOsc, 640, y + 124, 96); cap(640, y + 150, 96, "Oscillator"); seg(pLKey, { "Key Sync" }, C, 488, y + 168, 118, 22); seg(pLVoice, { "Per Voice" }, C, 618, y + 168, 118, 22);
+    sec(756, y, 464, h2, "Effects", D); die(gEffects, D, 1194, y + 8); die(rModFx, A, 881, y + 39); die(rDelay, B, 1035, y + 39); die(rReverb, C, 1189, y + 39); const int fx[3] = { 768, 922, 1076 };
+    seg(pMFOn, { "Modulation" }, A, fx[0], y + 36, 108); combo(pMFType, fx[0], y + 66, 132); combo(pMFSub, fx[0], y + 96, 132); knob(pMFRate, "Rate", A, fx[0] + 12, y + 128, 48); knob(pMFDepth, "Depth", A, fx[0] + 72, y + 128, 48);
+    seg(pDOn, { "Delay" }, B, fx[1], y + 36, 108); combo(pDType, fx[1], y + 66, 132); seg(pDSync, { "Tempo Sync" }, B, fx[1], y + 96, 132); knob(pDTime, "Time", B, fx[1] - 2, y + 128, 45); knob(pDDepth, "Depth", B, fx[1] + 43, y + 128, 45); knob(pDMix, "Mix", B, fx[1] + 89, y + 128, 45);
+    seg(pROn, { "Reverb" }, C, fx[2], y + 36, 108); combo(pRType, fx[2], y + 66, 132); knob(pRTime, "Time", C, fx[2] - 2, y + 128, 45); knob(pRDepth, "Depth", C, fx[2] + 43, y + 128, 45); knob(pRMix, "Mix", C, fx[2] + 89, y + 128, 45);
 
     // Reihe 3: Spielweise und Sequencer
     y += h2 + 8; const int h3 = 244;
-    sec(20, y, 372, h3, "Performance", A); seg(pVMode, { "Poly", "Unison", "Chord", "Arp" }, A, 32, y + 36, 236); seg(pLatch, { "Latch" }, A, 276, y + 36, 50); seg(pLegato, { "Leg." }, A, 332, y + 36, 48);
+    sec(20, y, 372, h3, "Performance", A); die(rPerf, A, 366, y + 8); seg(pVMode, { "Poly", "Unison", "Chord", "Arp" }, A, 32, y + 36, 236); seg(pLatch, { "Latch" }, A, 276, y + 36, 50); seg(pLegato, { "Leg." }, A, 332, y + 36, 48);
     knob(pVDepth, "Mode Depth", A, 36, y + 70, 70, true); x = 124; for (auto k : { std::pair<int, const char*>{ pGlide, "Glide" }, { pDrift, "Drift" }, { pBend, "Bend" }, { pWAmt, "Mod Wheel" } }) { knob(k.first, k.second, k.first == pWAmt ? C : A, x, y + 76, 50); x += 66; }
     x = 124; combo(pArpRate, 32, y + 184, 78); cap(32, y + 210, 78, "Arp Rate"); for (auto k : { std::pair<int, const char*>{ pArpGate, "Arp Gate" }, { pOct, "Octave" }, { pTrans, "Transp." }, { pTune, "Fine" } }) { knob(k.first, k.second, A, x, y + 150, 50); x += 66; }
     combo(pWTgt, 276, y + 216, 104); cap(178, y + 221, 94, "Wheel Target:");
     auto put = [&](juce::Component& c, int px, int py, int w, int h) { c.setBounds(px, py, w, h); page.addAndMakeVisible(c); perView.push_back({ &c, view }); };
-    sec(400, y, 820, h3, "Sequence", B); put(mini, 412, y + 40, 796, h3 - 52); mini.onClick = [this] { setView(1); };
+    sec(400, y, 820, h3, "Sequence", B); die(gSequencer, B, 1194, y + 8); put(mini, 412, y + 40, 796, h3 - 52); mini.onClick = [this] { setView(1); };
 
     // Seite 2: Sequencer über die ganze Fläche
     view = 1; y = 104; sec(20, y, 1200, 692, "Sequencer", B);
     put(play, 132, y + 8, 92, 32); put(pause, 230, y + 8, 92, 32); put(restart, 328, y + 8, 84, 32); seg(pSMode, { "Host", "Free", "Key" }, B, 424, y + 12, 170);
     put(patPrev, 612, y + 8, 30, 32); put(patName, 646, y + 8, 262, 32); put(patNext, 912, y + 8, 30, 32); put(patSave, 948, y + 8, 80, 32); put(rec, 1040, y + 12, 84, 24); put(rest, 1130, y + 12, 78, 24);
-    for (int i = 0; i < 5; ++i) { tabs[i].setButtonText(i ? "Lane " + juce::String(i) : "Notes"); put(tabs[i], 32 + i * 62, y + 64, 58, 26); tabs[i].setColour(juce::TextButton::buttonOnColourId, i ? voice[i - 1] : B); tabs[i].onClick = [this, i] { setLane(i - 1); }; }
+    for (int i = 0; i < 5; ++i) { tabs[i].setButtonText(i ? "Lane " + juce::String(i) : "Notes"); put(tabs[i], 32 + i * 57, y + 64, 54, 26); tabs[i].setColour(juce::TextButton::buttonOnColourId, i ? voice[i - 1] : B); tabs[i].onClick = [this, i] { setLane(i - 1); }; }
+    { auto d = std::make_unique<ui::Die>(B, "Current Page"); d->onClick = [this] { roll(steps.lane < 0 ? (int)rNotes : rLane1 + steps.lane); }; add(std::move(d), { 320, y + 66, 22, 22 }, 1100); }
     put(chordBox, 352, y + 64, 134, 26); put(invBox, 490, y + 64, 108, 26); put(lenBox, 602, y + 64, 86, 26); put(octDn, 696, y + 64, 26, 26); put(octUp, 725, y + 64, 26, 26); put(clear, 757, y + 64, 56, 26); cap(352, y + 93, 134, "Input"); cap(490, y + 93, 108, "Inversion"); cap(602, y + 93, 86, "New Note"); cap(692, y + 93, 64, "Octave");
     x = 830; for (auto k : { std::pair<int, const char*>{ pSRes, "Step Length" }, { pSLen, "Steps" }, { pSGate, "Note Length" }, { pSSwing, "Swing" }, { pBpm, "Tempo" } }) { knob(k.first, k.second, B, x, y + 44, 42, true); x += 78; }
     put(steps, 32, y + 124, 1176, 558); put(laneTgt, 356, y + 64, 210, 26); put(smooth, 574, y + 64, 80, 26); view = 0;
@@ -255,7 +263,7 @@ VierklangEditor::VierklangEditor(VierklangProcessor& p) : AudioProcessorEditor(p
     chordBox.onChange = [this] { steps.chord = chordBox.getSelectedId() - 2; say(steps.chord < 0 ? u8("Click places a note, drag right to make it longer.") : u8("Click places the chord on this root, drag to make it longer.")); }; invBox.onChange = [this] { steps.inv = invBox.getSelectedId() - 1; };
     { static const float lens[8] = {.25f,.5f,1,2,3,4,8,16}; static const char* const ln[8] = {"1/4 Step","1/2 Step","1 Step","2 Steps","3 Steps","4 Steps","8 Steps","16 Steps"}; for (int i = 0; i < 8; ++i) lenBox.addItem(ln[i], i + 1); lenBox.setSelectedId(3, juce::dontSendNotification); lenBox.onChange = [this] { steps.newLen = lens[juce::jlimit(0, 7, lenBox.getSelectedId() - 1)]; }; }
     octDn.onClick = [this] { steps.low = juce::jmax(12, steps.low - 12); }; octUp.onClick = [this] { steps.low = juce::jmin(96, steps.low + 12); };
-    laneTgt.addItem("No Target", 1); for (int i = 0; i < NUM_PARAMS; ++i) if (defs()[i].kind == vk::Knob || defs()[i].kind == vk::Bip || i == pV1Pitch || i == pV2Pitch) { if (i == pLevel || i == pSSwing || i == pSGate) continue; laneIds.push_back(i); laneTgt.addItem(u8(defs()[i].name), (int)laneIds.size() + 1); }
+    laneTgt.addItem("No Target", 1); for (int i = 0; i < NUM_PARAMS; ++i) if (defs()[i].kind == vk::Knob || defs()[i].kind == vk::Bip || i == pV1Pitch || i == pV2Pitch) { if (i == pLevel || i == pSSwing || i == pSGate || i == pGain) continue; laneIds.push_back(i); laneTgt.addItem(u8(defs()[i].name), (int)laneIds.size() + 1); }
     laneTgt.onChange = [this] { if (steps.lane < 0) return; const int k = laneTgt.getSelectedId() - 2; auto& q = proc.engine.seq; const int t = k >= 0 ? laneIds[(size_t)k] : -1; if (t == q.lane[steps.lane]) return; q.lane[steps.lane] = t; if (t >= 0) { const auto& d = defs()[t]; const float v = (proc.apvts.getRawParameterValue(d.id)->load() - d.lo) / (d.hi - d.lo); for (auto& f : q.lval[steps.lane]) f = v; } steps.repaint(); };
     smooth.onClick = [this] { if (steps.lane >= 0) { auto& s = proc.engine.seq.laneSmooth[steps.lane]; s = s ? 0 : 1; } };
     rec.onClick = [this] { auto& r = proc.engine.recStep; r = r.load() >= 0 ? -1 : 0; if (r.load() >= 0) setLane(-1); };
@@ -265,8 +273,11 @@ VierklangEditor::VierklangEditor(VierklangProcessor& p) : AudioProcessorEditor(p
     // Kopfzeile
     for (auto* b : { &prev, &next, &name, &save, &import }) page.addAndMakeVisible(*b);
     name.setName("preset"); prev.setBounds(262, 22, 30, 34); name.setBounds(296, 22, 200, 34); next.setBounds(500, 22, 30, 34); save.setBounds(538, 22, 60, 34); import.setBounds(604, 22, 64, 34);
-    undo.setButtonText("Undo"); redo.setButtonText("Redo"); undo.setBounds(682, 22, 60, 34); redo.setBounds(746, 22, 60, 34); viewTab[0].setButtonText("Sound"); viewTab[1].setButtonText("Sequencer"); viewTab[0].setBounds(538, 62, 60, 30); viewTab[1].setBounds(604, 62, 90, 30);
-    view = 2; knob(pBpm, "Tempo", B, 832, 12, 46, true); topTempo = knobs.back(); knob(pMTune, "Master Tune", D, 914, 12, 46, true); view = 0; host.setBounds(986, 22, 64, 34); bounce.setBounds(700, 62, 106, 30); bounce.setButtonText("Drag to DAW"); host.setColour(juce::TextButton::buttonOnColourId, C); page.addAndMakeVisible(host); page.addAndMakeVisible(bounce);
+    undo.setButtonText("Undo"); redo.setButtonText("Redo"); undo.setBounds(682, 22, 60, 34); redo.setBounds(746, 22, 60, 34); viewTab[0].setButtonText("Sound"); viewTab[1].setButtonText("Sequencer"); viewTab[0].setBounds(508, 62, 58, 30); viewTab[1].setBounds(594, 62, 80, 30);
+    view = 2; knob(pBpm, "Tempo", B, 824, 12, 46, true); topTempo = knobs.back(); knob(pMTune, "Master Tune", D, 898, 12, 46, true); knob(pGain, "Master Gain", A, 972, 12, 46, true);
+    seg(pScOn, { "Scale" }, C, 262, 62, 54, 30); combo(pScRoot, 320, 62, 50); combo(pScale, 374, 62, 126); for (int id : { (int)pScRoot, (int)pScale }) by[id]->setSize(by[id]->getWidth(), 30);
+    die(gSound, C, 568, 67, 20, 20); die(gSequencer, B, 676, 67, 20, 20); die(gGlobal, B, 1040, 54, 64, 34); static_cast<ui::Die*>(by[1000 + gGlobal])->setButtonText("Random"); view = 0;
+    host.setBounds(1040, 14, 64, 34); bounce.setBounds(704, 62, 102, 30); bounce.setButtonText("Drag to DAW"); host.setColour(juce::TextButton::buttonOnColourId, C); page.addAndMakeVisible(host); page.addAndMakeVisible(bounce);
     host.onClick = [this] { const bool on = proc.apvts.getRawParameterValue("smode")->load() > .5f; auto put1 = [this](const char* id, float v) { auto* q = proc.apvts.getParameter(id); q->beginChangeGesture(); q->setValueNotifyingHost(q->convertTo0to1(v)); q->endChangeGesture(); };
         proc.engine.audition = false; proc.engine.recStep = -1; put1("smode", on ? 0.f : 1.f); if (on) put1("srun", 1.f); else if (!proc.hostPlaying) put1("srun", 0.f);
         say(!on ? u8("Own tempo, set with the knob.") : proc.hostBpm.load() <= 0 ? u8("No DAW clock found. The knob sets the tempo.") : proc.hostPlaying ? u8("Running in sync with the DAW.") : u8("Ready: starts and stops with the DAW.")); };
@@ -274,7 +285,7 @@ VierklangEditor::VierklangEditor(VierklangProcessor& p) : AudioProcessorEditor(p
     for (auto* b : { &undo, &redo, &viewTab[0], &viewTab[1] }) page.addAndMakeVisible(*b); for (int i = 0; i < 2; ++i) { viewTab[i].setColour(juce::TextButton::buttonOnColourId, B); viewTab[i].onClick = [this, i] { setView(i); }; }
     undo.onClick = [this] { proc.travel(-1); steps.fit(); say("Undone"); }; redo.onClick = [this] { proc.travel(1); steps.fit(); say("Redone"); };
     prev.onClick = [this] { proc.step(-1); steps.fit(); }; next.onClick = [this] { proc.step(1); steps.fit(); }; name.onClick = [this] { presetMenu(); }; save.onClick = [this] { saveDialog(); }; import.onClick = [this] { doImport(); };
-    scope.setBounds(1064, 14, 156, 78); page.addAndMakeVisible(scope); page.addChildComponent(nameEdit); nameEdit.setBounds(name.getBounds()); nameEdit.setFont(look.font(18)); nameEdit.setIndents(10, 6);
+    scope.setBounds(1112, 14, 108, 78); page.addAndMakeVisible(scope); page.addChildComponent(nameEdit); nameEdit.setBounds(name.getBounds()); nameEdit.setFont(look.font(18)); nameEdit.setIndents(10, 6);
     nameEdit.onReturnKey = [this] { const auto t = nameEdit.getText().trim(); nameEdit.setVisible(false); if (t.isNotEmpty()) { if (namingPattern) { proc.saveUserPattern(t); say("Sequence saved: " + t); } else { proc.saveUser(t); say("Sound saved: " + t); } } }; nameEdit.onEscapeKey = [this] { nameEdit.setVisible(false); }; nameEdit.onFocusLost = nameEdit.onEscapeKey;
 
     kb.setBounds(20, H - 72, 1200, 64); kb.setAvailableRange(24, 96); kb.setKeyWidth(1200.f / 43.f); kb.setScrollButtonsVisible(false); kb.setOctaveForMiddleC(3); kb.setColour(juce::MidiKeyboardComponent::whiteNoteColourId, light); kb.setColour(juce::MidiKeyboardComponent::blackNoteColourId, ink); kb.setColour(juce::MidiKeyboardComponent::keyDownOverlayColourId, voice[0].withAlpha(.8f)); kb.setColour(juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, voice[1].withAlpha(.4f)); kb.setColour(juce::MidiKeyboardComponent::keySeparatorLineColourId, soft); kb.setColour(juce::MidiKeyboardComponent::textLabelColourId, soft); page.addAndMakeVisible(kb);
@@ -290,7 +301,7 @@ void VierklangEditor::Page::paint(juce::Graphics& g)
     auto& lf = e.look; g.fillAll(ground);
     g.setColour(ink); g.setFont(lf.font(31, true).withExtraKerningFactor(.02f)); g.drawText("VIERKLANG", 20, 18, 230, 34, juce::Justification::centredLeft);
     for (int i = 0; i < 4; ++i) { g.setColour(voice[i]); g.fillRect(21 + i * 48, 56, 45, 5); }        // vier Stimmen
-    g.setFont(lf.font(13)); g.setColour(e.msgTicks > 0 ? ink : soft); g.drawFittedText(e.msgTicks > 0 ? e.message : e.proc.patchGroup + u8("  ·  Sequence: ") + e.proc.patternName, 298, 58, 232, 38, juce::Justification::centredLeft, 2);
+    g.setFont(lf.font(12.5f)); g.setColour(e.msgTicks > 0 ? ink : soft); g.drawFittedText(e.msgTicks > 0 ? e.message : e.proc.patchGroup + u8("  ·  Sequence: ") + e.proc.patternName, 20, 64, 236, 34, juce::Justification::centredLeft, 2, .85f);
     for (auto& s : e.secs) {
         if (s.view != e.view) continue;
         g.setColour(panel); g.fillRoundedRectangle(s.r.toFloat(), 5); g.setColour(s.c); g.fillRect(s.r.getX() + 12, s.r.getY() + 13, 9, 9);
@@ -304,6 +315,13 @@ void VierklangEditor::setLane(int l)
     const bool seq = view == 1; laneTgt.setVisible(seq && l >= 0); smooth.setVisible(seq && l >= 0); for (juce::Component* c : { (juce::Component*)&chordBox, (juce::Component*)&invBox, (juce::Component*)&lenBox, (juce::Component*)&octDn, (juce::Component*)&octUp }) c->setVisible(seq && l < 0); page.repaint();
     if (l >= 0) { int id = 1; for (size_t i = 0; i < laneIds.size(); ++i) if (laneIds[i] == proc.engine.seq.lane[l]) id = (int)i + 2; laneTgt.setSelectedId(id, juce::dontSendNotification); }
     steps.repaint();
+}
+void VierklangEditor::roll(int m)
+{
+    proc.random(m); if (m == rNotes || m == gSequencer || m == gGlobal) steps.fit(); if (view) setLane(steps.lane);
+    const bool lock = proc.apvts.getRawParameterValue("scon")->load() > .5f; juce::String t = "Randomized: " + u8(rndName(m));
+    if (m == rNotes || m == gSequencer || m == gGlobal) { const auto keys_ = juce::StringArray::fromTokens(u8(defs()[pScRoot].choices), "|", ""), sc = juce::StringArray::fromTokens(u8(defs()[pScale].choices), "|", ""); t << " (" << keys_[(int)proc.apvts.getRawParameterValue("scroot")->load()] << " " << sc[(int)proc.apvts.getRawParameterValue("scale")->load()] << (lock ? ", locked)" : ")"); }
+    say(t);
 }
 void VierklangEditor::setView(int v)
 {
@@ -326,18 +344,18 @@ void VierklangEditor::bounceMenu()
     m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(bounce).withParentComponent(this), [this](int r) {
         if (r >= 1 && r <= 4) proc.bounceRuns = rn[r - 1]; else if (r == 10 || r == 11) proc.bounceLoop = r == 10; if (r > 0) proc.prepareBounce(); });
 }
-void VierklangEditor::say(const juce::String& m) { message = m; msgTicks = 150; page.repaint(290, 56, 244, 42); }
+void VierklangEditor::say(const juce::String& m) { message = m; msgTicks = 150; page.repaint(16, 60, 244, 42); }
 void VierklangEditor::timerCallback()
 {
     scope.repaint(); if (view) steps.repaint(); else mini.repaint();
     if (touched > 0 && !juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown() && --touched == 0) proc.commit();
     host.setToggleState(proc.apvts.getRawParameterValue("smode")->load() < .5f, juce::dontSendNotification); topTempo->repaint(); undo.setEnabled(proc.canUndo()); redo.setEnabled(proc.canRedo()); undo.setAlpha(proc.canUndo() ? 1.f : .5f); redo.setAlpha(proc.canRedo() ? 1.f : .5f);
     { const bool on = proc.apvts.getRawParameterValue("srun")->load() > .5f; play.setToggleState(on, juce::dontSendNotification); pause.setEnabled(on); pause.setAlpha(on ? 1.f : .5f); invBox.setEnabled(steps.chord >= 0); invBox.setAlpha(steps.chord >= 0 ? 1.f : .5f); } for (auto* k : knobs) k->refresh();
-    if (msgTicks > 0 && --msgTicks == 0) page.repaint(290, 56, 244, 42);
+    if (msgTicks > 0 && --msgTicks == 0) page.repaint(16, 60, 244, 42);
     const int t = juce::roundToInt(proc.apvts.getRawParameterValue("mtype")->load()); if (t != lastType) { lastType = t; by[pMNoise]->setVisible(!view && t == 0); by[pMVpm]->setVisible(!view && t == 1); by[pMWave]->setVisible(!view && t == 2); }
     for (int i : { (int)pVDepth, (int)pLRate, (int)pDTime }) by[i]->repaint();
     const bool r = proc.engine.recStep.load() >= 0; rec.setToggleState(r, juce::dontSendNotification); rest.setEnabled(r); rest.setAlpha(r ? 1.f : .5f); if (steps.lane >= 0) smooth.setToggleState(proc.engine.seq.laneSmooth[steps.lane] != 0, juce::dontSendNotification);
-    const int s = proc.patchSerial.load(); if (s != serial) { serial = s; name.setButtonText(proc.patchName); patName.setButtonText(proc.patternName); page.repaint(290, 56, 244, 42); setLane(steps.lane); }
+    const int s = proc.patchSerial.load(); if (s != serial) { serial = s; name.setButtonText(proc.patchName); patName.setButtonText(proc.patternName); page.repaint(16, 60, 244, 42); setLane(steps.lane); }
 }
 void VierklangEditor::presetMenu()
 {

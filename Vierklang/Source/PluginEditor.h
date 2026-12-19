@@ -44,6 +44,17 @@ struct BounceButton : juce::TextButton {                          // Ziehen = Au
         g.setColour(ink); g.setFont(juce::Font(juce::FontOptions(13.f))); g.drawFittedText(getButtonText(), getLocalBounds().withTrimmedLeft(20).withTrimmedRight(4), juce::Justification::centred, 1, .8f);
     }
 };
+struct Die : juce::Button {                                       // kleiner Würfel = Zufall für ein Modul
+    Die(juce::Colour c, const juce::String& n) : juce::Button(n), col(c) { setTooltip("Randomize " + n); setTitle("Randomize " + n); }
+    void paintButton(juce::Graphics& g, bool over, bool down) override {
+        const bool txt = getWidth() > getHeight() + 12; const float s = juce::jmin(18.f, (float)getHeight() - 2); auto b = getLocalBounds().toFloat();
+        if (txt) { g.setColour(down ? col.darker(.2f) : over ? col.brighter(.15f) : col); g.fillRoundedRectangle(b, 3); }
+        auto r = (txt ? b.withWidth(s + 12) : b).withSizeKeepingCentre(s, s).reduced(1); g.setColour(txt ? ink : down ? ink : over ? col : ink.withAlpha(.72f)); g.fillRoundedRectangle(r, 3.5f); g.setColour(light);
+        const float q = r.getWidth() * .26f, p = juce::jmax(1.3f, r.getWidth() * .105f); for (auto o : { juce::Point<float>(-q, -q), { q, -q }, { 0, 0 }, { -q, q }, { q, q } }) g.fillEllipse(r.getCentreX() + o.x - p, r.getCentreY() + o.y - p, 2 * p, 2 * p);
+        if (txt) { g.setColour(ink); g.setFont(juce::Font(juce::FontOptions(13.f, juce::Font::bold))); g.drawFittedText(getButtonText(), getLocalBounds().withTrimmedLeft((int)s + 8).withTrimmedRight(3), juce::Justification::centred, 1, .75f); }
+    }
+    juce::Colour col;
+};
 struct Scope : juce::Component { explicit Scope(VierklangProcessor& p) : proc(p) {} void paint(juce::Graphics&) override; VierklangProcessor& proc; };
 struct Mini : juce::Component { explicit Mini(VierklangProcessor& p) : proc(p) {} void paint(juce::Graphics&) override; void mouseUp(const juce::MouseEvent&) override { if (onClick) onClick(); } VierklangProcessor& proc; std::function<void()> onClick; };
 struct Steps : juce::Component, private juce::Timer {            // großes Notenraster bzw. Motion-Spur
@@ -80,6 +91,6 @@ private:
     juce::TextButton prev { "<" }, next { ">" }, name, save { "Save" }, import { "Import" }, rec { "Record" }, clear { "Clear" }, rest { "Skip" }, tabs[5], smooth { "Smooth" },
         undo, redo, viewTab[2], play, pause, restart, host { "Host" }, patPrev { "<" }, patNext { ">" }, patName, patSave { "Save" }, octDn { "-" }, octUp { "+" };
     juce::ComboBox laneTgt, chordBox, invBox, lenBox; ui::BounceButton bounce; ui::Knob* topTempo = nullptr; ui::Scope scope; ui::Mini mini; ui::Steps steps; juce::MidiKeyboardComponent kb; juce::TextEditor nameEdit;
-    std::unique_ptr<juce::FileChooser> chooser; juce::String message; int msgTicks = 0, serial = -1, lastType = -1, view = 0, touched = 0; bool namingPattern = false; std::vector<std::pair<juce::Component*, int>> perView; void patternMenu(); void bounceMenu(); juce::File doBounce(); void startNaming(bool pattern); std::vector<int> laneIds;
+    std::unique_ptr<juce::FileChooser> chooser; juce::String message; int msgTicks = 0, serial = -1, lastType = -1, view = 0, touched = 0; bool namingPattern = false; std::vector<std::pair<juce::Component*, int>> perView; void patternMenu(); void bounceMenu(); juce::File doBounce(); void startNaming(bool pattern); std::vector<int> laneIds; void roll(int module); juce::TooltipWindow tips { this, 600 };
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(VierklangEditor)
 };
