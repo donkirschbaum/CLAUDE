@@ -174,7 +174,7 @@ struct Engine
         for (auto& d : dl) d.assign ((size_t) (s * 6.1) + 8, 0.f); for (auto& c : ch) c.assign (4096, 0.f);
         static const int R[8] = { 1423, 1747, 2063, 2399, 2767, 3163, 3571, 3989 }, AP[4] = { 229, 347, 557, 811 };
         for (int i = 0; i < 8; ++i) { rl[i] = (int) (R[i] * k * 1.3); rv[i].assign ((size_t) rl[i], 0.f); } for (int i = 0; i < 4; ++i) { al[i] = (int) (AP[i] * k); ap[i].assign ((size_t) al[i], 0.f); }
-        dp = cpn = rp = 0; cc = 0; std::memset (rf, 0, sizeof rf); dlp[0] = dlp[1] = 0; lim = 1; levS = -1; allOff();
+        dp = cpn = rp = 0; cc = 0; std::memset (rf, 0, sizeof rf); dlp[0] = dlp[1] = 0; lim = 1; levS = -1; dlen = -1; lfo = 0; allOff();
     }
     void allOff() { for (auto& v : V) { v.held = v.sus = false; v.ne.off(); } nHeld = phys = 0; arpNote = -1; pedal = false; }
     void panic() { allOff(); for (auto& v : V) v.on = false; }
@@ -253,7 +253,7 @@ struct Engine
     void strike (Voice& v, float amp)
     {
         const float st = std::clamp (P[pmst] + P[pmvs] * (v.vel - .6f), 0.f, 1.f); const double T = .009 * std::pow (.012, (double) st);      // Kontaktzeit 9 ms (Filz) bis 0,1 ms (Stahl)
-        v.pulseN = std::max (2, (int) (T * sr)); v.pulseI = 0; v.pulseA = amp * P[pmlv] * P[pmlv] * v.gvel * (float) (2.0 / v.pulseN) * (1 + .6f * (1 - st));
+        v.pulseN = std::max (2, (int) (T * sr)); v.pulseI = 0; v.pulseA = (float) (sr / 48000) * amp * P[pmlv] * P[pmlv] * v.gvel * (float) (2.0 / v.pulseN) * (1 + .6f * (1 - st));
     }
 
     // ---------- Arpeggiator ----------
@@ -302,13 +302,13 @@ struct Engine
         const bool aOn = P[paon_i] > .5f, bOn = P[pbon_i] > .5f; const float sid = aOn && bOn ? P[psid] : aOn ? 0.f : 1.f, fa = aOn ? std::cos (sid * 1.5708f) : 0.f, fb = bOn ? std::sin (sid * 1.5708f) : 0.f;
         const float mix = aOn && bOn ? P[pmix] : aOn ? 0.f : 1.f, ga = std::cos (mix * 1.5708f), gb = std::sin (mix * 1.5708f);
         auto co = [this] (float t) { return (float) (1 - std::exp (-1 / (sr * t * .35))); }; const float ea = co (P[pnat]), ed = co (P[pndc]), er = co (P[pnrl]);
-        const float nl = P[pnlv] * P[pnlv] * .05f * v.gvel * (1 + P[plno] * lfoV), nw = P[pndi] * P[pnlv] * .25f * v.gvel, dens = P[pnde], cut = (float) std::tan (PI * std::min (P[pncu] * std::pow (2.0, (v.note - 60) / 12. * P[pnky]), sr * .45) / sr), q = .15f + 1.8f * P[pnbw] * P[pnbw], den = 1 / (1 + cut * (cut + q));
-        const float prob = dens >= .995f ? 2.f : (float) (20 * std::pow (600.0, (double) dens) / sr), dustA = prob > 1 ? 1.f : std::min (14.f, 1 / std::sqrt (prob));
-        const float T2 = (float) (.5 / sr), K = v.K * .001f, KR = K * T2 + v.Rd * .001f, Kd = 1 / (1 + KR * (float) (v.A.G + v.B.G)); const float stick = P[pmno] * P[pmno] * 1.2f; const bool link = v.K > 0; float pk = 0;
+        const float rk = (float) std::sqrt (sr / 48000), nl = rk * P[pnlv] * P[pnlv] * .05f * v.gvel * (1 + P[plno] * lfoV), nw = rk * P[pndi] * P[pnlv] * .25f * v.gvel, dens = P[pnde], cut = (float) std::tan (PI * std::min (P[pncu] * std::pow (2.0, (v.note - 60) / 12. * P[pnky]), sr * .45) / sr), q = .15f + 1.8f * P[pnbw] * P[pnbw], den = 1 / (1 + cut * (cut + q));
+        const float prob = dens >= .995f ? 2.f : (float) (20 * std::pow (600.0, (double) dens) / sr), dustA = prob > 1 ? 1.f : std::min (14.f * rk, 1 / std::sqrt (prob));
+        const float T2 = (float) (.5 / sr), K = v.K * .001f, KR = K * T2 + v.Rd * .001f, Kd = 1 / (1 + KR * (float) (v.A.G + v.B.G)); const float stick = P[pmno] * P[pmno] * 1.2f; const bool link = v.K > 0; const float fall = (float) std::exp (-168 / sr); float pk = 0;
         for (int i = 0; i < n; ++i)
         {
             float f = 0; if (v.pulseI < v.pulseN) { const float x = (float) (v.pulseI + .5) / (float) v.pulseN, h = .5f - .5f * std::cos (6.2831853f * x); f = v.pulseA * h; v.mn = v.pulseA * (float) v.pulseN * .5f; ++v.pulseI; }
-            if (v.mn > 1e-6f) { f += rnd.bi() * v.mn * stick * .12f; v.mn *= .9965f; }
+            if (v.mn > 1e-6f) { f += rnd.bi() * v.mn * stick * .12f / rk; v.mn *= fall; }
             float direct = 0; const float e = v.ne.next (ea, ed, P[pnsu], er);
             if (e > 0 && P[pnlv] > 0) { const float w = prob > 1 ? rnd.bi() : rnd.uni() < prob ? rnd.bi() * dustA : 0.f; const float bp = (v.nz1 + cut * (w - v.nz2)) * den, lp = v.nz2 + cut * bp; v.nz1 = 2 * bp - v.nz1; v.nz2 = 2 * lp - v.nz2; const float s = bp * q * e; f += s * nl; direct = s * nw; }
             f *= 1.0f; const float va = v.A.predict (f * fa), vb = v.B.predict (f * fb); float F = 0;
@@ -323,8 +323,8 @@ struct Engine
     void effects (float* L, float* R, int n)
     {
         const float g = std::pow (10.f, P[plev] / 20) * 12.f, vol = std::pow (10.f, P[pvol] / 20), dr = P[pdrv], k = 1 + 14 * dr * dr, mk = 1 / std::pow (k, .62f), lo = std::pow (10.f, P[plow] / 20) - 1, hi = std::pow (10.f, P[phig] / 20) - 1;
-        if (levS < 0) levS = g; const float cl = (float) (1 - std::exp (-2 * PI * 180 / sr)), chh = (float) (1 - std::exp (-2 * PI * 3500 / sr)), trm = P[pltr]; const double beat = 60 / (double) P[pbpm] * sr;
-        const float dt = (float) std::min (divBeats ((int) (P[pdti] + .5f)) * beat, (double) dl[0].size() - 8), dw = P[pdly], fb = P[pdfb], co = P[pcho], rw = P[prvb] * P[prvb] * .9f + P[prvb] * .1f, rt = .55f + .425f * std::pow (P[prsz], .6f), rd = .25f + .3f * (1 - P[prsz]); const int dn = (int) dl[0].size();
+        const float cl = (float) (1 - std::exp (-2 * PI * 180 / sr)), chh = (float) (1 - std::exp (-2 * PI * 3500 / sr)), trm = P[pltr]; const double beat = 60 / (double) P[pbpm] * sr;
+        const float dt = (float) std::min (divBeats ((int) (P[pdti] + .5f)) * beat, (double) dl[0].size() - 8), dw = P[pdly], fb = P[pdfb], co = P[pcho], rw = P[prvb] * P[prvb] * .9f + P[prvb] * .1f, rt = .55f + .425f * std::pow (P[prsz], .6f), rd = .25f + .3f * (1 - P[prsz]); const int dn = (int) dl[0].size(); if (levS < 0) levS = g; if (dlen < 0) dlen = dt;      // nach prepare sofort gültig, sonst weich nachführen
         for (int i = 0; i < n; ++i)
         {
             levS += .002f * (g - levS); float x[2] = { L[i] * levS, R[i] * levS };
