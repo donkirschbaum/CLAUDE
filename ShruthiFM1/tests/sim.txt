@@ -1,0 +1,67 @@
+wait 1500
+shot boot.png
+master 3000
+wav play.wav
+key 0 down 100
+key 4 down 100
+key 7 down 100
+key 11 down 100
+wait 800
+shot play.png
+key 0 up
+key 4 up
+key 7 up
+key 11 up
+wait 600
+turn PRESET 3
+wait 300
+expect prog 35
+tap EDIT
+wait 100
+shot osc1.png
+turn K1 2
+expect p.o1s 3
+tap EDIT
+tap EDIT
+tap EDIT
+shot filter.png
+turn K1 -30
+key 2 down 90
+key 9 down 90
+wait 700
+key 2 up
+key 9 up
+wait 500
+tap FX
+turn K1 3
+shot board.png
+tap SEL
+shot matrix.png
+tap GLO
+shot voices.png
+tap ARP
+turn K1 1
+tap PLAY
+key 0 down 100
+key 4 down 100
+key 7 down 100
+wait 100
+key 0 up
+key 4 up
+key 7 up
+wait 2000
+shot arp.png
+tap PLAY
+wait 300
+wavstop
+tap SAVE
+shot save.png
+tap SAVE
+wait 200
+expect prog 0
+expect edited 0
+wait 2500
+reboot
+wait 1500
+expect prog 0
+shot reboot.png

@@ -1,0 +1,23 @@
+# SHRUTHI-4's build settings (fm1-base's tools/build.py)
+name = "SHRUTHI4"              # the build's files: shruthi4.fwsc, shruthi4-X.Y.rfm1
+id_prefix = "FM-1_63"          # package identity: dev FM-1_6300, releases FM-1_63XXYYZZ
+usb_manufacturer = "SHRUTHI-4"
+usb_product = "SHRUTHI-4 FM-1"
+ble = false
+words = "words.tsv"
+include = ["dsp"]
+o2 = ["dsp/shr.c"]             # the engine, at -O2
+rfm1_memory_mib = 16           # four voices' delay lines (2 MiB) and the programs
+authors = ["donkirschbaum"]
+# the site
+tagline = "The Shruthi XT, four voices, on the FM-1"
+repo = "https://github.com/donkirschbaum/CLAUDE"
+licence = "GPL-3.0-or-later"
+credits = "The Shruthi-1 by Emilie Gillet / Mutable Instruments (GPL-3.0). Built on fm1-base by Charles Vestal and felucca-bsp by Leo Kuroshita (Hügelton Instruments), MPL-2.0."
+# firmware.json, for firmware hubs
+author = "donkirschbaum"
+description = "SHRUTHI-4 turns the M-VAVE FM-1 into four Shruthi-1 voices: the Shruthi XT emulation's oscillators, eight filter boards, envelopes, LFOs, the modulation matrix, arpeggiator and step sequencer, with the Shruthi's 128 programs and 228 from its community."
+tags = ["synth"]
+install = "https://github.com/donkirschbaum/CLAUDE/releases/tag/shruthi-fm1-latest"
+site = "https://github.com/donkirschbaum/CLAUDE/tree/main/ShruthiFM1"
+screenshot = "docs/img/screen-play.png"

@@ -17,6 +17,8 @@ on:
       - '.github/workflows/build-bandecho.yml'
       - 'Vierklang/**'
       - '.github/workflows/build-vierklang.yml'
+      - 'ShruthiFM1/**'
+      - '.github/workflows/build-shruthi-fm1.yml'
   workflow_dispatch:
 
 permissions:

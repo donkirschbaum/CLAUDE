@@ -1,0 +1,83 @@
+name: Build SHRUTHI-4 for the FM-1 (.rfm1)
+
+on:
+  push:
+    paths:
+      - 'ShruthiFM1/**'
+      - '.github/workflows/build-shruthi-fm1.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  VERSION: "1.0.0"
+  FM1_BASE: 0dfcbf5a606e9049a2e6d145b603d01d2597154e     # charlesvestal/fm1-base
+  REMOTEFM1: 3c11686e7ec671e5f39c6c30eeddf458767f0705    # Quixotic7/RemoteFM1 (its .rfm1 test)
+
+jobs:
+  rfm1:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ShruthiFM1
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Port check (the C engine against the plugin's, sample for sample)
+        run: |
+          g++ -O2 -std=c++17 -ffp-contract=off -I../Source tests/ref.cpp ../Source/ShruthiEngine.cpp ../Source/ShruthiBank.cpp -o ref
+          gcc -O2 -std=gnu99 -DSHR_TEST -ffp-contract=off -Iapp/dsp tests/port.c app/dsp/shr.c -lm -o port
+          python3 tests/compare.py
+
+      - name: fm1-base
+        run: |
+          git clone -q https://github.com/charlesvestal/fm1-base base
+          git -C base checkout -q "$FM1_BASE"
+          git -C base submodule update --init -q
+          pip install Pillow fonttools
+          cp COPYING ../COPYING        # the GPL's full text travels in the .rfm1 (build.py reads the repository's)
+
+      - name: Host simulator test (pages, programs, chords, arp, save, reboot)
+        run: |
+          python3 base/tools/build.py app --host
+          mkdir -p sim && app/build/host/shruthi4_host tests/sim.txt sim
+
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: latest
+
+      - name: Build the .rfm1
+        run: |
+          python3 base/tools/build.py app --rfm1 --release "$VERSION"
+          f=$(find app/build -name '*.rfm1' | head -1)
+          cp "$f" "SHRUTHI-4-$VERSION.rfm1"
+          ls -la SHRUTHI-4-*.rfm1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: RemoteFM1's own .rfm1 test (boot, screen, sound, flash, render cost)
+        run: |
+          git clone -q https://github.com/Quixotic7/RemoteFM1 rfm1-host
+          git -C rfm1-host checkout -q "$REMOTEFM1"
+          mkdir -p rfm1-in && cp SHRUTHI-4-*.rfm1 rfm1-in/
+          node rfm1-host/web/engines/rfm1/test.mjs --dir rfm1-in --out rfm1-test
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SHRUTHI-4-rfm1
+          path: |
+            ShruthiFM1/SHRUTHI-4-*.rfm1
+            ShruthiFM1/sim/*.png
+            ShruthiFM1/rfm1-test/*.png
+
+      - name: Publish as release "shruthi-fm1-latest"
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete shruthi-fm1-latest --yes --cleanup-tag || true
+          gh release create shruthi-fm1-latest SHRUTHI-4-*.rfm1 --latest=false --title "SHRUTHI-4 für das FM-1 – neuester Build" --notes "Shruthi XT als 4-stimmige FM-1-Firmware. SHRUTHI-4-$VERSION.rfm1: in der RemoteFM1-App unter Firmware > Add firmware… hinzufügen, oder auf remotefm1.com ziehen. Automatisch gebaut aus ${GITHUB_SHA::7}." --target "$GITHUB_SHA"
