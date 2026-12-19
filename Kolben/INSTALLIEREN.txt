@@ -1,0 +1,21 @@
+KOLBEN – Installation auf dem Mac
+=================================
+
+1. ZIP entpacken.
+2. Rechtsklick auf "Install.command" > Öffnen > Öffnen.
+   Blockiert macOS das Skript: Systemeinstellungen > Datenschutz & Sicherheit >
+   ganz unten "Dennoch öffnen".
+   Das Skript kopiert VST3, AU und CLAP nach ~/Library/Audio/Plug-Ins/ und
+   entfernt die macOS-Sperre (das Plugin ist nicht bei Apple notarisiert).
+3. DAW neu starten, Plug-Ins neu scannen.
+   Ableton: Plug-Ins > Kolben Audio > Kolben auf eine MIDI-Spur ziehen.
+   Logic: Software-Instrument-Spur > AU-Instrumente > Kolben Audio > Kolben.
+
+Läuft auf Apple Silicon und Intel ab macOS 10.15.
+
+Bedienung
+---------
+Jede MIDI-Note löst die Kick aus. Keytrack an: Tonhöhe folgt der Taste,
+MIDI-Note 36 ist die Originalhöhe.
+Regler ziehen, Umschalt = fein, Doppelklick = Wert des Presets.
+Klick auf den Presetnamen öffnet alle 200 Presets.

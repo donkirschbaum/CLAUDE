@@ -1,0 +1,78 @@
+name: Build Kolben macOS (AU + VST3 + CLAP)
+
+on:
+  push:
+    paths:
+      - 'Kolben/**'
+      - '.github/workflows/build-kolben.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  DPF_COMMIT: 4238e1c7f0351bbe488d79f0899c540543ac7583
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: Kolben
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch DPF
+        run: |
+          git clone https://github.com/DISTRHO/DPF.git
+          cd DPF && git checkout "$DPF_COMMIT" && git submodule update --init --recursive
+
+      - name: Build (universal arm64 + x86_64)
+        env:
+          CFLAGS: -arch arm64 -arch x86_64 -mmacosx-version-min=10.15
+          CXXFLAGS: -arch arm64 -arch x86_64 -mmacosx-version-min=10.15
+          LDFLAGS: -arch arm64 -arch x86_64 -mmacosx-version-min=10.15
+        run: make TARGETS="vst3 clap au"
+
+      - name: Package (ad-hoc signed)
+        run: |
+          find bin
+          D="dist/Kolben-macOS"
+          mkdir -p "$D"
+          cp -R bin/Kolben.vst3 bin/Kolben.component bin/Kolben.clap "$D/"
+          for b in vst3 component clap; do
+            codesign --force --deep -s - "$D/Kolben.$b"
+            codesign --verify --strict "$D/Kolben.$b"
+            lipo "$D/Kolben.$b/Contents/MacOS/Kolben" -verify_arch arm64 x86_64
+          done
+          cp -R packaging/Install.command INSTALLIEREN.txt LIZENZEN "$D/"
+          chmod +x "$D/Install.command"
+          cd dist && ditto -c -k --keepParent Kolben-macOS ../Kolben-macOS.zip
+
+      - name: Validate VST3 (pluginval)
+        timeout-minutes: 10
+        run: |
+          curl -fsSL -o pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          unzip -q pv.zip
+          pluginval.app/Contents/MacOS/pluginval --strictness-level 8 --validate "$PWD/dist/Kolben-macOS/Kolben.vst3"
+
+      - name: Validate Audio Unit (auval, after the bundled installer)
+        timeout-minutes: 10
+        run: |
+          unzip -q Kolben-macOS.zip -d t
+          bash t/Kolben-macOS/Install.command
+          sleep 3
+          auval -v aumu KbKd Klbn
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Kolben-macOS
+          path: Kolben/Kolben-macOS.zip
+
+      - name: Publish as release "kolben-latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete kolben-latest --yes --cleanup-tag || true
+          gh release create kolben-latest Kolben-macOS.zip --latest=false --title "Kolben – neuester Build" --notes "Kick-Synthesizer mit 200 Presets (VST3 + AU + CLAP, Apple Silicon und Intel). Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: ZIP entpacken, Rechtsklick auf Install.command > Öffnen (siehe INSTALLIEREN.txt)." --target "$GITHUB_SHA"

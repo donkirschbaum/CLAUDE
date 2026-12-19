@@ -1,0 +1,211 @@
+# decay pitch bend time fmfreq fmint attack noise wave punch
+[Deep & Sub]
+Tiefgang|62 31 38 34 30 0 18 0 0 22
+Kellerdecke|68 27 42 30 30 0 12 0 0 35
+Warme Wand|58 34 30 45 30 0 8 0 5 28
+Grundrauschen|64 30 36 38 30 0 15 14 0 25
+Sub Zero|78 20 35 32 30 0 10 0 0 12
+Mitternacht|60 35 45 28 30 0 25 0 0 30
+Unterstrom|74 25 28 52 30 0 5 0 4 20
+Samtpfote|52 36 24 40 30 0 0 0 0 10
+Dubplate|66 29 48 26 30 0 22 0 0 40
+Tiefsee|82 18 40 42 8 12 6 0 0 18
+Schwerer Boden|70 28 52 24 30 0 30 0 8 48
+Nebelhorn|80 24 18 70 12 10 0 0 10 24
+Puls 48|55 35 34 32 30 0 14 0 0 18
+Echolot|63 33 60 20 30 0 20 0 0 22
+Stille Wasser|71 23 26 36 30 0 0 0 0 8
+Wolkenbruch|67 30 38 36 5 18 12 18 0 30
+Erdkern|86 15 46 34 30 0 16 0 0 34
+Rundlauf|50 38 32 36 30 0 10 0 0 24
+Basalt|61 32 50 30 30 0 28 8 6 44
+Langwelle|90 22 30 60 30 0 4 0 0 14
+[House]
+Vier Viertel|48 38 48 28 30 0 35 0 0 30
+Discokugel|42 42 44 26 30 0 40 8 0 28
+Chicago Sud|45 40 52 30 30 0 45 0 0 36
+Deep Floor|53 35 40 34 30 0 22 0 0 26
+Garagentor|38 43 50 24 30 0 48 10 0 32
+Pianostunde|44 41 46 30 30 0 32 0 4 24
+Sonntagmorgen|49 37 36 38 30 0 20 6 0 18
+Parkett|40 44 42 28 30 0 44 5 0 22
+Filterfahrt|47 39 55 26 30 0 36 0 8 42
+Jackhammer Soul|41 41 60 22 30 0 52 0 5 45
+Hinterhof|46 38 47 32 30 0 30 16 0 30
+Zigarrenkiste|34 48 38 26 30 0 46 12 10 20
+Balearisch|51 36 34 42 30 0 18 0 0 16
+Tanztee|36 45 40 30 30 0 38 0 0 20
+Rollschuh|39 42 53 25 30 0 42 4 3 34
+Tech Haus|37 40 62 20 30 0 50 0 0 40
+Afterhour|50 34 44 33 30 0 24 9 0 35
+Minimal Muster|28 41 50 22 30 0 40 0 0 22
+Latenight Bump|46 36 56 29 30 0 28 0 6 46
+Festivalwiese|52 37 64 25 30 0 55 0 4 50
+[Techno]
+Maschinenraum|47 37 62 24 30 0 45 0 5 52
+Kraftwerkstor|50 35 68 22 30 0 50 8 8 56
+Detroit Nord|44 39 54 28 30 0 42 0 0 38
+Betonpfeiler|49 34 58 30 30 0 38 0 12 60
+Stroboskop|40 40 72 18 30 0 58 0 0 44
+Rumpelkammer|66 30 60 28 10 16 34 22 6 55
+Hypnose|46 38 50 34 30 0 26 0 0 34
+Schleuse|54 33 64 26 30 0 40 14 10 50
+Takt 135|42 39 66 22 30 0 52 0 3 46
+Stahltreppe|38 42 70 20 62 14 56 6 8 48
+Raffinerie|48 36 57 30 45 18 36 10 12 54
+Dub Station|60 32 46 32 30 0 22 12 0 42
+Acidkeller|43 41 60 26 30 0 44 0 20 45
+Nachtschicht|51 35 55 29 30 0 33 5 5 48
+Peaktime|45 38 74 23 30 0 60 0 6 62
+Tunnelblick|57 31 52 36 18 14 25 10 0 46
+Warehouse 3|53 34 66 27 30 0 47 9 10 58
+Loopfabrik|35 41 58 24 30 0 46 0 0 36
+Magnetband|48 37 49 37 14 9 30 15 4 40
+Schaltwerk|39 40 78 16 30 0 62 0 5 50
+[Hart & Industrial]
+Presswerk|46 37 72 24 30 0 60 12 30 76
+Schrottplatz|50 35 65 28 58 28 55 26 25 72
+Abrissbirne|58 32 74 30 30 0 64 10 20 82
+Kettensäge|44 40 60 32 70 38 48 18 45 78
+Hochofen|62 30 68 34 30 0 50 20 22 80
+Walzstraße|54 34 58 42 40 20 46 8 40 74
+Ambossschlag|36 46 80 18 76 24 80 6 18 66
+Nietenkopf|30 48 76 16 30 0 85 0 25 64
+Bohrinsel|56 33 66 36 52 32 44 15 35 79
+Rostlaube|48 38 54 34 34 26 40 34 28 68
+Dampfhammer|42 36 82 22 30 0 72 14 15 84
+Stacheldraht|40 42 70 26 82 30 66 22 38 75
+Kurzschluss|33 44 88 20 88 36 70 10 30 70
+Grubenbeben|72 27 62 38 8 24 42 16 18 81
+Zementmixer|60 33 56 44 26 34 35 28 24 73
+Asphalt|47 36 69 25 30 0 58 18 32 86
+Turbine|52 37 64 48 64 22 38 12 42 77
+Notabschaltung|64 35 90 46 30 0 52 8 26 72
+Grauguss|45 35 63 27 30 0 54 6 48 69
+Schlagbohrer|37 43 75 21 48 42 74 20 20 78
+[Hardcore & Hardstyle]
+Gabbermeister|52 44 72 36 30 0 56 0 35 92
+Rotterdammer|55 46 68 40 30 0 50 0 50 95
+Dachschaden|48 50 78 34 30 0 62 8 60 98
+Reverse Punch|60 42 80 30 30 0 70 0 22 88
+Hardstyle Eins|63 41 76 32 30 0 66 0 28 90
+Hardstyle Zwei|66 45 70 38 30 0 58 0 40 93
+Rawkolben|58 43 84 35 30 0 72 5 55 97
+Frenetik|40 52 74 28 30 0 68 0 45 94
+Speedcore Nadel|24 56 82 20 30 0 80 0 52 96
+Happy Hardcore|42 49 66 30 30 0 54 0 15 80
+Uptempo|36 51 86 31 30 0 76 0 64 100
+Kreissäge|54 47 64 50 74 32 48 10 62 91
+Millenniumkick|64 40 73 37 30 0 60 4 32 87
+Industrial Core|50 42 70 33 42 30 64 24 48 95
+Langer Schwanz|74 39 78 34 30 0 55 0 26 89
+Zerreißprobe|57 48 92 42 60 20 74 12 58 99
+Doomcore|70 33 60 36 30 0 44 14 36 85
+Frenchcore|34 47 80 26 30 0 72 0 38 93
+Pitchmonster|62 58 70 44 30 0 52 0 46 90
+Melodiebass|76 53 62 28 30 0 48 0 30 86
+[Retro Drumbox]
+Analog 80|70 34 18 22 30 0 24 0 0 8
+Analog 80 kurz|45 35 20 20 30 0 30 0 0 10
+Analog 90|46 37 40 26 30 0 52 14 0 26
+Analog 90 hart|42 39 48 24 30 0 64 18 4 40
+Rhythmusbox|26 44 16 24 30 0 36 0 0 4
+Heimorgel|22 48 12 26 30 0 20 0 5 0
+Bossa Preset 2|24 46 20 28 30 0 16 4 0 6
+Wohnzimmer|30 42 22 32 30 0 22 10 0 12
+Siebziger|32 43 28 30 30 0 34 12 0 16
+Schlagerparade|34 41 30 28 30 0 40 8 0 18
+Italo|40 40 42 30 30 0 48 10 3 30
+Synthpop|36 42 46 26 30 0 54 12 6 32
+Elektro Funk|60 36 28 20 30 0 42 0 0 20
+Elektro Boogie|54 38 34 22 30 0 46 6 0 24
+Pappkarton|20 47 24 34 30 0 44 20 0 14
+Digital 12 Bit|33 43 52 22 30 0 60 16 12 28
+Kompaktkassette|38 40 32 34 14 8 26 24 0 30
+Neue Welle|31 45 44 28 30 0 50 8 14 26
+Kaltes Wellental|44 41 50 30 48 12 46 14 10 34
+Telespiel|28 46 56 30 30 0 38 0 85 16
+[Trap & Bass]
+Langer Sub|84 32 22 24 30 0 28 0 0 16
+Trunk Rattle|88 29 30 22 30 0 34 0 0 38
+Gleiter|86 35 40 62 30 0 20 0 0 26
+Verzerrter Sub|80 33 34 26 30 0 36 0 6 64
+Drill Rutsche|78 36 52 66 30 0 26 0 0 42
+Boom Bap|40 41 38 30 30 0 48 22 0 34
+Staubige Kiste|36 43 34 32 30 0 42 34 4 30
+Kopfnicker|43 39 42 28 30 0 45 16 0 36
+Kassettendeck|48 37 32 36 12 10 30 26 0 28
+Westküste|72 34 26 26 30 0 32 0 0 22
+Südstaaten|82 30 36 20 30 0 40 0 0 32
+Trap Kurz|50 38 44 22 30 0 52 0 0 44
+Halbzeit|64 33 50 32 30 0 44 8 4 46
+Dubstep Fundament|68 31 58 26 30 0 50 4 6 54
+Phonk|70 37 48 28 30 0 46 10 18 78
+UK Garage|37 43 46 26 30 0 50 8 0 30
+Grime|52 36 54 24 30 0 40 0 34 48
+Footwork|46 40 36 18 30 0 38 0 0 26
+Jungle Unterbau|75 33 24 30 30 0 18 6 0 24
+Wackelsub|85 31 20 30 10 26 14 0 0 30
+[Trocken & Natürlich]
+Filzschlägel|34 41 26 34 30 0 14 12 0 10
+Holzbeater|30 44 32 26 30 0 58 18 0 16
+Jazzkeller|38 46 18 38 30 0 18 16 0 6
+Studio A|35 42 34 28 30 0 44 20 0 22
+Studio B gedämpft|24 43 36 26 30 0 48 16 0 20
+Rockbühne|42 40 42 28 30 0 56 24 0 36
+Metal Trigger|27 45 64 18 30 0 78 14 0 38
+Doppelpedal|21 47 60 16 30 0 74 12 0 34
+Garagenband|40 43 30 36 30 0 36 32 0 28
+Kissen drin|19 42 30 24 30 0 32 14 0 14
+Offenes Fell|58 45 20 40 30 0 26 18 0 12
+Marschtrommel|50 50 16 44 30 0 24 22 0 14
+Proberaum|39 41 37 31 30 0 40 36 0 32
+Plastikfell|29 46 45 20 30 0 66 10 0 18
+Lederfell|37 40 22 36 30 0 10 20 0 12
+Konzertpauke|72 48 10 56 30 0 12 10 0 8
+Cajon|23 52 28 22 30 0 50 30 0 12
+Brushes|26 45 14 30 30 0 8 40 0 8
+Soulteppich|33 44 24 33 30 0 28 24 0 18
+Presskopf|17 44 48 20 30 0 62 8 0 30
+[Toms & Percussion]
+Tom tief|56 55 22 48 30 0 28 10 0 14
+Tom mittel|50 68 22 46 30 0 28 10 0 14
+Tom hoch|44 80 22 44 30 0 28 10 0 14
+Elektrotom|60 66 46 62 30 0 34 16 6 24
+Synthtom fallend|66 62 64 70 30 0 22 12 0 20
+Conga|32 88 12 24 30 0 40 4 0 10
+Bongo|20 97 14 18 30 0 46 4 0 10
+Surdo|68 47 14 40 30 0 20 8 0 18
+Djembe|30 74 26 20 30 0 54 14 0 16
+Tabla Biegung|48 72 20 66 16 18 24 0 0 12
+Holzblock|9 100 40 20 30 0 48 0 20 12
+Klangstab|12 100 56 80 30 0 36 0 0 6
+Kuhglocke K|34 98 42 100 90 30 30 0 72 22
+Gong klein|76 86 10 50 78 44 18 4 0 14
+Taiko|64 46 30 36 30 0 42 20 0 40
+Eimer|24 78 18 30 66 20 50 18 8 26
+Rohr|36 82 8 30 72 26 34 6 12 16
+Roboterconga|28 84 34 34 60 34 38 0 10 20
+Wassertropfen|18 92 50 14 24 40 10 0 0 4
+Steelpan Splitter|46 94 12 22 94 36 32 0 0 12
+[Snare & Effekte]
+Rauschsnare|30 82 30 22 30 0 50 72 0 26
+Snare kurz|20 86 34 18 30 0 58 66 0 28
+Industriesnare|34 76 44 24 84 46 62 78 14 60
+Clap Ersatz|22 90 10 20 98 60 40 88 0 34
+Shaker|8 70 0 10 30 0 20 100 0 0
+Meeresbrise|80 20 0 10 30 0 0 92 0 5
+Laser|48 60 100 58 30 0 20 0 0 10
+Laserschwarm|60 64 96 64 46 48 24 0 10 18
+Zap|16 50 100 38 30 0 30 0 0 12
+Sirene|88 78 10 60 12 62 0 0 30 20
+Alarmstufe|82 84 0 50 20 58 10 0 100 24
+Motorstart|78 24 40 90 38 54 22 14 60 58
+Helikopter|84 22 30 70 18 70 12 46 10 50
+Blubber|66 58 24 50 22 66 0 0 0 10
+Datenstrom|54 70 40 40 70 76 28 0 80 28
+Kaputtes Radio|58 62 20 60 86 80 26 60 24 46
+Donner|94 18 34 80 6 40 18 70 0 66
+UFO|90 72 30 86 28 52 0 0 0 8
+Absturz|86 68 90 96 34 30 26 24 20 44
+Glasbruch|38 100 70 44 100 84 70 40 0 24

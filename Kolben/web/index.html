@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kolben Kick-Synthesizer</title>
+<meta name="claude:search" content="Kolben is a playable kick drum synthesizer in the browser, in German. Turn eleven knobs (pitch, bend, time, wave, FM, decay, attack, noise, punch, volume), hit the red trigger, run a 16 step sequencer and browse 200 presets. Petrol green panel with cream knobs, a dark waveform display and a red trigger. Analog style bass drum generator, drum machine, kick designer.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap">
+<style>
+/* one machine-paint palette in both themes: petrol ground, dark display, cream controls, red trigger */
+:root{color-scheme:dark;--bg:#1d6f6a;--deep:#0d2a2b;--cream:#f4ecd8;--red:#d93a22;--mint:#b5dccf}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--cream);font:16px/1.5 Barlow,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,button,select,input,.k b{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600}
+h1{font-size:40px;line-height:1.05;margin:0;font-weight:700}h2{font-size:32px;line-height:1.05;margin:0;font-weight:700}
+.w{max-width:1240px;margin:0 auto;padding:0 16px}
+button,select,input{font-size:19px;min-height:44px;border:0;border-radius:3px;background:var(--deep);color:var(--cream);padding:0 14px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.hi{background:var(--cream);color:var(--deep)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header .w{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;padding-block:12px}
+.nav{display:flex;gap:4px;flex:1 1 300px}.nav select{flex:1;text-overflow:ellipsis}.nav button{font-size:22px;width:48px;padding:0}
+.stage{background:var(--deep)}.stage .w{display:flex;gap:20px;align-items:center;padding-block:14px}
+#scope{flex:1;display:block;height:clamp(170px,30vw,300px);width:100%}
+#trig{flex:none;width:clamp(104px,20vw,190px);height:clamp(104px,20vw,190px);border-radius:50%;background:var(--red);font-size:clamp(28px,4vw,44px);font-weight:700;box-shadow:0 0 0 10px var(--bg);touch-action:manipulation;user-select:none;-webkit-user-select:none;margin:10px;padding:0;transition:transform .06s}
+#trig.on{transform:scale(.92)}
+</style>
+<header><div class="w"><h1>Kolben</h1>
+<div class="nav"><button id="prev" aria-label="Voriges Preset">‹</button><select id="sel" aria-label="Preset"></select><button id="next" aria-label="Nächstes Preset">›</button></div>
+<div class="row"><button id="undo" disabled>Zurück</button><button id="wav" hidden>Als WAV sichern</button></div></div></header>
+<section class="stage"><div class="w"><canvas id="scope" role="img" aria-label="Wellenform und Tonhöhenverlauf des aktuellen Sounds"></canvas><button id="trig">Trig</button></div></section>
+
+<style>
+#knobs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:22px 8px;padding-block:26px}
+.k{text-align:center}.k b{display:block;font-size:20px;line-height:1.2}.k span{font-size:14px;color:var(--mint);font-variant-numeric:tabular-nums;white-space:nowrap}
+.d{display:block;width:100%;max-width:104px;margin:0 auto;touch-action:none;cursor:ns-resize;border-radius:50%}
+.k button{width:100%;max-width:104px;aspect-ratio:1;border-radius:50%;padding:0}
+@media(max-width:600px){#knobs{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 4px}.k b{font-size:18px}}
+</style>
+<main><div class="w" id="knobs"></div>
+
+<style>
+.seq{background:var(--cream);color:var(--deep)}.seq .w{padding-block:22px}
+#steps{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:6px;margin-top:14px}
+#steps button{height:64px;padding:0;background:#d8cfb6;color:var(--deep);font-size:17px}
+#steps button:nth-child(8n+1),#steps button:nth-child(8n+2),#steps button:nth-child(8n+3),#steps button:nth-child(8n+4){background:#c5bb9f}
+#steps button[data-v="1"]{background:var(--bg);color:#fff}#steps button[data-v="2"]{background:var(--red);color:#fff}
+#steps button.now{box-shadow:inset 0 0 0 4px var(--deep)}
+.seq label{display:flex;align-items:center;gap:8px;font:600 18px "Barlow Condensed",sans-serif}.seq input{width:76px;font-size:18px;padding:0 8px;cursor:text}
+.seq input[type=range]{width:110px;padding:0;background:none;accent-color:var(--bg)}.seq p{margin:10px 0 0;font-size:15px}
+.seq :focus-visible{outline-color:var(--red)}
+@media(max-width:600px){#steps{grid-template-columns:repeat(8,minmax(0,1fr))}#steps button{height:50px}}
+</style>
+<section class="seq"><div class="w"><div class="row"><button id="play" style="min-width:96px">Start</button>
+<label>Tempo<input id="bpm" type="number" min="60" max="240" value="128" inputmode="numeric"></label>
+<label>Swing<input id="swing" type="range" min="0" max="60" value="0"></label>
+<select id="pat" aria-label="Rhythmus"></select></div>
+<div id="steps"></div><p>Antippen schaltet weiter: aus, an, betont (rot). Leertaste startet und stoppt, T löst einen Schlag aus.</p></div></section>
+
+<style>
+.lib{padding-block:26px 40px}.cats{margin:14px 0}.cats button{font-size:18px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+#list button{text-align:left;font-size:18px;min-height:48px;line-height:1.1;background:#175a56}#list button.sel{background:var(--red)}
+.mine{margin-top:26px}.mine input{flex:1 1 180px;max-width:320px;cursor:text}#own{margin-top:10px}#own span{display:flex}#own button:last-child{width:44px;padding:0;margin-left:2px}
+#msg{min-height:24px;color:var(--mint);margin:8px 0 0}
+</style>
+<section class="w lib"><div class="row" style="justify-content:space-between"><h2>200 Presets</h2><input id="find" type="search" placeholder="Preset suchen" aria-label="Preset suchen" style="cursor:text;width:220px"></div>
+<div class="row cats" id="cats"></div><div id="list"></div>
+<div class="mine"><h2 style="font-size:26px;margin-bottom:10px">Eigene Sounds</h2><form class="row" id="save"><input id="name" maxlength="40" placeholder="Name" aria-label="Name des eigenen Sounds"><button class="hi">Speichern</button></form><div class="row" id="own"></div><p id="msg" role="status">Eigene Sounds bleiben in diesem Browser gespeichert.</p></div></section></main>
+<script>
+// Same voice as the plugin (src/KolbenCore.hpp), rendered one hit at a time.
+// p = [decay,pitch,bend,time,fmFreq,fmInt,attack,noise,wave,punch,volume], each 0..1
+function renderKick(p, fs, seed) {
+  const exp = Math.exp, tanh = Math.tanh, P2 = Math.PI * 2, dt = 0.5 / fs;
+  const T = 0.05 * 80 ** p[0], Tp = 0.005 * 300 ** p[3], f0 = 20 * 12.5 ** p[1];
+  const E = exp(-3.5), dis = x => x >= 1 ? 0 : (exp(-3.5 * x) - E) / (1 - E);
+  const bend = 5.5 * p[2], fm = 3 * p[5] * p[5], lfoInc = 3 * 1000 ** p[4] * dt;
+  const w = p[8], at = 2.4 * p[6] * p[6], nz = 1.5 * p[7] * p[7], u = p[9];
+  const cn = 1 - exp(-P2 * 9000 * dt), cl = 1 - exp(-P2 * 110 * dt), r = exp(-P2 * 9 * dt);
+  const bias = 0.22 * u, tb = tanh(bias), d = 1 + 9 * u * u, mk = 1 / tanh(1 + 1.6 * u);
+  const vol = p[10] * p[10] * 1.6, N = Math.ceil(T * fs), out = new Float32Array(N + 16);
+  // half band decimator
+  const h = []; let sum = 0;
+  for (let k = 0; k < 8; k++) {
+    const n = 2 * k + 1, win = 0.42 + 0.5 * Math.cos(Math.PI * n / 16) + 0.08 * Math.cos(P2 * n / 16);
+    h[k] = (k & 1 ? -1 : 1) / (Math.PI * n) * win; sum += 2 * h[k];
+  }
+  for (let k = 0; k < 8; k++) h[k] *= 0.5 / sum;
+  const z = new Float64Array(32); let zi = 0;
+  let t = 0, sec = 0, ph = 0, lfo = 0.25, rng = (seed >>> 0) || 1, nlp = 0, hx = 0, hy = 0, low = 0;
+  const step = () => {
+    lfo += lfoInc; lfo -= Math.floor(lfo);
+    let f = f0 * 2 ** (bend * dis(sec / Tp) + fm * (1 - 4 * Math.abs(lfo - 0.5)));
+    if (f > 16000) f = 16000;
+    const s = Math.sin(ph * P2);
+    ph += f * dt; ph -= Math.floor(ph);
+    let x = s * (1 - w) + 0.72 * w * tanh(9 * s);
+    x += at * exp(-sec / 0.0007) * (1 - exp(-sec / 0.00004));
+    rng ^= rng << 13; rng ^= rng >>> 17; rng ^= rng << 5;
+    nlp += cn * ((rng >>> 0) / 2147483648 - 1 - nlp);
+    x += nz * nlp;
+    x *= dis(t) * (1 - exp(-sec / 0.0003));
+    low += cl * (x - low);
+    x = (tanh(d * (x + 0.9 * u * low) + bias) - tb) * mk;
+    hy = r * (hy + x - hx); hx = x;
+    sec += dt; t += dt / T;
+    return hy * (t > 0.96 ? (t < 1 ? (1 - t) * 25 : 0) : 1);
+  };
+  for (let i = 0; i < out.length; i++) {
+    z[zi] = step(); zi = (zi + 1) & 31;
+    z[zi] = step(); zi = (zi + 1) & 31;
+    const c = zi - 16; let y = 0.5 * z[c & 31];
+    for (let k = 0; k < 8; k++) { const n = 2 * k + 1; y += h[k] * (z[(c - n) & 31] + z[(c + n) & 31]); }
+    out[i] = y * vol;
+  }
+  return out;
+}
+const DATA = [
+["Deep & Sub",`
+Tiefgang|62 31 38 34 30 0 18 0 0 22 62
+Kellerdecke|68 27 42 30 30 0 12 0 0 35 58
+Warme Wand|58 34 30 45 30 0 8 0 5 28 60
+Grundrauschen|64 30 36 38 30 0 15 14 0 25 61
+Sub Zero|78 20 35 32 30 0 10 0 0 12 65
+Mitternacht|60 35 45 28 30 0 25 0 0 30 60
+Unterstrom|74 25 28 52 30 0 5 0 4 20 62
+Samtpfote|52 36 24 40 30 0 0 0 0 10 68
+Dubplate|66 29 48 26 30 0 22 0 0 40 58
+Tiefsee|82 18 40 42 8 12 6 0 0 18 62
+Schwerer Boden|70 28 52 24 30 0 30 0 8 48 57
+Nebelhorn|80 24 18 70 12 10 0 0 10 24 60
+Puls 48|55 35 34 32 30 0 14 0 0 18 64
+Echolot|63 33 60 20 30 0 20 0 0 22 62
+Stille Wasser|71 23 26 36 30 0 0 0 0 8 66
+Wolkenbruch|67 30 38 36 5 18 12 18 0 30 59
+Erdkern|86 15 46 34 30 0 16 0 0 34 59
+Rundlauf|50 38 32 36 30 0 10 0 0 24 63
+Basalt|61 32 50 30 30 0 28 8 6 44 57
+Langwelle|90 22 30 60 30 0 4 0 0 14 63
+`],
+["House",`
+Vier Viertel|48 38 48 28 30 0 35 0 0 30 61
+Discokugel|42 42 44 26 30 0 40 8 0 28 62
+Chicago Sud|45 40 52 30 30 0 45 0 0 36 60
+Deep Floor|53 35 40 34 30 0 22 0 0 26 62
+Garagentor|38 43 50 24 30 0 48 10 0 32 62
+Pianostunde|44 41 46 30 30 0 32 0 4 24 64
+Sonntagmorgen|49 37 36 38 30 0 20 6 0 18 65
+Parkett|40 44 42 28 30 0 44 5 0 22 66
+Filterfahrt|47 39 55 26 30 0 36 0 8 42 58
+Jackhammer Soul|41 41 60 22 30 0 52 0 5 45 59
+Hinterhof|46 38 47 32 30 0 30 16 0 30 61
+Zigarrenkiste|34 48 38 26 30 0 46 12 10 20 68
+Balearisch|51 36 34 42 30 0 18 0 0 16 66
+Tanztee|36 45 40 30 30 0 38 0 0 20 68
+Rollschuh|39 42 53 25 30 0 42 4 3 34 61
+Tech Haus|37 40 62 20 30 0 50 0 0 40 60
+Afterhour|50 34 44 33 30 0 24 9 0 35 60
+Minimal Muster|28 41 50 22 30 0 40 0 0 22 70
+Latenight Bump|46 36 56 29 30 0 28 0 6 46 58
+Festivalwiese|52 37 64 25 30 0 55 0 4 50 57
+`],
+["Techno",`
+Maschinenraum|47 37 62 24 30 0 45 0 5 52 57
+Kraftwerkstor|50 35 68 22 30 0 50 8 8 56 57
+Detroit Nord|44 39 54 28 30 0 42 0 0 38 60
+Betonpfeiler|49 34 58 30 30 0 38 0 12 60 57
+Stroboskop|40 40 72 18 30 0 58 0 0 44 59
+Rumpelkammer|66 30 60 28 10 16 34 22 6 55 57
+Hypnose|46 38 50 34 30 0 26 0 0 34 60
+Schleuse|54 33 64 26 30 0 40 14 10 50 57
+Takt 135|42 39 66 22 30 0 52 0 3 46 58
+Stahltreppe|38 42 70 20 62 14 56 6 8 48 58
+Raffinerie|48 36 57 30 45 18 36 10 12 54 57
+Dub Station|60 32 46 32 30 0 22 12 0 42 58
+Acidkeller|43 41 60 26 30 0 44 0 20 45 58
+Nachtschicht|51 35 55 29 30 0 33 5 5 48 57
+Peaktime|45 38 74 23 30 0 60 0 6 62 57
+Tunnelblick|57 31 52 36 18 14 25 10 0 46 58
+Warehouse 3|53 34 66 27 30 0 47 9 10 58 57
+Loopfabrik|35 41 58 24 30 0 46 0 0 36 62
+Magnetband|48 37 49 37 14 9 30 15 4 40 59
+Schaltwerk|39 40 78 16 30 0 62 0 5 50 58
+`],
+["Hart & Industrial",`
+Presswerk|46 37 72 24 30 0 60 12 30 76 56
+Schrottplatz|50 35 65 28 58 28 55 26 25 72 56
+Abrissbirne|58 32 74 30 30 0 64 10 20 82 56
+Kettensäge|44 40 60 32 70 38 48 18 45 78 56
+Hochofen|62 30 68 34 30 0 50 20 22 80 56
+Walzstraße|54 34 58 42 40 20 46 8 40 74 56
+Ambossschlag|36 46 80 18 76 24 80 6 18 66 57
+Nietenkopf|30 48 76 16 30 0 85 0 25 64 57
+Bohrinsel|56 33 66 36 52 32 44 15 35 79 56
+Rostlaube|48 38 54 34 34 26 40 34 28 68 56
+Dampfhammer|42 36 82 22 30 0 72 14 15 84 57
+Stacheldraht|40 42 70 26 82 30 66 22 38 75 56
+Kurzschluss|33 44 88 20 88 36 70 10 30 70 57
+Grubenbeben|72 27 62 38 8 24 42 16 18 81 56
+Zementmixer|60 33 56 44 26 34 35 28 24 73 56
+Asphalt|47 36 69 25 30 0 58 18 32 86 56
+Turbine|52 37 64 48 64 22 38 12 42 77 56
+Notabschaltung|64 35 90 46 30 0 52 8 26 72 56
+Grauguss|45 35 63 27 30 0 54 6 48 69 56
+Schlagbohrer|37 43 75 21 48 42 74 20 20 78 57
+`],
+["Hardcore & Hardstyle",`
+Gabbermeister|52 44 72 36 30 0 56 0 35 92 56
+Rotterdammer|55 46 68 40 30 0 50 0 50 95 56
+Dachschaden|48 50 78 34 30 0 62 8 60 98 56
+Reverse Punch|60 42 80 30 30 0 70 0 22 88 56
+Hardstyle Eins|63 41 76 32 30 0 66 0 28 90 56
+Hardstyle Zwei|66 45 70 38 30 0 58 0 40 93 56
+Rawkolben|58 43 84 35 30 0 72 5 55 97 56
+Frenetik|40 52 74 28 30 0 68 0 45 94 56
+Speedcore Nadel|24 56 82 20 30 0 80 0 52 96 56
+Happy Hardcore|42 49 66 30 30 0 54 0 15 80 57
+Uptempo|36 51 86 31 30 0 76 0 64 100 56
+Kreissäge|54 47 64 50 74 32 48 10 62 91 56
+Millenniumkick|64 40 73 37 30 0 60 4 32 87 56
+Industrial Core|50 42 70 33 42 30 64 24 48 95 56
+Langer Schwanz|74 39 78 34 30 0 55 0 26 89 56
+Zerreißprobe|57 48 92 42 60 20 74 12 58 99 56
+Doomcore|70 33 60 36 30 0 44 14 36 85 56
+Frenchcore|34 47 80 26 30 0 72 0 38 93 56
+Pitchmonster|62 58 70 44 30 0 52 0 46 90 56
+Melodiebass|76 53 62 28 30 0 48 0 30 86 56
+`],
+["Retro Drumbox",`
+Analog 80|70 34 18 22 30 0 24 0 0 8 66
+Analog 80 kurz|45 35 20 20 30 0 30 0 0 10 70
+Analog 90|46 37 40 26 30 0 52 14 0 26 63
+Analog 90 hart|42 39 48 24 30 0 64 18 4 40 59
+Rhythmusbox|26 44 16 24 30 0 36 0 0 4 77
+Heimorgel|22 48 12 26 30 0 20 0 5 0 78
+Bossa Preset 2|24 46 20 28 30 0 16 4 0 6 77
+Wohnzimmer|30 42 22 32 30 0 22 10 0 12 74
+Siebziger|32 43 28 30 30 0 34 12 0 16 71
+Schlagerparade|34 41 30 28 30 0 40 8 0 18 69
+Italo|40 40 42 30 30 0 48 10 3 30 62
+Synthpop|36 42 46 26 30 0 54 12 6 32 62
+Elektro Funk|60 36 28 20 30 0 42 0 0 20 63
+Elektro Boogie|54 38 34 22 30 0 46 6 0 24 62
+Pappkarton|20 47 24 34 30 0 44 20 0 14 74
+Digital 12 Bit|33 43 52 22 30 0 60 16 12 28 64
+Kompaktkassette|38 40 32 34 14 8 26 24 0 30 63
+Neue Welle|31 45 44 28 30 0 50 8 14 26 66
+Kaltes Wellental|44 41 50 30 48 12 46 14 10 34 60
+Telespiel|28 46 56 30 30 0 38 0 85 16 73
+`],
+["Trap & Bass",`
+Langer Sub|84 32 22 24 30 0 28 0 0 16 62
+Trunk Rattle|88 29 30 22 30 0 34 0 0 38 58
+Gleiter|86 35 40 62 30 0 20 0 0 26 60
+Verzerrter Sub|80 33 34 26 30 0 36 0 6 64 56
+Drill Rutsche|78 36 52 66 30 0 26 0 0 42 58
+Boom Bap|40 41 38 30 30 0 48 22 0 34 61
+Staubige Kiste|36 43 34 32 30 0 42 34 4 30 63
+Kopfnicker|43 39 42 28 30 0 45 16 0 36 60
+Kassettendeck|48 37 32 36 12 10 30 26 0 28 62
+Westküste|72 34 26 26 30 0 32 0 0 22 62
+Südstaaten|82 30 36 20 30 0 40 0 0 32 58
+Trap Kurz|50 38 44 22 30 0 52 0 0 44 58
+Halbzeit|64 33 50 32 30 0 44 8 4 46 57
+Dubstep Fundament|68 31 58 26 30 0 50 4 6 54 57
+Phonk|70 37 48 28 30 0 46 10 18 78 56
+UK Garage|37 43 46 26 30 0 50 8 0 30 63
+Grime|52 36 54 24 30 0 40 0 34 48 57
+Footwork|46 40 36 18 30 0 38 0 0 26 63
+Jungle Unterbau|75 33 24 30 30 0 18 6 0 24 61
+Wackelsub|85 31 20 30 10 26 14 0 0 30 59
+`],
+["Trocken & Natürlich",`
+Filzschlägel|34 41 26 34 30 0 14 12 0 10 73
+Holzbeater|30 44 32 26 30 0 58 18 0 16 72
+Jazzkeller|38 46 18 38 30 0 18 16 0 6 72
+Studio A|35 42 34 28 30 0 44 20 0 22 67
+Studio B gedämpft|24 43 36 26 30 0 48 16 0 20 72
+Rockbühne|42 40 42 28 30 0 56 24 0 36 60
+Metal Trigger|27 45 64 18 30 0 78 14 0 38 63
+Doppelpedal|21 47 60 16 30 0 74 12 0 34 67
+Garagenband|40 43 30 36 30 0 36 32 0 28 63
+Kissen drin|19 42 30 24 30 0 32 14 0 14 75
+Offenes Fell|58 45 20 40 30 0 26 18 0 12 66
+Marschtrommel|50 50 16 44 30 0 24 22 0 14 67
+Proberaum|39 41 37 31 30 0 40 36 0 32 62
+Plastikfell|29 46 45 20 30 0 66 10 0 18 71
+Lederfell|37 40 22 36 30 0 10 20 0 12 71
+Konzertpauke|72 48 10 56 30 0 12 10 0 8 66
+Cajon|23 52 28 22 30 0 50 30 0 12 74
+Brushes|26 45 14 30 30 0 8 40 0 8 74
+Soulteppich|33 44 24 33 30 0 28 24 0 18 70
+Presskopf|17 44 48 20 30 0 62 8 0 30 70
+`],
+["Toms & Percussion",`
+Tom tief|56 55 22 48 30 0 28 10 0 14 66
+Tom mittel|50 68 22 46 30 0 28 10 0 14 68
+Tom hoch|44 80 22 44 30 0 28 10 0 14 69
+Elektrotom|60 66 46 62 30 0 34 16 6 24 63
+Synthtom fallend|66 62 64 70 30 0 22 12 0 20 64
+Conga|32 88 12 24 30 0 40 4 0 10 75
+Bongo|20 97 14 18 30 0 46 4 0 10 76
+Surdo|68 47 14 40 30 0 20 8 0 18 63
+Djembe|30 74 26 20 30 0 54 14 0 16 73
+Tabla Biegung|48 72 20 66 16 18 24 0 0 12 69
+Holzblock|9 100 40 20 30 0 48 0 20 12 78
+Klangstab|12 100 56 80 30 0 36 0 0 6 77
+Kuhglocke K|34 98 42 100 90 30 30 0 72 22 69
+Gong klein|76 86 10 50 78 44 18 4 0 14 65
+Taiko|64 46 30 36 30 0 42 20 0 40 58
+Eimer|24 78 18 30 66 20 50 18 8 26 70
+Rohr|36 82 8 30 72 26 34 6 12 16 70
+Roboterconga|28 84 34 34 60 34 38 0 10 20 72
+Wassertropfen|18 92 50 14 24 40 10 0 0 4 77
+Steelpan Splitter|46 94 12 22 94 36 32 0 0 12 69
+`],
+["Snare & Effekte",`
+Rauschsnare|30 82 30 22 30 0 50 72 0 26 68
+Snare kurz|20 86 34 18 30 0 58 66 0 28 69
+Industriesnare|34 76 44 24 84 46 62 78 14 60 58
+Clap Ersatz|22 90 10 20 98 60 40 88 0 34 66
+Shaker|8 70 0 10 30 0 20 100 0 0 68
+Meeresbrise|80 20 0 10 30 0 0 92 0 5 64
+Laser|48 60 100 58 30 0 20 0 0 10 70
+Laserschwarm|60 64 96 64 46 48 24 0 10 18 66
+Zap|16 50 100 38 30 0 30 0 0 12 76
+Sirene|88 78 10 60 12 62 0 0 30 20 62
+Alarmstufe|82 84 0 50 20 58 10 0 100 24 60
+Motorstart|78 24 40 90 38 54 22 14 60 58 56
+Helikopter|84 22 30 70 18 70 12 46 10 50 56
+Blubber|66 58 24 50 22 66 0 0 0 10 66
+Datenstrom|54 70 40 40 70 76 28 0 80 28 60
+Kaputtes Radio|58 62 20 60 86 80 26 60 24 46 58
+Donner|94 18 34 80 6 40 18 70 0 66 56
+UFO|90 72 30 86 28 52 0 0 0 8 66
+Absturz|86 68 90 96 34 30 26 24 20 44 58
+Glasbruch|38 100 70 44 100 84 70 40 0 24 68
+`],
+];
+{
+const $ = i => document.getElementById(i), NS = 'http://www.w3.org/2000/svg';
+const P = DATA.flatMap(([cat, txt], c) => txt.trim().split('\n').map(l => { const [n, v] = l.split('|'); return { n, c, v: v.split(' ').map(Number) }; }));
+const hz = x => x < 100 ? x.toFixed(1) : x < 1000 ? Math.round(x) : (x / 1000).toFixed(2) + ' k';
+// values are 0..100, index = parameter order of the voice
+const K = [[1,'Pitch',v=>hz(20*12.5**v)+' Hz'],[2,'Bend',v=>'+'+Math.round(66*v)+' HT'],[3,'Time',v=>Math.round(5*300**v)+' ms'],[8,'Wave',v=>v?Math.round(v*100)+' % Rechteck':'Sinus'],[4,'FM Freq',v=>hz(3*1000**v)+' Hz'],[5,'FM Int',v=>'±'+(36*v*v).toFixed(1)+' HT'],
+  [0,'Decay',v=>Math.round(50*80**v)+' ms'],[6,'Attack',v=>Math.round(v*100)+' %'],[7,'Noise',v=>Math.round(v*100)+' %'],[9,'Punch',v=>Math.round(v*100)+' %'],[10,'Volume',v=>Math.round(v*100)+' %']];
+const PATS = {'Vier auf den Boden':'2000100010001000','Offbeat-Schub':'2000100010001010','Breakbeat':'2000000000200000','Halftime':'2000000100200000','Elektro':'2000001000100000','Galopp':'2011201120112011','Trap':'2000000100100100','Leer':'0000000000000000'};
+let v = [...P[0].v], cur = 0, base = 0, hist = [], cat = 0, steps = [...PATS['Vier auf den Boden']].map(Number), own = [];
+const LS = 'kolben-v1';
+const state = () => ({ v, cur, base, cat, steps, own, bpm: +$('bpm').value, swing: +$('swing').value });
+const restore = s => { if (!s || !Array.isArray(s.v) || s.v.length !== 11) return; v = s.v; cur = s.cur; base = s.base | 0; cat = s.cat | 0; steps = s.steps || steps; own = s.own || []; $('bpm').value = s.bpm || 128; $('swing').value = s.swing || 0; };
+try { restore(JSON.parse(localStorage.getItem(LS))); } catch (e) {}
+let st; const keep = () => { clearTimeout(st); st = setTimeout(() => { try { localStorage.setItem(LS, JSON.stringify(state())); } catch (e) {} }, 300); };
+window.claude?.hot?.snapshot?.(state);
+
+// ---- audio: every hit is rendered by the voice and cached until a knob moves
+let ac, out, live = null, cache = new Map(), seed = 0;
+function audio() {
+  if (!ac) {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+    out = ac.createGain(); out.connect(ac.destination);
+  }
+  if (ac.state !== 'running') ac.resume();
+  return ac;
+}
+function buffer() {
+  const s = v[7] ? (seed = (seed + 1) % 3) : 0;
+  let b = cache.get(s);
+  if (!b) { const d = renderKick(v.map(x => x / 100), ac.sampleRate, 12345 + s * 7919); b = ac.createBuffer(1, d.length, ac.sampleRate); b.getChannelData(0).set(d); cache.set(s, b); }
+  return b;
+}
+function hit(when, gain = 1) {
+  audio(); const b = buffer(); when = Math.max(when || 0, ac.currentTime);
+  if (live) { live.g.gain.setValueAtTime(live.a, when); live.g.gain.linearRampToValueAtTime(0, when + 0.003); live.s.stop(when + 0.01); }
+  const s = ac.createBufferSource(), g = ac.createGain(); g.gain.value = gain; s.buffer = b; s.connect(g).connect(out); s.start(when); live = { s, g, a: gain };
+}
+const tap = () => { hit(); $('trig').classList.add('on'); setTimeout(() => $('trig').classList.remove('on'), 90); };
+
+// ---- knobs
+const A0 = 135, pt = (a, r) => [50 + r * Math.cos(a * Math.PI / 180), 50 + r * Math.sin(a * Math.PI / 180)];
+const arc = (f, r) => { const e = A0 + 270 * f, [x, y] = pt(A0, r), [X, Y] = pt(e, r); return `M${x} ${y}A${r} ${r} 0 ${270 * f > 180 ? 1 : 0} 1 ${X} ${Y}`; };
+const dials = K.map(([i, n]) => {
+  const k = document.createElement('div'); k.className = 'k';
+  k.innerHTML = `<svg class="d" viewBox="0 0 100 100" tabindex="0" role="slider" aria-label="${n}" aria-valuemin="0" aria-valuemax="100"><path d="${arc(1, 45)}" fill="none" stroke="#0d2a2b" stroke-width="7"/><path class="a" fill="none" stroke="#b5dccf" stroke-width="7"/><circle cx="50" cy="50" r="36" fill="#f4ecd8"/><path class="p" stroke="#0d2a2b" stroke-width="6" stroke-linecap="round"/></svg><b>${n}</b><span></span>`;
+  $('knobs').append(k);
+  const d = k.firstChild; let y, f, moved, last = 0;
+  const go = x => { v[i] = Math.min(100, Math.max(0, x)); changed(); };
+  d.onpointerdown = e => { if (e.button) return; audio(); d.setPointerCapture(e.pointerId); y = e.clientY; f = v[i]; moved = 0;
+    push(); if (e.timeStamp - last < 320) { f = P[base].v[i]; go(f); last = 0; } else last = e.timeStamp; };
+  d.onpointermove = e => { if (!d.hasPointerCapture(e.pointerId)) return; const dy = y - e.clientY; y = e.clientY; if (dy) { moved = 1; last = 0; } f = Math.min(100, Math.max(0, f + dy * (e.shiftKey ? .08 : .55))); if (dy) go(Math.round(f * 10) / 10); };
+  d.onpointerup = () => { if (moved) { if (!run) tap(); } else if (last) hist.length && JSON.stringify(hist.at(-1).v) === JSON.stringify(v) && hist.pop(); draw(); };
+  d.onkeydown = e => { const s = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[e.key]; if (!s) return; e.preventDefault(); push(); go(Math.round(v[i] + s)); };
+  d.addEventListener('wheel', e => { if (document.activeElement !== d) return; e.preventDefault(); go(v[i] - Math.sign(e.deltaY) * 2); }, { passive: false });
+  return d;
+});
+{ const k = document.createElement('div'); k.className = 'k'; k.innerHTML = '<button id="rnd" class="hi">Zufall</button><b>Mischen</b><span>2 Presets</span>'; $('knobs').append(k); }
+const push = () => { hist.push({ v: [...v], cur, base }); if (hist.length > 60) hist.shift(); };
+let raf, pre;
+function changed(keepCur) {
+  if (!keepCur) cur = P.findIndex(p => p.v.every((x, i) => Math.abs(x - v[i]) < .05));
+  cache = new Map(); keep();
+  if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); });
+  clearTimeout(pre); pre = setTimeout(() => { if (ac) buffer(); }, 120);
+}
+
+// ---- display: the rendered waveform plus the pitch curve
+const cv = $('scope');
+function draw() {
+  dials.forEach((d, j) => { const [i, , fmt] = K[j], f = v[i] / 100, a = A0 + 270 * f, [x, y] = pt(a, 14), [X, Y] = pt(a, 31);
+    d.querySelector('.a').setAttribute('d', f > .003 ? arc(f, 45) : ''); d.querySelector('.p').setAttribute('d', `M${x} ${y}L${X} ${Y}`);
+    d.setAttribute('aria-valuenow', Math.round(v[i])); d.setAttribute('aria-valuetext', fmt(f)); d.parentNode.lastChild.textContent = fmt(f); });
+  $('undo').disabled = !hist.length;
+  $('sel').value = cur; if (cur < 0) $('sel').value = -1;
+  document.querySelectorAll('#list button').forEach(b => b.classList.toggle('sel', +b.dataset.i === cur));
+  const r = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
+  cv.width = w * r; cv.height = h * r; const c = cv.getContext('2d'); c.scale(r, r);
+  const p = v.map(x => x / 100), FS = 12000, d = renderKick(p, FS, 12345), len = .05 * 80 ** p[0], n = Math.min(d.length, len * FS | 0), mid = h / 2, amp = h / 2 - 8;
+  const lo = new Float32Array(w), hi = new Float32Array(w); let q = 0;
+  for (let i = 0, col = 0; i < n; i++) { const t = Math.min(w - 1, i * w / n | 0), s = Math.max(-1, Math.min(1, d[i])); while (col < t) { col++; lo[col] = hi[col] = q; } lo[t] = Math.min(lo[t], s); hi[t] = Math.max(hi[t], s); q = s; }
+  for (let x = 0; x < w; x++) { lo[x] = Math.min(lo[x], 0); hi[x] = Math.max(hi[x], 0); } // fill down to the centre line
+  c.fillStyle = '#f4ecd8'; c.beginPath(); c.moveTo(0, mid);
+  for (let x = 0; x < w; x++) c.lineTo(x, mid - hi[x] * amp - .7); for (let x = w - 1; x >= 0; x--) c.lineTo(x, mid - lo[x] * amp + .7); c.fill();
+  const E = Math.exp(-3.5), Tp = .005 * 300 ** p[3], f0 = 20 * 12.5 ** p[1]; let y0;
+  c.strokeStyle = '#ff5a3d'; c.lineWidth = 3; c.beginPath();
+  for (let x = 0; x <= w; x++) { const t = x / w * len / Tp, e = t >= 1 ? 0 : (Math.exp(-3.5 * t) - E) / (1 - E), f = f0 * 2 ** (5.5 * p[2] * e), y = h - 8 - (h - 16) * Math.min(1, Math.log2(f / 20) / 9); x ? c.lineTo(x, y) : c.moveTo(x, y0 = y); }
+  c.stroke();
+  c.font = '600 15px "Barlow Condensed",sans-serif'; c.textAlign = 'right';
+  const tag = (s, y, col) => { const tw = c.measureText(s).width; c.fillStyle = '#0d2a2b'; c.fillRect(w - tw - 10, y - 14, tw + 10, 19); c.fillStyle = col; c.fillText(s, w - 5, y); };
+  tag('Tonhöhe', 16, '#ff8a73'); tag(Math.round(len * 1000) + ' ms', h - 6, '#b5dccf');
+}
+
+// ---- presets
+$('sel').innerHTML = '<option value="-1" hidden>Eigene Einstellung</option>' + DATA.map(([n], c) => `<optgroup label="${n.replace('&', '&amp;')}">${P.map((p, i) => p.c === c ? `<option value="${i}">${p.n}</option>` : '').join('')}</optgroup>`).join('');
+const load = (i, play = true) => { push(); cur = base = i; v = [...P[i].v]; cat = P[i].c; changed(true); if (play && !run) tap(); };
+const go = d => { load(((cur < 0 ? base : cur) + d + P.length) % P.length); list(); };
+function list() {
+  const q = $('find').value.trim().toLowerCase();
+  $('cats').replaceChildren(...DATA.map(([n], c) => { const b = document.createElement('button'); b.textContent = n; if (c === cat && !q) b.className = 'hi'; b.onclick = () => { cat = c; $('find').value = ''; list(); keep(); }; return b; }));
+  const hits = P.map((p, i) => ({ ...p, i })).filter(p => q ? (p.n + ' ' + DATA[p.c][0]).toLowerCase().includes(q) : p.c === cat);
+  $('list').replaceChildren(...hits.map(p => { const b = document.createElement('button'); b.textContent = p.n; b.dataset.i = p.i; if (p.i === cur) b.className = 'sel'; b.onclick = () => load(p.i); return b; }));
+  if (!hits.length) $('list').textContent = 'Kein Preset gefunden.';
+}
+function mine() {
+  $('own').replaceChildren(...own.map((o, i) => { const s = document.createElement('span'), a = document.createElement('button'), x = document.createElement('button');
+    a.textContent = o.n; a.onclick = () => { push(); v = [...o.v]; changed(); if (!run) tap(); }; x.textContent = '×'; x.setAttribute('aria-label', o.n + ' löschen'); x.onclick = () => { own.splice(i, 1); mine(); keep(); }; s.append(a, x); return s; }));
+}
+$('save').onsubmit = e => { e.preventDefault(); const n = $('name').value.trim() || 'Sound ' + (own.length + 1); own.push({ n, v: [...v] }); $('name').value = ''; mine(); keep(); $('msg').textContent = `„${n}“ gespeichert.`; };
+$('sel').onchange = e => { load(+e.target.value); list(); };
+$('prev').onclick = () => go(-1); $('next').onclick = () => go(1); $('find').oninput = list;
+$('undo').onclick = () => { const h = hist.pop(); if (!h) return; v = h.v; cur = h.cur; base = h.base; changed(true); if (!run) tap(); };
+$('rnd').onclick = () => { // blend two presets, then nudge: stays a usable drum
+  push(); const a = P[Math.random() * P.length | 0].v, b = P[Math.random() * P.length | 0].v, m = Math.random();
+  v = a.map((x, i) => Math.round(Math.min(100, Math.max(0, x * m + b[i] * (1 - m) + (i < 10 && x + b[i] ? (Math.random() - .5) * 14 : 0))))); changed(); if (!run) tap(); };
+$('trig').onpointerdown = e => { e.preventDefault(); tap(); };
+$('trig').onclick = e => { if (!e.detail) tap(); };
+
+// ---- sequencer: schedules ahead on the audio clock
+let run = false, pos = 0, nextT = 0, timer, marks = [];
+$('pat').innerHTML = '<option value="" hidden>Rhythmus</option>' + Object.keys(PATS).map(n => `<option>${n}</option>`).join('');
+$('pat').onchange = e => { steps = [...PATS[e.target.value]].map(Number); e.target.value = ''; grid(); keep(); };
+function grid() { $('steps').replaceChildren(...steps.map((s, i) => { const b = document.createElement('button'), lab = () => { b.dataset.v = steps[i]; b.setAttribute('aria-label', `Schritt ${i + 1}: ${['aus', 'an', 'betont'][steps[i]]}`); }; b.textContent = i % 4 ? '' : i / 4 + 1; lab(); b.onclick = () => { steps[i] = (steps[i] + 1) % 3; lab(); keep(); }; return b; })); }
+function ahead() {
+  const len = 15 / Math.min(240, Math.max(60, +$('bpm').value || 120));
+  if (nextT < ac.currentTime - .1) nextT = ac.currentTime + .03;
+  while (nextT < ac.currentTime + .18) {
+    const t = nextT + (pos % 2 ? len * $('swing').value / 100 : 0);
+    if (steps[pos]) hit(t, steps[pos] === 2 ? 1 : .68);
+    marks.push([t, pos]); pos = (pos + 1) % 16; nextT += len;
+  }
+}
+function show() { if (!run) return; let m; while (marks.length && marks[0][0] <= ac.currentTime) m = marks.shift(); if (m) [...$('steps').children].forEach((b, i) => b.classList.toggle('now', i === m[1])); requestAnimationFrame(show); }
+async function play() {
+  if (run) { run = false; clearInterval(timer); marks = []; [...$('steps').children].forEach(b => b.classList.remove('now')); }
+  else { audio(); run = true; pos = 0; buffer(); nextT = ac.currentTime + .06; ahead(); timer = setInterval(ahead, 30); show(); }
+  $('play').textContent = run ? 'Stopp' : 'Start';
+}
+$('play').onclick = play;
+$('bpm').onchange = e => { e.target.value = Math.min(240, Math.max(60, +e.target.value || 128)); keep(); }; $('swing').oninput = keep;
+addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey || /INPUT|SELECT/.test(e.target.tagName)) return; if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); play(); } if (e.key.toLowerCase() === 't') tap(); });
+
+// ---- WAV export, 24 bit mono 48 kHz, only where the viewer allows downloads
+(async () => {
+  const dl = await window.claude?.use?.('downloads').catch(() => null); if (!dl) return;
+  $('wav').hidden = false;
+  $('wav').onclick = async () => {
+    const d = renderKick(v.map(x => x / 100), 48000, 12345), b = new DataView(new ArrayBuffer(44 + d.length * 3)), s = (o, t) => [...t].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+    s(0, 'RIFF'); b.setUint32(4, 36 + d.length * 3, true); s(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 48000, true); b.setUint32(28, 144000, true); b.setUint16(32, 3, true); b.setUint16(34, 24, true); s(36, 'data'); b.setUint32(40, d.length * 3, true);
+    d.forEach((x, i) => { const q = Math.round(Math.max(-1, Math.min(1, x)) * 8388607), o = 44 + i * 3; b.setUint8(o, q & 255); b.setUint8(o + 1, q >> 8 & 255); b.setUint8(o + 2, q >> 16 & 255); });
+    try { await dl.save({ filename: 'Kolben ' + (cur < 0 ? 'Eigener Sound' : P[cur].n) + '.wav', data: new Blob([b.buffer], { type: 'audio/wav' }) }); } catch (e) { $('msg').textContent = 'Die WAV-Datei wurde nicht gesichert.'; }
+  };
+})();
+
+const boot = s => { restore(s); grid(); list(); mine(); changed(); };
+boot(); window.claude?.hot?.ready?.(s => s?.v && boot(s));
+const ro = new ResizeObserver(() => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); }); ro.observe(cv.parentNode);
+document.fonts?.ready.then(draw);
+}
+</script></body></html>
