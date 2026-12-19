@@ -1,0 +1,57 @@
+# Name | Regler (nur Abweichungen vom Grundwert). @ = Kategorie. Objekte: 0 String 1 Bar 2 Marimba 3 Plate 4 Drumhead 5 Open Tube 6 Closed Tube 7 Bell 8 Glass
+@Mallets
+Rosewood Hall|atyp=2 adec=1.6 admp=.62 btyp=6 bdec=.6 cpl=0.17 mst=.38 rvb=.25
+Night Vibes|atyp=2 adec=9 admp=.5 arel=.35 btyp=6 bdec=3 cpl=.12 mst=.35 lra=4.6 ltr=.45 rvb=.3
+Kitchen Balafon|atyp=2 adec=.55 admp=.5 ashp=.6 btyp=4 bdec=.18 bkey=.4 cpl=0.3 mst=.62 mno=.3 drv=.15 rvb=.12
+Toy Glockenspiel|atyp=1 adec=3 admp=.3 bon=0 mst=.8 atun=12 mix=0 rvb=.3 ahit=.1
+Felt Celesta|atyp=2 adec=2.8 admp=.55 btyp=1 bdec=.8 btun=12 cpl=.2 mst=.42 mix=.3 cho=.15 rvb=.25
+Kalimba Porch|atyp=1 adec=1.4 admp=.75 ahit=.45 btyp=5 bdec=.4 cpl=0.2 mst=.45 mno=.25 rvb=.15
+Roll Call Marimba|atyp=2 adec=1 admp=.65 btyp=6 bdec=.5 cpl=0.17 mst=.3 rol=13 rhu=.35 rvb=.3
+@Plucks
+Nylon Window|atyp=0 ashp=.05 adec=3.2 admp=.62 ahit=.2 btyp=3 bdec=.25 bkey=.15 btun=-5 cpl=.28 mst=.48 rvb=.2 mix=.4
+Steel Commuter|atyp=0 ashp=.15 adec=6 admp=.35 ahit=.1 btyp=3 bdec=.3 bkey=.2 cpl=.22 mst=.7 cho=.12 rvb=.2
+Paper Harp|atyp=0 ashp=.02 adec=4 admp=.5 ahit=.45 btyp=0 bfin=6 bdec=5 cpl=.06 sid=.5 mst=.5 mno=.2 rvb=.35
+Clavi Crate|atyp=0 ashp=.1 adec=1.6 admp=.25 arel=.15 ahit=.06 bon=0 mix=0 mst=.82 drv=.35 rvb=.05
+Koto Frost|atyp=0 ashp=.12 adec=2.5 admp=.4 ahit=.08 btyp=5 bdec=.5 cpl=.3 mst=.75 pen=.5 pti=.05 rvb=.28
+Muted Motorik|atyp=0 ashp=.08 adec=.35 admp=.6 ahit=.15 btyp=6 bdec=.2 cpl=.25 mst=.6 ron=1 rdi=6 rpa=0 roc=2 dly=.25 dti=5 rvb=.15
+Glass Pizzicato|atyp=8 adec=.9 admp=.55 ahit=.1 btyp=0 bdec=.6 cpl=.4 mst=.55 rvb=.35 dly=.15
+@Keys
+Workshop Tines|atyp=1 adec=4.5 admp=.75 ahit=.06 arel=.3 anum=4 btyp=1 bdec=5 btun=0 cpl=.15 mix=.45 mst=.5 drv=.2 ltr=.25 lra=4 cho=.2 rvb=.15
+Wire Piano|atyp=0 ashp=.25 adec=8 admp=.5 arel=.25 ahit=.12 btyp=0 bfin=3 bshp=.25 bdec=8 brel=.25 cpl=.04 sid=.5 mst=.5 rvb=.22
+Tin Harpsichord|atyp=0 ashp=.1 adec=3 admp=.2 arel=.2 ahit=.07 btyp=0 btun=12 bdec=2.5 bdmp=.2 brel=.2 cpl=.03 sid=.5 mst=.9 mno=.2 rvb=.2
+Soft Reed Box|atyp=6 adec=.5 admp=.5 btyp=5 bdec=.6 cpl=.2 mlv=.1 nlv=.75 ncu=420 nbw=0.55 nat=.03 nsu=.85 ndc=1 nrl=.1 cho=.3 rvb=.2 nky=1 aton=-0.1 bton=-0.2
+Pebble Organ|atyp=5 adec=1.6 admp=.4 btyp=5 btun=12 bdec=1.2 cpl=.1 sid=.5 mlv=.25 nlv=.7 ncu=380 nbw=0.5 nat=.02 nsu=.9 nrl=.08 lvi=.06 cho=.25 rvb=.3 nky=1 aton=-0.2 bton=-0.2
+@Bells
+Village Sunday|atyp=7 adec=14 admp=.5 ahit=.2 btyp=7 bfin=7 bdec=12 cpl=.05 sid=.4 mst=.6 rvb=.45 rsz=.7
+Gamelan Garden|atyp=3 ashp=.35 adec=5 admp=.55 btyp=2 bdec=4 bfin=-14 cpl=.2 sid=.4 mst=.5 rvb=.35
+Crystal Teeth|atyp=8 adec=6 admp=.35 ahit=.04 btyp=8 btun=7 bdec=5 cpl=.12 mst=.85 dly=.3 dti=5 rvb=.4 rsz=.7
+Temple Bowl|atyp=8 adec=18 admp=.7 btyp=8 bfin=9 bdec=18 bdmp=.7 cpl=.03 sid=.5 mst=.2 atun=-12 btun=-12 rvb=.4 rsz=.8
+Tubular Fog|atyp=1 adec=10 admp=.5 ahit=.03 ashp=.5 btyp=5 bdec=2 cpl=.18 mst=.55 cho=.2 rvb=.55 rsz=.8
+Broken Music Box|atyp=1 adec=2 admp=.4 ahit=.08 ashp=.75 atun=12 bon=0 mix=0 mst=.8 mno=.15 ron=1 rdi=4 rpa=3 roc=2 rvb=.4
+@Bass
+Upright Shed|atyp=0 ashp=.06 adec=2.5 admp=.75 ahit=.25 atun=-12 btyp=3 bdec=.18 bkey=.1 btun=-24 cpl=.4 mst=.35 mix=.35 low=2 rvb=.06
+Tube Sub|atyp=6 adec=1.2 admp=.8 atun=-12 btyp=4 bdec=.4 btun=-12 cpl=.3 mst=.3 drv=.3 low=3 rvb=0
+Rubber Gasket|atyp=0 ashp=0 adec=.9 admp=.6 ahit=.4 atun=-12 btyp=6 btun=-12 bdec=.5 cpl=.55 mst=.5 pen=2 pti=.04 drv=.4 rvb=.04
+Slap Plate|atyp=0 ashp=.12 adec=2 admp=.35 ahit=.05 atun=-12 btyp=3 bdec=.15 cpl=.3 mst=.85 mno=.3 drv=.25 rvb=.08
+Dub Boiler|atyp=4 adec=2.4 admp=.85 atun=-12 btyp=6 btun=-12 bdec=2 cpl=0.15 mst=.2 drv=.45 low=4 rvb=.05
+@Drums
+Red Kettle|atyp=4 adec=2.6 admp=.6 atun=-12 btyp=6 bdec=.8 btun=-12 cpl=0.15 mst=.35 pen=1.5 pti=.06 rvb=.3
+Conga Corner|atyp=4 adec=.45 admp=.5 ahit=.35 btyp=6 bdec=.35 cpl=.45 mst=.55 mno=.25 pen=1 pti=.03 rvb=.15
+Tabla Ink|atyp=4 adec=.9 admp=.45 ahit=.3 btyp=0 bdec=.7 cpl=.35 mst=.65 pen=-3 pti=.09 rvb=.18
+Cardboard Kick|atyp=4 adec=.35 admp=.8 atun=-24 anum=8 btyp=6 bdec=.25 btun=-24 cpl=.3 mst=.5 mno=.2 pen=14 pti=.035 drv=.5 low=4 rvb=.03
+Wire Snare|atyp=4 adec=.22 admp=.4 btyp=3 bdec=.2 bkey=.5 cpl=.3 mst=.8 nlv=.8 ncu=5200 nbw=.9 ndc=.16 ndi=.5 rvb=.12
+Oil Barrel|atyp=3 ashp=.55 adec=2 admp=.3 atun=-12 btyp=6 bdec=.9 btun=-12 cpl=0.35 mst=.7 drv=.35 rvb=.2
+Shaker Seeds|atyp=3 adec=.05 atun=24 bon=0 mix=0 mlv=0 nlv=1 ncu=7000 nbw=.5 nde=.35 nat=.02 ndc=.09 ndi=.5 rvb=.1 vol=-9
+Wooden Clock|atyp=1 adec=.09 admp=.4 btyp=5 bdec=.12 cpl=0.25 mst=.8 atun=12 btun=12 ron=1 rdi=4 rpa=4 rvb=.2
+@Wind and Bow
+Bottle Choir|atyp=6 adec=.7 admp=.65 btyp=6 bfin=8 bdec=.7 cpl=.05 sid=.5 mlv=0 nlv=.9 ncu=270 nbw=0.35 nat=.09 nsu=.9 nrl=.25 lvi=.05 rvb=.4 nky=1 aton=-0.3 bton=-0.3
+Pan Pipe Ridge|atyp=6 adec=0.6 admp=.45 btyp=5 bdec=.3 cpl=.15 mlv=.15 mno=.6 nlv=.9 ncu=330 nbw=0.5 nat=.03 nsu=.75 ndc=.4 nrl=.12 ndi=.04 rvb=.4 nky=1 aton=-0.2 bton=-0.1
+Bowed Saw|atyp=1 adec=5 admp=.85 anum=6 btyp=8 bdec=4 cpl=.2 mlv=0 nlv=.8 ncu=262 nbw=0.3 nat=.5 nsu=1 nrl=.6 lvi=.14 lra=5.2 rvb=.5 rsz=.8 nky=1 aton=-0.3 bton=-0.3
+Wire in the Wind|atyp=0 ashp=.05 adec=7 admp=.3 btyp=0 btun=7 bdec=7 cpl=.08 sid=.5 mlv=0 nlv=.7 ncu=600 nbw=.5 nat=1.2 nsu=1 nrl=1.5 lra=.2 lno=.7 rvb=.55 rsz=.85 nky=1 aton=-0.2 bton=-0.2
+Rusty Gate|atyp=3 ashp=.8 adec=3 admp=.35 btyp=1 bdec=2.5 bshp=.7 cpl=.7 mlv=0 nlv=.7 ncu=1500 nbw=.3 nde=.25 nat=.3 nsu=1 nrl=.8 drv=.3 rvb=.4 nky=0.5
+@Pads and Textures
+Slow Copper|atyp=3 ashp=.1 adec=8 admp=.55 btyp=5 bdec=5 cpl=.15 mlv=.05 nlv=.7 ncu=420 nbw=.6 nat=1.1 nsu=1 nrl=1.6 cho=.5 rvb=.6 rsz=.85 nky=1 aton=-0.3 bton=-0.2
+Rain on Strings|atyp=0 ashp=.05 adec=4 admp=.4 btyp=8 bdec=3 cpl=.12 sid=.3 mlv=.2 nlv=1 ncu=1600 nbw=.9 nde=.05 nat=.1 nsu=1 nrl=1 dly=.25 dti=5 rvb=.5 rsz=.75 nky=0.5
+Frozen Choir|atyp=6 adec=3 admp=.5 btyp=7 bdec=6 bdmp=.6 cpl=.1 sid=.25 mlv=0 nlv=.7 ncu=330 nbw=0.45 nat=.8 nsu=1 nrl=1.4 cho=.6 lvi=.05 rvb=.65 rsz=.9 nky=1 aton=-0.2 bton=-0.3
+Lantern Drift|atyp=8 adec=7 admp=.6 btyp=0 bdec=6 btun=-12 cpl=.1 sid=.3 mst=.25 ron=1 rdi=4 rpa=2 roc=2 rga=.9 dly=.4 dti=2 dfb=.55 cho=.3 rvb=.55 rsz=.8
+Engine Room|atyp=3 ashp=.6 adec=4 admp=.6 atun=-12 btyp=6 btun=-24 bdec=3 cpl=.5 mst=.3 rol=7 rhu=.1 nlv=.25 ncu=500 nsu=1 nat=.5 nrl=.8 drv=.45 rvb=.45

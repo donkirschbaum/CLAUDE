@@ -1,0 +1,33 @@
+SCHWINGWERK – Installation auf dem Mac
+======================================
+
+1. ZIP entpacken.
+2. Rechtsklick auf "Install.command" > Öffnen > Öffnen.
+   Das Skript kopiert SCHWINGWERK.vst3 und SCHWINGWERK.component (AU) nach
+   ~/Library/Audio/Plug-Ins/, die Standalone-App nach Programme und entfernt
+   die macOS-Sperre (das Plugin ist nicht bei Apple notarisiert).
+   Blockt macOS das Skript: Terminal öffnen, "bash " tippen, die Datei
+   Install.command hineinziehen, Enter.
+3. Ableton Live: Einstellungen > Plug-Ins > VST3 bzw. Audio Units einschalten > Neu scannen.
+   Logic: findet das AU beim nächsten Start.
+4. Plug-Ins > donkirschbaum > SCHWINGWERK auf eine MIDI-Spur ziehen.
+
+
+Bedienung (alle Beschriftungen im Plugin sind englisch)
+-------------------------------------------------------
+Objekt A und B   Je eines von neun Objekten: String, Bar, Marimba, Plate, Drumhead,
+                 Open Tube, Closed Tube, Bell, Glass. Klick ins Bild schlägt das Objekt an dieser Stelle an.
+Coupling         Stärke der Feder zwischen beiden. Die Objekte beeinflussen sich gegenseitig,
+                 der Grundton von A bleibt dabei gestimmt.
+Weight           Welches Objekt schwerer ist und das andere stärker mitnimmt.
+Strike A/B       Auf welches Objekt Schlägel und Rauschen wirken.
+Listen A/B       Welches Objekt zu hören ist.
+Mallet           Schlägel: weich (Filz) bis hart (Stahl), Roll = Wirbel, solange die Taste liegt.
+Noise            Rauschen als Anregung: Blasen, Streichen, Rasseln. Density niedrig = einzelne Körner.
+                 Colour Tracking 100 % = die Klangfarbe wandert mit der Taste.
+Arpeggio         Läuft im Takt der DAW, in der App nach "Tempo".
+Regler           Waagerecht ziehen. Umschalt = fein. Doppelklick = Grundwert.
+Random           Neuer Zufallsklang, im Pegel angeglichen. Undo macht ihn rückgängig.
+Save             Legt den Klang unter "My sounds" ab.
+                 Datei: ~/Library/Application Support/SCHWINGWERK/Eigene.json
+MIDI             Pitchbend, Modulationsrad (Vibrato) und Haltepedal.
