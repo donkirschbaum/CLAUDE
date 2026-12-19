@@ -28,8 +28,16 @@ public:
     void getStateInformation (juce::MemoryBlock&) override;
     void setStateInformation (const void*, int) override;
 
-    /** Alles, was ein Pattern ausmacht (ohne Klang und Tempo): für Zurück und Speicherplätze. */
-    struct Snapshot { std::vector<float> values; std::array<uint32_t, 3> edits {}; bool valid = false; };
+    /** Pattern und Klang, ohne Tempo und Lautstärke: für Zurück und Speicherplätze. */
+    struct Snapshot
+    {
+        std::vector<float> values; std::array<uint32_t, 3> edits {}; bool valid = false;
+        bool sameAs (const Snapshot& o) const       // Umrechnung auf 0..1 und zurück rundet in der letzten Stelle
+        {
+            return edits == o.edits && std::equal (values.begin(), values.end(), o.values.begin(), o.values.end(),
+                                                   [] (float a, float b) { return std::abs (a - b) < 1e-4f; });
+        }
+    };
     Snapshot takeSnapshot() const;
     void applySnapshot (const Snapshot&);
     Snapshot getSlot (int) const;
@@ -41,6 +49,7 @@ public:
     void toggleStep (int lane, int step);
     void rollHarmony();
     void rollRhythm();
+    void randomAll();
     void preview (int chord) { previewRequest = chord; }
 
     int getPlayStep() const      { return playStep.load(); }      // -1 = steht

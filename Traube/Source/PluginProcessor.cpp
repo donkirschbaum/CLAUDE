@@ -5,7 +5,8 @@ using namespace traube;
 
 // Parameter, die zu Zurück/Speicherplätzen gehören
 static const juce::StringArray patternIds { "deg1", "deg2", "deg3", "deg4", "seed", "density", "sync", "notes", "length", "accent",
-                                            "swing", "strum", "octave", "root", "scale", "voicing", "bass", "anticipate" };
+                                            "swing", "strum", "octave", "root", "scale", "voicing", "bass", "anticipate",
+                                            "sound", "cutoff", "decay", "release", "chorus", "reverb" };
 
 juce::AudioProcessorValueTreeState::ParameterLayout TraubeProcessor::createLayout()
 {
@@ -218,6 +219,19 @@ void TraubeProcessor::rollRhythm()
     set ("seed", (float) (1 + random.nextInt (99999)));
 }
 
+// Alle Pattern- und Klangparameter über ihren vollen Bereich. Tempo, Lautstärke und Schalter wie Play bleiben.
+void TraubeProcessor::randomAll()
+{
+    for (auto& id : patternIds)
+        if (! id.startsWith ("deg"))
+        {
+            auto* p = apvts.getParameter (id);
+            set (id, p->convertFrom0to1 (id == "cutoff" ? 0.15f + 0.85f * random.nextFloat() : random.nextFloat()));
+        }
+    for (auto& e : edits) e = 0;
+    rollHarmony();      // zuletzt: richtet sich nach der neuen Skala
+}
+
 TraubeProcessor::Snapshot TraubeProcessor::takeSnapshot() const
 {
     Snapshot s;
@@ -230,7 +244,8 @@ TraubeProcessor::Snapshot TraubeProcessor::takeSnapshot() const
 void TraubeProcessor::applySnapshot (const Snapshot& s)
 {
     if (! s.valid || (int) s.values.size() != patternIds.size()) return;
-    for (int i = 0; i < patternIds.size(); ++i) set (patternIds[i], s.values[(size_t) i]);
+    for (int i = 0; i < patternIds.size(); ++i)
+        if (std::isfinite (s.values[(size_t) i])) set (patternIds[i], s.values[(size_t) i]);
     for (size_t i = 0; i < 3; ++i) edits[i] = s.edits[i];
 }
 
@@ -272,7 +287,8 @@ void TraubeProcessor::getStateInformation (juce::MemoryBlock& dest)
         auto* e = root.createNewChildElement ("SLOT");
         e->setAttribute ("index", i);
         e->setAttribute ("edits", joinEdits (s.edits));
-        for (int k = 0; k < patternIds.size(); ++k) e->setAttribute (patternIds[k], (double) s.values[(size_t) k]);
+        for (int k = 0; k < patternIds.size(); ++k)
+            if (std::isfinite (s.values[(size_t) k])) e->setAttribute (patternIds[k], (double) s.values[(size_t) k]);
     }
     copyXmlToBinary (root, dest);
 }
@@ -293,10 +309,8 @@ void TraubeProcessor::setStateInformation (const void* data, int size)
         if (i < 0 || i >= (int) slots.size()) continue;
         Snapshot n;
         for (auto& id : patternIds)
-        {
-            auto* p = apvts.getParameter (id);
-            n.values.push_back ((float) s->getDoubleAttribute (id, p->convertFrom0to1 (p->getDefaultValue())));
-        }
+            n.values.push_back (s->hasAttribute (id) ? (float) s->getDoubleAttribute (id)
+                                                     : std::numeric_limits<float>::quiet_NaN());   // Plätze aus 1.0 haben keinen Klang: der aktuelle bleibt
         n.edits = parseEdits (s->getStringAttribute ("edits"));
         n.valid = true;
         slots[(size_t) i] = n;

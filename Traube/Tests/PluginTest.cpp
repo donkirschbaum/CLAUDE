@@ -2,6 +2,7 @@
 #include "PluginEditor.h"
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <iostream>
+#include <set>
 #define CHECK(x) do { if (! (x)) { std::cout << "FEHLER Zeile " << __LINE__ << ": " #x << std::endl; return 1; } } while (0)
 
 struct Host : juce::AudioPlayHead
@@ -65,6 +66,32 @@ int main (int argc, char** argv)
     q.rollRhythm(); q.rollHarmony(); CHECK (q.getSettings() != want); q.applySnapshot (q.getSlot (2)); CHECK (q.getSettings() == want);
     q.setStateInformation ("kaputt", 6); CHECK (q.getSettings() == want);
 
+    // Random All: alles ändert sich, Tempo und Lautstärke bleiben, Zurück stellt alles her; Dauerlauf ohne Hänger
+    {
+        const auto before = proc.takeSnapshot(); const float bpm = proc.get ("bpm"), vol = proc.get ("volume");
+        std::vector<std::set<float>> seen (before.values.size());
+        h.on = true; h.ppq = 0;
+        for (int r = 0; r < 200; ++r)
+        {
+            proc.randomAll(); const auto s = proc.takeSnapshot();
+            for (size_t i = 0; i < seen.size(); ++i) seen[i].insert (s.values[i]);
+            for (int i = 0; i < 12; ++i) { run (1); h.ppq += 128.0 / 60 * bs / sr; }
+        }
+        for (auto& x : seen) CHECK (x.size() > 1);
+        h.on = false; run (1); CHECK (clean() && std::isfinite (peak) && peak <= 1.6f);
+        CHECK (proc.get ("bpm") == bpm && proc.get ("volume") == vol);
+        proc.applySnapshot (before); { const auto a = proc.takeSnapshot(); float d = 0; for (size_t i = 0; i < a.values.size(); ++i) d = std::max (d, std::abs (a.values[i] - before.values[i]));
+          std::cout << "Abweichung nach Undo " << d << std::endl; CHECK (a.sameAs (before)); }
+    }
+    // Speicherplatz aus 1.0 (ohne Klang) lässt den aktuellen Klang stehen
+    {
+        auto x = juce::AudioProcessor::getXmlFromBinary (mb.getData(), (int) mb.getSize());
+        for (auto* s : x->getChildWithTagNameIterator ("SLOT")) for (auto* a : { "sound", "cutoff", "decay", "release", "chorus", "reverb" }) s->removeAttribute (a);
+        juce::MemoryBlock old; juce::AudioProcessor::copyXmlToBinary (*x, old);
+        TraubeProcessor o; o.setStateInformation (old.getData(), (int) old.getSize()); o.set ("sound", 2);
+        o.applySnapshot (o.getSlot (2)); CHECK (o.get ("sound") == 2 && o.getSettings() == want);
+    }
+
     // MIDI-Export: Akkorde + Bass = Alles, keine Überlappung, Länge 4 Takte
     int counts[3]; int k = 0;
     for (auto part : { TraubeProcessor::Part::All, TraubeProcessor::Part::Chords, TraubeProcessor::Part::Bass })
@@ -81,7 +108,7 @@ int main (int argc, char** argv)
     juce::WavAudioFormat wav; auto wf = dir.getChildFile ("traube_demo.wav"); wf.deleteFile();
     std::unique_ptr<juce::AudioFormatWriter> w (wav.createWriterFor (new juce::FileOutputStream (wf), sr, 2, 24, {}, 0)); w->writeFromAudioSampleBuffer (rec, 0, pos); w.reset();
 
-    TraubeProcessor v; v.setPlayConfigDetails (0, 2, sr, bs); v.prepareToPlay (sr, bs); v.storeSlot (0); v.set ("play", 1);
+    TraubeProcessor v; v.setPlayConfigDetails (0, 2, sr, bs); v.prepareToPlay (sr, bs); v.storeSlot (0); v.set ("play", 1); v.setPlayHead (&h);
     for (int i = 0; i < 62; ++i) { juce::AudioBuffer<float> b (2, bs); juce::MidiBuffer m; v.processBlock (b, m); }
     std::unique_ptr<juce::AudioProcessorEditor> ed (v.createEditor());
     const auto img = ed->createComponentSnapshot (ed->getLocalBounds(), true, 1.5f);

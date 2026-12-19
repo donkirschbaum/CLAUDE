@@ -14,7 +14,8 @@ Installation und Bedienung: [`INSTALLIEREN.txt`](INSTALLIEREN.txt).
 - Rhythmus über Density und Syncopation, dazu Hit, Accent und Hold pro Step von Hand
 - Anticipate: späte Schläge spielen schon den nächsten Akkord
 - Synth mit vier Klängen (Stab, Organ, E-Piano, Pad), Filter, Chorus, Reverb
-- Folgt Tempo und Position der DAW, MIDI-Ausgang, MIDI-Clips per Ziehen (alles, nur Akkorde, nur Bass)
+- Random all würfelt alle Pattern- und Klangeinstellungen, Tempo und Lautstärke bleiben
+- Tempo im Plugin immer automatisch vom Host, MIDI-Ausgang, MIDI-Clips per Ziehen (alles, nur Akkorde, nur Bass)
 - 8 Speicherplätze, Undo, alle Regler automatisierbar
 
 Das Konzept „wenige Regler formen ein 16-Step-Muster“ ist von Iftahs Acid-Generator Sting angeregt. Code, Akkordlogik und Gestaltung sind eigenständig; Traube steht in keiner Verbindung zu Iftah.

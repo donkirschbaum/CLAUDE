@@ -62,7 +62,7 @@ private:
     TraubeProcessor& proc;
     Look look;
     Vine vine;
-    juce::TextButton play { "Play" }, undo { "Undo" }, rollH { "Roll harmony" }, rollR { "Roll rhythm" }, store { "Store" };
+    juce::TextButton play { "Play" }, undo { "Undo" }, rollH { "Roll harmony" }, rollR { "Roll rhythm" }, randomAll { "Random all" }, store { "Store" };
     DragChip all, chords, bassChip;
     std::array<juce::TextButton, 4> chord, down, up;
     std::array<juce::TextButton, 16> pad;
@@ -76,7 +76,10 @@ private:
     std::vector<TraubeProcessor::Snapshot> history;
     juce::TooltipWindow tips { this, 600 };
     int lane = 0, currentSlot = 0;
-    juce::String footer;
+    juce::Slider tempo;                        // nur Standalone; im Plugin gilt immer das Host-Tempo
+    std::unique_ptr<juce::SliderParameterAttachment> tempoAttach;
+    const bool standalone;
+    juce::String tempoText;
 };
 }
 

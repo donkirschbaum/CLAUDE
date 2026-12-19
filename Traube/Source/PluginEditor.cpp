@@ -142,7 +142,8 @@ void Knob::resized() { auto r = getLocalBounds(); label.setBounds (r.removeFromT
 
 //==============================================================================
 Body::Body (TraubeProcessor& p)
-    : proc (p), all (p, TraubeProcessor::Part::All, "Drag MIDI"), chords (p, TraubeProcessor::Part::Chords, "Chords"), bassChip (p, TraubeProcessor::Part::Bass, "Bass")
+    : proc (p), all (p, TraubeProcessor::Part::All, "Drag MIDI"), chords (p, TraubeProcessor::Part::Chords, "Chords"), bassChip (p, TraubeProcessor::Part::Bass, "Bass"),
+      standalone (p.wrapperType == AudioProcessor::wrapperType_Standalone)
 {
     setLookAndFeel (&look);
     addAndMakeVisible (vine);
@@ -154,13 +155,15 @@ Body::Body (TraubeProcessor& p)
     add (undo, [this]
     {
         const auto now = proc.takeSnapshot();       // Einträge ohne Unterschied überspringen
-        while (! history.empty() && history.back().values == now.values && history.back().edits == now.edits) history.pop_back();
+        while (! history.empty() && history.back().sameAs (now)) history.pop_back();
         if (! history.empty()) { proc.applySnapshot (history.back()); history.pop_back(); }
         refresh();
     });
     add (rollH, [this] { change ([this] { proc.rollHarmony(); }); });
     add (rollR, [this] { change ([this] { proc.rollRhythm(); }); });
-    for (auto* b : { &rollH, &rollR }) { b->setColour (TextButton::buttonColourId, berry); b->setColour (TextButton::textColourOffId, Colours::white); }
+    add (randomAll, [this] { change ([this] { proc.randomAll(); }); });
+    randomAll.setTooltip ("New harmony, rhythm, settings and sound. Tempo and volume stay.");
+    for (auto* b : { &rollH, &rollR, &randomAll }) { b->setColour (TextButton::buttonColourId, berry); b->setColour (TextButton::textColourOffId, Colours::white); }
     for (auto* c : { &all, &chords, &bassChip }) { addAndMakeVisible (*c); c->setTooltip ("Drag onto a MIDI track. Click shows the file."); }
 
     for (size_t i = 0; i < 4; ++i)
@@ -202,15 +205,15 @@ Body::Body (TraubeProcessor& p)
         auto* param = proc.apvts.getParameter (boxes[i]);
         combo[i].addItemList (dynamic_cast<AudioParameterChoice*> (param)->choices, 1);
         comboAttach.push_back (std::make_unique<ComboBoxParameterAttachment> (*param, combo[i]));
-        if (i < 3) combo[i].addMouseListener (this, true);
+        combo[i].addMouseListener (this, true);
     }
     auto pct = [] (double v) { return String (roundToInt (v)) + " %"; };
     auto unit = [] (double v) { return String (roundToInt (v * 100)) + " %"; };
-    auto knob = [this] (const char* id, const char* n, std::function<String (double)> t, bool undoable = true)
+    auto knob = [this] (const char* id, const char* n, std::function<String (double)> t)
     {
         knobs.push_back (std::make_unique<Knob> (proc, id, n, std::move (t)));
         addAndMakeVisible (*knobs.back());
-        if (undoable) knobs.back()->slider.onDragStart = [this] { mark(); };
+        if (String (id) != "volume") knobs.back()->slider.onDragStart = [this] { mark(); };
     };
     knob ("density", "Density", [] (double v) { return String (roundToInt (v)) + (v < 1.5 ? " hit" : " hits"); });
     knob ("sync", "Syncopation", pct);
@@ -220,9 +223,20 @@ Body::Body (TraubeProcessor& p)
     knob ("accent", "Accent", pct);
     knob ("strum", "Strum", [] (double v) { return String (roundToInt (v)) + " ms"; });
     knob ("octave", "Octave", [] (double v) { const int o = roundToInt (v); return (o > 0 ? "+" : "") + String (o); });
-    knob ("cutoff", "Cutoff", unit, false); knob ("decay", "Decay", unit, false); knob ("release", "Release", unit, false);
-    knob ("chorus", "Chorus", unit, false); knob ("reverb", "Reverb", unit, false); knob ("volume", "Volume", unit, false);
-    knob ("bpm", "Tempo", [] (double v) { return String (v, 1); }, false);
+    knob ("cutoff", "Cutoff", unit); knob ("decay", "Decay", unit); knob ("release", "Release", unit);
+    knob ("chorus", "Chorus", unit); knob ("reverb", "Reverb", unit); knob ("volume", "Volume", unit);
+    if (standalone)
+    {
+        tempo.setSliderStyle (Slider::LinearBar);
+        tempo.setColour (Slider::trackColourId, line);
+        tempo.setColour (Slider::backgroundColourId, panel);
+        tempo.setTooltip ("Drag, or double-click to type");
+        addAndMakeVisible (tempo);
+        tempoAttach = std::make_unique<SliderParameterAttachment> (*proc.apvts.getParameter ("bpm"), tempo);
+        tempo.textFromValueFunction = [] (double v) { return String (v, 1) + " BPM"; };
+        tempo.valueFromTextFunction = [] (const String& t) { return t.getDoubleValue(); };
+        tempo.updateText();
+    }
     setSize (W, H);   // erst jetzt: resized() braucht alle Regler
     sendLookAndFeelChange();   // Wertefelder der Regler mit unserem Look neu anlegen
     refresh(); startTimerHz (30);
@@ -231,7 +245,7 @@ Body::Body (TraubeProcessor& p)
 void Body::mark()
 {
     auto s = proc.takeSnapshot();
-    if (! history.empty() && history.back().values == s.values && history.back().edits == s.edits) return;
+    if (! history.empty() && history.back().sameAs (s)) return;
     history.push_back (std::move (s));
     if (history.size() > 60) history.erase (history.begin());
 }
@@ -262,27 +276,34 @@ void Body::refresh()
         slot[i].setToggleState (currentSlot == (int) i, dontSendNotification);
     }
     undo.setEnabled (! history.empty());
-    auto& tempo = knobs.back()->slider;
-    tempo.setEnabled (! proc.hasHostTempo());
-    const auto t = proc.hasHostTempo() ? "DAW tempo " + String (proc.getBpm(), 1) : String ("Own tempo ") + String (proc.getBpm(), 1);
-    if (t != footer) { footer = t; repaint (0, 0, W, 60); }
+    const auto t = proc.hasHostTempo() ? String (proc.getBpm(), 1) : String ("--");
+    if (t != tempoText) { tempoText = t; repaint (0, 0, W, 60); }
 }
 
-static const Rectangle<int> pRhythm { 16, 446, 400, 238 }, pHarm { 428, 446, 236, 238 }, pSound { 676, 446, 308, 238 };
+static const Rectangle<int> pRhythm { 16, 446, 400, 238 }, pHarm { 428, 446, 236, 238 }, pSound { 676, 446, 308, 238 }, pTempo { 478, 12, 178, 36 };
 
 void Body::paint (Graphics& g)
 {
     g.fillAll (bg);
     g.setColour (ink);
     g.setFont (FontOptions (34.0f, Font::bold)); g.drawText ("Traube", 16, 8, 140, 42, Justification::centredLeft);
-    g.setFont (FontOptions (14.0f)); g.drawText (footer, 360, 10, 160, 40, Justification::centredLeft);
     g.setColour (panel);
+    if (! standalone)
+    {
+        g.fillRoundedRectangle (pTempo.toFloat().reduced (1), 12);
+        auto r = pTempo.reduced (12, 0);
+        g.setColour (leaf); g.setFont (FontOptions (13.0f, Font::bold)); g.drawText ("HOST", r.removeFromLeft (44), Justification::centredLeft);
+        g.setColour (ink);  g.drawText ("BPM", r.removeFromRight (32), Justification::centredRight);
+        g.setFont (FontOptions (22.0f, Font::bold)); g.drawText (tempoText, r, Justification::centred);
+        g.setColour (panel);
+    }
     for (auto& r : { pRhythm, pHarm, pSound }) g.fillRoundedRectangle (r.toFloat(), 18);
 }
 
 void Body::resized()
 {
-    play.setBounds (156, 12, 92, 36); undo.setBounds (256, 12, 88, 36);
+    play.setBounds (156, 12, 92, 36); undo.setBounds (256, 12, 80, 36); randomAll.setBounds (344, 12, 126, 36);
+    tempo.setBounds (pTempo);
     all.setBounds (718, 12, 106, 36); chords.setBounds (830, 12, 78, 36); bassChip.setBounds (914, 12, 70, 36);
     vine.setBounds (16, 58, 968, 250);
     for (int i = 0; i < 4; ++i)
@@ -306,7 +327,7 @@ void Body::resized()
     store.setBounds (x + 154, y + 130, 54, 76); store.setColour (TextButton::buttonColourId, bg);
 
     combo[3].setBounds (pSound.getX() + 14, pSound.getY() + 14, 170, 32); toggle[3].setBounds (pSound.getX() + 192, pSound.getY() + 14, 102, 32);
-    for (int i = 0; i < 7; ++i) place ((size_t) (8 + i), pSound.getX() + 6 + i % 4 * 74, pSound.getY() + 52 + i / 4 * 92, 74, 90);
+    for (int i = 0; i < 6; ++i) place ((size_t) (8 + i), pSound.getX() + 10 + i % 3 * 96, pSound.getY() + 52 + i / 3 * 92, 96, 90);
 }
 }
 
