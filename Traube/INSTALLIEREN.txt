@@ -1,0 +1,47 @@
+Traube – Installation auf dem Mac
+=================================
+
+1. ZIP entpacken.
+2. Rechtsklick auf "Install.command" > Öffnen > Öffnen.
+   Das Skript kopiert Traube.vst3 und Traube.component (AU) nach
+   ~/Library/Audio/Plug-Ins/, die Standalone-App nach Programme und entfernt
+   die macOS-Sperre (das Plugin ist nicht bei Apple notarisiert).
+   Blockiert macOS das Skript: Systemeinstellungen > Datenschutz & Sicherheit >
+   "Dennoch öffnen".
+
+   Von Hand geht es auch:
+   - "Traube.vst3"      -> ~/Library/Audio/Plug-Ins/VST3/
+   - "Traube.component" -> ~/Library/Audio/Plug-Ins/Components/
+   - danach im Terminal:
+     xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/Traube.vst3
+     xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/Traube.component
+
+3. Ableton Live: Einstellungen > Plug-Ins > VST3-Systemordner einschalten > Neu scannen.
+4. Plug-Ins > donkirschbaum > Traube auf eine MIDI-Spur ziehen.
+
+
+In Ableton benutzen
+-------------------
+- Wiedergabe in Live starten: Traube folgt Tempo und Position. "Play" im Plugin
+  spielt auch, wenn Live steht.
+- Anderes Instrument steuern: zweite MIDI-Spur, "MIDI From" = Traube-Spur, darunter
+  "Traube" wählen, Monitor auf "In". Im Plugin "Synth on" ausschalten.
+- MIDI-Clip holen: "Drag MIDI" (alles), "Chords" oder "Bass" auf eine MIDI-Spur ziehen.
+  Ein Klick zeigt die Datei im Finder (Ordner ~/Musik/Traube).
+- Eingehende MIDI-Noten transponieren alles, C3 = Original ("Keys transpose").
+
+Bedienung
+---------
+Roll harmony / Roll rhythm  neue Akkordfolge / neuer Rhythmus
+Akkordfelder                Klick = anhören, - / + = Stufe ändern
+Hit / Accent / Hold         legt fest, was die 16 Steps darunter schalten
+Density                     Schläge pro Takt (1-16)
+Syncopation                 von gerade bis stark synkopiert
+Colour                      Dreiklang, Septakkord, None, Undezime
+Length                      Notenlänge
+Swing, Accent, Strum        Swing, Akzentstärke, zeitlich verteilter Anschlag
+Octave                      Lage der Akkorde
+Close/Open/Drop 2/Fourths   Aufbau der Akkorde
+Bass                        Grundton unter dem Akkord
+Anticipate                  Steps 15 und 16 spielen schon den nächsten Akkord
+1-8 und Store               Speicherplätze, werden mit dem Live-Set gesichert

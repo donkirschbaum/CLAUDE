@@ -39,3 +39,4 @@ GPL v3.0 – siehe `LICENSE`. Werksdaten aus der Shruthi-1-Firmware von Émilie 
 - [`Vierklang/`](Vierklang/) – **VIERKLANG**, vierstimmiger Hybrid-Synth mit Multi-Oszillator, drei Effekten, 16-Step-Sequencer und 128 Presets, Aufbau nach Art des minilogue xd (AU/VST3, Release `vierklang-latest`)
 - [`Dubkammer/`](Dubkammer/) – **DUBKAMMER**, Dub-Chord-Synthesizer mit Sequencer, 200 Klängen, 200 Sequenzen, Space Echo, Tape Delay und Reverse (AU/VST3 und Web-Version, Release `dubkammer-latest`)
 - [`ShruthiFM1/`](ShruthiFM1/) – **SHRUTHI-4**, die Shruthi-XT-Engine als vierstimmige Firmware für den M-VAVE FM-1, als .rfm1 für RemoteFM1 (Release `shruthi-fm1-latest`)
+- [`Traube/`](Traube/) – **Traube**, generativer Akkord-Sequencer mit eingebautem Synth, MIDI-Ausgang und MIDI-Clips per Ziehen (AU/VST3, Release `traube-latest`)
