@@ -1,0 +1,66 @@
+name: Build GLUTKASTEN macOS (AU + VST3)
+
+on:
+  push:
+    paths:
+      - 'Glutkasten/**'
+      - '.github/workflows/build-glutkasten.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: Glutkasten
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Engine test
+        run: clang++ -std=c++17 -O3 -ISource Tests/EngineTest.cpp -o engine-test && ./engine-test
+
+      - name: "Configure (universal arm64 + x86_64)"
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DGK_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --config Release -j 4
+
+      - name: Plugin test
+        run: $(find build -name GlutTest -type f -perm -u+x | head -1)
+
+      - name: Package (ad-hoc signed)
+        run: |
+          A="build/Glutkasten_artefacts/Release"
+          D="dist/GLUTKASTEN-macOS"
+          mkdir -p "$D"
+          cp -R "$A/VST3/GLUTKASTEN.vst3" "$A/AU/GLUTKASTEN.component" "$A/Standalone/GLUTKASTEN.app" "$D/"
+          codesign --force --deep -s - "$D/GLUTKASTEN.vst3" "$D/GLUTKASTEN.component" "$D/GLUTKASTEN.app"
+          cp packaging/Install.command INSTALLIEREN.txt "$D/"
+          chmod +x "$D/Install.command"
+          lipo -info "$D/GLUTKASTEN.vst3/Contents/MacOS/GLUTKASTEN"
+          cp Web/index.html GLUTKASTEN-Web.html
+          cd dist && ditto -c -k --keepParent GLUTKASTEN-macOS ../GLUTKASTEN-macOS.zip
+
+      - name: Validate Audio Unit (auval)
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "dist/GLUTKASTEN-macOS/GLUTKASTEN.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 2
+          auval -v aumu Glut Dnkb
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GLUTKASTEN-macOS
+          path: Glutkasten/GLUTKASTEN-macOS.zip
+
+      - name: Publish as release "glutkasten-latest"
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete glutkasten-latest --yes --cleanup-tag || true
+          gh release create glutkasten-latest GLUTKASTEN-macOS.zip GLUTKASTEN-Web.html --latest=false --title "GLUTKASTEN – neuester Build" --notes "Groovebox: 9 Drum-Spuren, 2 Synth-Spuren, 1 Slice-Spur, 128 Steps, 200 Sound- und 200 Sequencer-Presets, Root Key, Scale, Global Tune, Host Sync. GLUTKASTEN-macOS.zip: VST3 + AU + Standalone (Apple Silicon und Intel). GLUTKASTEN-Web.html: Browser-Version. Installation siehe INSTALLIEREN.txt im ZIP." --target "$GITHUB_SHA"

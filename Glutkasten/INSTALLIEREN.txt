@@ -1,0 +1,20 @@
+GLUTKASTEN – Installation auf dem Mac
+=====================================
+
+1. ZIP entpacken.
+2. Rechtsklick auf "Install.command" > Öffnen > Öffnen.
+   Blockt macOS das Skript: Terminal öffnen, "bash " tippen, Install.command hineinziehen, Enter.
+   (Das Plugin ist nur ad-hoc signiert, nicht bei Apple notarisiert.)
+3. DAW neu starten und Plug-Ins neu scannen.
+
+Bedienung
+---------
+Sound Preset / Sequencer Preset   je 200, frei kombinierbar. Ein Sequencer-Preset setzt auch BPM, Swing und Länge.
+Random All                        neue Sounds und neue Sequenz. Tempo, Root Key, Scale, Tune bleiben.
+Random Seq                        nur die Sequenz.  Random Part: nur die gewählte Spur.  Undo macht es rückgängig.
+Root Key / Scale                  Synths folgen beidem; Kick und Perc werden auf den Grundton gestimmt.
+Global Tune                       -24 bis +24 Halbtöne für alle Spuren.
+Host (nur Plugin)                 An: Tempo, Start und Position aus der DAW. Aus: eigenes Tempo.
+Steps                             Antippen: aus > normal > Akzent. Darunter Note, Länge, Motion (Filter), Roll.
+Load Sample                       eigene Audiodatei (max. 4 s bei 48 kHz) pro Drum- oder Slice-Spur.
+MIDI                              C1 bis B1 (36-47) spielen die 12 Spuren, ab C2 spielt Synth 1.
