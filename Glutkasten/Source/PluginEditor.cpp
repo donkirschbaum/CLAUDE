@@ -2,6 +2,15 @@
 #include "BinaryData.h"
 using namespace glut;
 
+static juce::File userFile()
+{
+    auto d = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory);
+   #if JUCE_MAC
+    d = d.getChildFile ("Application Support");
+   #endif
+    return d.getChildFile ("GLUTKASTEN").getChildFile ("MyPresets.json");
+}
+
 static juce::var floats (const float* d, int n) { juce::Array<juce::var> a; a.ensureStorageAllocated (n); for (int i = 0; i < n; ++i) a.add (d[i]); return a; }
 
 GlutEditor::GlutEditor (GlutProcessor& p)
@@ -41,6 +50,7 @@ void GlutEditor::event (const juce::var& e)
         }
     }
     else if (t == "grab" && i >= 0 && i < NP) { const bool on = (int) e["on"] != 0; auto& g = grabbed[(size_t) i]; if (on != g) { g = on; if (on) proc.param (i)->beginChangeGesture(); else proc.param (i)->endChangeGesture(); } }
+    else if (t == "user") { auto f = userFile(); f.getParentDirectory().createDirectory(); f.replaceWithText (e["s"].toString()); }
     else if (t == "play") proc.playReq = (int) e["v"] != 0 ? 1 : 0;
     else if (t == "trig") proc.trigReq = (int) e["part"];
     else if (t == "info") { proc.kit = (int) e["kit"]; proc.seq = (int) e["seq"]; }
@@ -71,7 +81,7 @@ void GlutEditor::sendAll()
 {
     version = proc.stateVersion.load(); const auto s = proc.snapshot(); std::copy (s->P, s->P + NP, sent.begin());
     juce::Array<juce::var> sm; for (int i = 0; i < NPART; ++i) if (proc.hasSample (i)) sm.add (i);
-    auto* all = new juce::DynamicObject(); all->setProperty ("p", floats (s->P, NP)); all->setProperty ("s", floats (s->S, NS)); all->setProperty ("kit", proc.kit); all->setProperty ("seq", proc.seq); all->setProperty ("sm", sm);
+    auto* all = new juce::DynamicObject(); all->setProperty ("p", floats (s->P, NP)); all->setProperty ("s", floats (s->S, NS)); all->setProperty ("kit", proc.kit); all->setProperty ("seq", proc.seq); all->setProperty ("sm", sm); all->setProperty ("u", userFile().loadFileAsString());
     auto* o = new juce::DynamicObject(); o->setProperty ("all", juce::var (all)); web.emitEventIfBrowserIsVisible ("nat", juce::var (o));
 }
 

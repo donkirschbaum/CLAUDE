@@ -20,6 +20,13 @@ int main()
         const float pk = run (*e, 200, en); ok (pk > .05f && pk <= 1.f, "Preset stumm oder zu laut"); if (bad) { std::printf ("bei %d\n", n); break; }
     }
     ok (kits.size() == 200 && seqs.size() == 200, "Namen nicht eindeutig");
+    {
+        std::set<std::string> all; auto a = std::make_unique<State>(); initState (*a);
+        for (int n = 0; n < NPRESET; ++n) { command (*a, opKIT, n, 0, 0, 0, 1); all.insert (std::string ((const char*) a->S, sizeof a->S)); }
+        ok (all.size() == NPRESET, "Sequenzen nicht alle verschieden"); all.clear();
+        for (uint32_t s = 1; s <= 500; ++s) { command (*a, opRNDALL, 0, 0, 0, 0, s); all.insert (std::string ((const char*) a->S, sizeof a->S)); }
+        ok (all.size() == 500, "Random wiederholt sich");
+    }
     for (uint32_t s = 1; s < 60; ++s) { command (e->st, opRNDALL, 0, 0, 0, 0, s); e->prepare (44100); e->setPlay (false); e->setPlay (true); ok (run (*e, 150, en) > .02f, "Random stumm"); }
     for (int i = 0; i < NP; ++i) command (e->st, opSET, i, 0, 0, 1e9f, 1); run (*e, 100, en);
     for (int i = 0; i < NP; ++i) command (e->st, opSET, i, 0, 0, -1e9f, 1); run (*e, 100, en);

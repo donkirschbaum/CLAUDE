@@ -9,7 +9,10 @@ GLUTKASTEN – Installation auf dem Mac
 
 Bedienung
 ---------
-Sound Preset / Sequencer Preset   je 200, frei kombinierbar. Ein Sequencer-Preset setzt auch BPM, Swing und Länge.
+Sound Preset                      200 Klänge, jeder mit eigener Sequenz; Wechsel startet sofort.
+Sequencer Preset                  andere Sequenz zum gewählten Klang (setzt auch BPM, Swing, Länge).
+My Presets                        Name eingeben, Save. Speichert Klang und Sequenz (ohne eigene Samples).
+Regler                            nach oben/unten ziehen, doppelt tippen = Grundwert.
 Random All                        neue Sounds und neue Sequenz. Tempo, Root Key, Scale, Tune bleiben.
 Random Seq                        nur die Sequenz.  Random Part: nur die gewählte Spur.  Undo macht es rückgängig.
 Root Key / Scale                  Synths folgen beidem; Kick und Perc werden auf den Grundton gestimmt.

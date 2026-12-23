@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GLUTKASTEN</title>
+<meta name="claude:search" content="A groovebox and step sequencer in the browser: drum machine and two synth parts with rotary knobs, 200 sounds each with its own sequence, random grooves, root key and scale. Dark tube-style hardware look.">
 <style>
 :root{--bg:#15110f;--pan:#231c18;--edge:#43342a;--ink:#f3e7d8;--dim:#a8957f;--glow:#ff8a1f;--hot:#ffd08a;--red:#e2483a}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -12,14 +13,17 @@ button,select,input{font:inherit;color:var(--ink);background:#32271f;border:1px 
 button{cursor:pointer;touch-action:manipulation}
 button.on{background:var(--glow);color:#1b0f05;border-color:var(--hot);font-weight:700}
 button.rnd{border-color:var(--glow);color:var(--hot);font-weight:700}
-label{display:grid;gap:2px;font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
-label.k{width:104px}
-input[type=range]{padding:0;min-height:26px;background:none;border:0;width:100%;accent-color:var(--glow)}
+label,.box{display:grid;gap:2px;font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+label.k{width:66px;justify-items:center;text-align:center}label.k span{width:100%;min-height:26px}label.k b{display:block;float:none}
+.knob{width:46px;height:46px;border-radius:50%;cursor:ns-resize;touch-action:none;position:relative;background:conic-gradient(from 225deg,var(--glow) calc(var(--v)*270deg),#4a3a2e 0 270deg,transparent 0)}
+.knob::after{content:"";position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle at 40% 32%,#5a483a,#241b15)}
+.knob i{position:absolute;inset:0;transform:rotate(calc(var(--v)*270deg - 135deg));z-index:1}
+.knob i::after{content:"";position:absolute;left:21px;top:7px;width:4px;height:12px;border-radius:2px;background:var(--hot)}
 label b{color:var(--ink);font-weight:500;float:right;text-transform:none}
-input[type=number]{width:74px}
+input[type=number]{width:74px}#uname{width:150px;user-select:text;-webkit-user-select:text}
 .tube{width:22px;height:40px;border:1px solid #8a7a6a;border-radius:11px 11px 4px 4px;position:relative;overflow:hidden;background:#100b08}
 .tube i{position:absolute;left:8px;right:8px;top:12px;bottom:6px;background:var(--glow);box-shadow:0 0 12px 6px var(--glow);opacity:.15}
-.pre{display:flex;gap:3px}.pre select{width:235px;max-width:58vw}
+.pre{display:flex;gap:3px;flex-wrap:wrap;max-width:100%}.pre select{width:235px;max-width:58vw}
 #parts{display:grid;grid-template-columns:repeat(12,1fr);gap:4px}
 #parts button{padding:12px 2px;font-size:11px;position:relative}
 #parts button.sel{outline:2px solid var(--hot);outline-offset:-3px}
@@ -37,7 +41,7 @@ input[type=number]{width:74px}
 #lane i{position:absolute;left:1px;right:1px;background:var(--glow);border-radius:2px}
 #lane span{position:absolute;bottom:1px;left:0;right:0;text-align:center;font-size:9px;pointer-events:none;text-shadow:0 0 3px #000}
 #pages button{min-width:34px}#pages button.playing{border-color:#fff}
-@media(max-width:700px){#parts{grid-template-columns:repeat(4,1fr)}.grid{grid-template-columns:repeat(8,1fr)}label.k{width:calc(33.3% - 5px)}#lane{height:190px;grid-auto-rows:92px}}
+@media(max-width:700px){#parts{grid-template-columns:repeat(4,1fr)}.grid{grid-template-columns:repeat(8,1fr)}label.k{width:calc(25% - 6px)}#lane{height:190px;grid-auto-rows:92px}}
 </style></head><body><main>
 <section class="row" id="top"><h1>GLUTKASTEN</h1><div class="tube"><i></i></div><div class="tube"><i></i></div>
 <button id="play">Play</button><button id="hostb">Host</button></section>
@@ -72,14 +76,15 @@ class Core{
   if((this.n+=L.length)>1000){this.n=0;this.post({step:x.step(),level:x.level()})}}
 }
 let starting;
-function audio(){if(!starting)starting=(async()=>{ctx=new(window.AudioContext||window.webkitAudioContext)();await ctx.resume();
+function audio(){if(!starting)starting=(async()=>{try{navigator.audioSession.type='playback'}catch(e){}ctx=new(window.AudioContext||window.webkitAudioContext)();ctx.resume();
   const got=m=>{cur=m.step;level=m.level};let send;
   try{const src=Core.toString()+";"+inst.toString().replace('new WebAssembly.Module(bytes)','new WebAssembly.Module(B)').replace('function inst()','function inst(B)')+";registerProcessor('gk',class extends AudioWorkletProcessor{constructor(o){super();this.c=new Core(inst(o.processorOptions.b),sampleRate,m=>this.port.postMessage(m));this.port.onmessage=e=>this.c.msg(e.data)}process(i,o){const[L,R]=o[0];this.c.run(L,R||new Float32Array(L.length));return true}})";
    await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
    node=new AudioWorkletNode(ctx,'gk',{numberOfInputs:0,outputChannelCount:[2],processorOptions:{b:bytes}});node.port.onmessage=e=>got(e.data);send=m=>node.port.postMessage(m)}
   catch(e){window.wuErr=String(e);const c=new Core(inst(),ctx.sampleRate,got);node=ctx.createScriptProcessor(1024,0,2);node.onaudioprocess=e=>c.run(e.outputBuffer.getChannelData(0),e.outputBuffer.getChannelData(1));send=m=>c.msg(m)}
-  node.connect(ctx.destination);node.send=send;send({P,S});for(const t in samples)send({sm:[+t,...samples[t]]})})();return starting}
+  node.connect(ctx.destination);node.send=send;send({P,S});for(const t in samples)send({sm:[+t,...samples[t]]});if(playing)send({play:1})})();return starting}
 const tell=m=>node&&node.send(m);
+if(!juce)for(const ev of['pointerup','touchend','keydown'])document.addEventListener(ev,()=>{audio();if(ctx&&ctx.state!=='running')ctx.resume()},true);
 const F=(p,n)=>new Float32Array(model.memory.buffer,p,n);
 function pull(){P=Array.from(F(model.params(),P.length));S=F(model.steps(),S.length).slice()}
 function cmd(op,i=0,j=0,k=0,v=0){const seed=(Math.random()*4e9)>>>0;
@@ -88,25 +93,50 @@ function cmd(op,i=0,j=0,k=0,v=0){const seed=(Math.random()*4e9)>>>0;
 function save(){clearTimeout(save.t);save.t=setTimeout(()=>{try{localStorage.setItem('glutkasten',JSON.stringify({P,S:Array.from(S),kit,seq}))}catch(e){}},300)}
 const info=()=>{if(juce)juce.emitEvent('ui',{t:'info',kit,seq});else save()};
 const snap=()=>{hist.push({P:P.slice(),S:S.slice(),kit,seq});if(hist.length>30)hist.shift()};
-function undo(){const h=hist.pop();if(!h)return;kit=h.kit;seq=h.seq;P=h.P;S=h.S;
+function undo(){const h=hist.pop();if(!h)return;kit=h.kit;seq=h.seq;P=h.P;S=h.S;info();
  if(juce)juce.emitEvent('ui',{t:'all',p:P,s:Array.from(S)});else{F(model.params(),P.length).set(P);F(model.steps(),S.length).set(S);tell({P,S});save()}info();paint()}
-const big=(op,i)=>{snap();cmd(op,i);info();paint()};
+const big=(op,i)=>{snap();info();cmd(op,i);paint()};
 
 function control(i,label){const m=meta(i),w=el('label',m.step>=1&&m.choices?'':'k');let c,f;
  if(m.choices){w.textContent=label||m.name;c=el('select');m.choices.split('|').forEach((t,n)=>c.add(new Option(t,n+m.min)));c.onchange=()=>{cmd(O.SET,i,0,0,+c.value);paint()};f=()=>c.value=P[i]}
- else{const b=el('b'),h=el('span',null,label||m.name);h.append(b);c=el('input');c.type='range';c.min=m.min;c.max=m.max;c.step=m.step||.005;w.append(h);
-  c.oninput=()=>{cmd(O.SET,i,0,0,+c.value);f()};c.onpointerdown=()=>juce&&juce.emitEvent('ui',{t:'grab',i,on:1});c.onpointerup=c.onpointercancel=()=>juce&&juce.emitEvent('ui',{t:'grab',i,on:0});
-  c.ondblclick=()=>{cmd(O.SET,i,0,0,m.def);f()};f=()=>{c.value=P[i];b.textContent=m.step>=1?(P[i]>0&&m.min<0?'+':'')+P[i]:Math.round(P[i]*100)}}
+ else{const b=el('b'),h=el('span',null,label||m.name);c=el('div','knob');c.append(el('i'));c.tabIndex=0;c.setAttribute('role','slider');c.setAttribute('aria-label',label||m.name);w.append(h);
+  const q=m.step||.005,grab=on=>juce&&juce.emitEvent('ui',{t:'grab',i,on}),to=v=>{v=Math.round(Math.max(m.min,Math.min(m.max,v))/q)*q;if(Math.abs(v-P[i])>1e-6){cmd(O.SET,i,0,0,+v.toFixed(3));f()}};
+  let y=null,val=0,tap=0;
+  c.onpointerdown=e=>{e.preventDefault();c.setPointerCapture(e.pointerId);if(Date.now()-tap<300){to(m.def);tap=0;return}tap=Date.now();y=e.clientY;val=P[i];grab(1)};
+  c.onpointermove=e=>{if(y===null)return;val=Math.max(m.min,Math.min(m.max,val+(y-e.clientY)*(m.max-m.min)/(e.shiftKey?900:160)));y=e.clientY;to(val)};
+  c.onpointerup=c.onpointercancel=()=>{if(y!==null){y=null;grab(0)}};
+  c.onkeydown=e=>{const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();to(P[i]+d*(m.step||.02))}};
+  f=()=>{c.style.setProperty('--v',(P[i]-m.min)/(m.max-m.min));b.textContent=m.step>=1?(P[i]>0&&m.min<0?'+':'')+P[i]:Math.round(P[i]*100);c.setAttribute('aria-valuenow',P[i])};
+  w.onclick=e=>e.preventDefault();w.append(c,b);wid.push(f);return w}
  w.append(c);wid.push(f);return w}
 function tog(i,text){const b=el('button',null,text);b.onclick=()=>{cmd(O.SET,i,0,0,P[i]?0:1);paint()};wid.push(()=>b.classList.toggle('on',!!P[i]));return b}
-function presetBox(title,list,get,put){const w=el('label',null,title),d=el('div','pre'),s=el('select'),a=el('button',null,'<'),b=el('button',null,'>');
- list.forEach((n,i)=>s.add(new Option(String(i+1).padStart(3,'0')+'  '+n,i)));s.onchange=()=>put(+s.value);a.onclick=()=>put((get()+199)%200);b.onclick=()=>put((get()+1)%200);
- d.append(a,s,b);w.append(d);wid.push(()=>s.value=get());return w}
+function presetBox(title,list,get,put){let at=0;const w=el('div','box'),cap=el('span',null,title),d=el('div','pre'),s=el('select'),a=el('button',null,'<'),b=el('button',null,'>');
+ list.forEach((n,i)=>s.add(new Option(String(i+1).padStart(3,'0')+'  '+n,i)));s.onchange=()=>{if(s.value!=='')put(+s.value)};const go=d=>put(((get()<0?at:get())+d+200)%200);a.type=b.type='button';a.onclick=()=>go(-1);b.onclick=()=>go(1);
+ d.append(a,s,b);w.append(cap,d);wid.push(()=>{if(get()>=0)at=get();s.value=get()<0?'':get()});return w}
 function buildTop(){
  const bpm=el('label',null,'BPM'),n=el('input');n.type='number';n.min=40;n.max=240;n.step=.1;n.onchange=()=>{cmd(O.SET,G.bpm,0,0,Math.min(240,Math.max(40,+n.value||120)));paint()};bpm.append(n);wid.push(()=>{if(document.activeElement!==n)n.value=Math.round(P[G.bpm]*10)/10});
- const all=el('button','rnd','Random All'),sq=el('button','rnd','Random Seq'),un=el('button',null,'Undo');all.onclick=()=>big(O.RNDALL);sq.onclick=()=>big(O.RNDSEQ);un.onclick=undo;
+ const all=el('button','rnd','Random All'),sq=el('button','rnd','Random Seq'),un=el('button',null,'Undo');all.onclick=()=>{snap();kit=seq=-1;cur_u=-1;info();cmd(O.RNDALL);paint();start()};sq.onclick=()=>{snap();seq=-1;cur_u=-1;info();cmd(O.RNDSEQ);paint();start()};un.onclick=undo;
  $('top').append(bpm,control(G.tune,'Global Tune'),control(G.root),control(G.scale),control(G.len),all,sq,un);
- $('pre').append(presetBox('Sound Preset',M.kits,()=>kit,v=>{kit=v;big(O.KIT,v)}),presetBox('Sequencer Preset',M.seqs,()=>seq,v=>{seq=v;big(O.SEQ,v)}))}
+ $('pre').append(presetBox('Sound Preset',M.kits,()=>kit,v=>{snap();kit=seq=v;cur_u=-1;info();cmd(O.KIT,v);paint();start()}),presetBox('Sequencer Preset',M.seqs,()=>seq,v=>{snap();seq=v;cur_u=-1;info();cmd(O.SEQ,v);paint();start()}));userBox()}
+let user=[],cur_u=-1,cloud=null,refill=()=>{};
+// In der App: eigene Presets liegen privat im Speicher des Artifacts, sonst im Browser
+if(!juce&&window.claude&&claude.use)(async()=>{const db=await claude.use('db'),who=await claude.use('user');if(!db||!who)return;const col=db.collection('data/users/'+await who.id());
+ col.onSnapshot(s=>{const open=cur_u>=0&&user[cur_u]&&user[cur_u].id;user=s.docs.map(d=>{try{return JSON.parse(d.data().j)}catch(e){return null}}).filter(Boolean).sort((a,b)=>a.n.localeCompare(b.n));cur_u=user.findIndex(u=>u.id===open);refill()});cloud=col})().catch(()=>{});
+const keep=async(u,gone)=>{if(cloud){try{const d=cloud.doc(u.id);await(gone?d.delete():d.set({j:JSON.stringify(u)}));return true}catch(e){return false}}const s=JSON.stringify(user);if(juce){juce.emitEvent('ui',{t:'user',s});return true}try{localStorage.setItem('glutkasten-user',s);return true}catch(e){return false}};
+function userBox(){const w=el('div','box'),d=el('div','pre'),s=el('select'),nm=el('input'),sv=el('button','rnd','Save'),rm=el('button',null,'Delete');
+ nm.id='uname';nm.placeholder='Name';nm.maxLength=40;
+ const fill=()=>{s.textContent='';s.add(new Option(user.length?'Load saved ...':'Nothing saved yet',-1));user.forEach((u,n)=>s.add(new Option(u.n,n)));s.value=cur_u<user.length?cur_u:-1;rm.disabled=cur_u<0};
+ s.onchange=()=>{const u=user[+s.value];if(!u)return;snap();cur_u=+s.value;kit=seq=-1;const S2=new Float32Array(S.length);u.e.forEach(([i,v])=>S2[i]=v);apply(u.P,S2);nm.value=u.n;start()};
+ sv.onclick=async()=>{const name=nm.value.trim()||'My Groove '+(user.length+1),base=new Float32Array(S.length),e=[];for(let i=0;i<S.length;i+=5){base[i+2]=.7;base[i+4]=1}
+  S.forEach((v,i)=>{if(Math.abs(v-base[i])>1e-6)e.push([i,+v.toFixed(3)])});const u={id:'p'+Date.now().toString(36),n:name,P:P.map(v=>+v.toFixed(4)),e},at=user.findIndex(x=>x.n===name);
+  if(at<0){user.push(u);cur_u=user.length-1}else{u.id=user[at].id||u.id;user[at]=u;cur_u=at}const ok=await keep(u);nm.value='';fill();sv.textContent=ok?'Saved':'Not saved';setTimeout(()=>sv.textContent='Save',1200)};
+ rm.onclick=()=>{if(cur_u<0)return;if(rm.textContent!=='Sure?'){rm.textContent='Sure?';setTimeout(()=>rm.textContent='Delete',2500);return}const[u]=user.splice(cur_u,1);cur_u=-1;rm.textContent='Delete';keep(u,true);fill()};
+ d.append(s,nm,sv,rm);w.append(el('span',null,'My Presets'),d);$('pre').append(w);refill=fill;wid.push(fill)}
+// Vorhandene Werte uebernehmen (Undo und eigene Presets): Steps ohne Eintrag erhalten ihre Grundwerte
+function apply(p,s2){for(let i=0;i<s2.length;i+=5){if(!s2[i+2])s2[i+2]=.7;if(!s2[i+4])s2[i+4]=1}
+ info();const h=G.host,keepHost=P[h];P=p.slice();P[h]=keepHost;S=s2;
+ if(juce)juce.emitEvent('ui',{t:'all',p:P,s:Array.from(S)});else{F(model.params(),P.length).set(P);F(model.steps(),S.length).set(S);tell({P,S});save()}info();paint()}
+async function start(){playing=true;paint();if(juce)juce.emitEvent('ui',{t:'play',v:1});else{await audio();tell({play:1})}}
 function buildPart(){const h=$('phead'),k=$('knobs');h.textContent='';k.textContent='';
  const title=el('h2',null,M.parts[part]);title.style.cssText='font-size:15px;align-self:center;min-width:92px;color:var(--hot)';
  const rs=el('button','rnd','Random Part');rs.onclick=()=>big(O.RNDPART,part);
@@ -152,7 +182,7 @@ let lastCur=-2,lit=[];
 function frame(){if(cur!==lastCur){lastCur=cur;drawSteps();if(cur>=0)[...$('parts').children].forEach((b,t)=>{if(st(t,cur,0)&&!P[pi(t,'mute')]){b.classList.add('lit');setTimeout(()=>b.classList.remove('lit'),90)}})}
  document.querySelectorAll('.tube i').forEach(e=>e.style.opacity=.15+Math.min(1,level)*.8*(.4+P[G.drive]*.6));requestAnimationFrame(frame)}
 if(juce){
- juce.addEventListener('nat',o=>{if(o.meta){M=JSON.parse(o.meta)}if(o.all){P=o.all.p.slice();S=Float32Array.from(o.all.s);kit=o.all.kit;seq=o.all.seq;samples={};o.all.sm.forEach(t=>samples[t]=[[],0]);if(!$('parts').children.length){build();requestAnimationFrame(frame)}else refresh()}
+ juce.addEventListener('nat',o=>{if(o.meta){M=JSON.parse(o.meta)}if(o.all){P=o.all.p.slice();S=Float32Array.from(o.all.s);kit=o.all.kit;seq=o.all.seq;try{user=JSON.parse(o.all.u)||[]}catch(e){}samples={};o.all.sm.forEach(t=>samples[t]=[[],0]);if(!$('parts').children.length){build();requestAnimationFrame(frame)}else refresh()}
   if(o.m){cur=o.m[0];level=o.m[1];if(playing!==!!o.m[2]){playing=!!o.m[2];paint()}if(o.m[3]&&P[G.bpm]!==o.m[3]){P[G.bpm]=o.m[3];wid.forEach(f=>f())}}
   if(o.p){o.p.forEach(([i,v])=>P[i]=v);paint()}});
  juce.emitEvent('ui',{t:'ready'});
@@ -160,6 +190,7 @@ if(juce){
  model=inst();model.init(48000);M=JSON.parse((()=>{const p=model.meta(),b=new Uint8Array(model.memory.buffer);let e=p;while(b[e])e++;return new TextDecoder().decode(b.slice(p,e))})());
  P=new Array(M.ng+12*M.npp).fill(0);pull();
  try{const d=JSON.parse(localStorage.getItem('glutkasten'));if(d&&d.P.length===P.length&&d.S.length===S.length){F(model.params(),P.length).set(d.P);F(model.steps(),S.length).set(d.S);kit=d.kit;seq=d.seq;pull()}}catch(e){}
+ try{user=JSON.parse(localStorage.getItem('glutkasten-user'))||[]}catch(e){}
  build();requestAnimationFrame(frame);
 }
 </script></body></html>

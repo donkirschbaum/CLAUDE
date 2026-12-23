@@ -125,7 +125,7 @@ void GlutProcessor::setStateInformation (const void* d, int n)
         if (b.fromBase64Encoding (t["smp" + juce::String (i)].toString())) { v.resize (b.getSize() / sizeof (float)); if (! v.empty()) std::memcpy (v.data(), b.getData(), v.size() * sizeof (float)); }
         setSample (i, std::move (v), (float) (double) t.getProperty ("rate" + juce::String (i), 48000.0));
     }
-    kit = juce::jlimit (0, NPRESET - 1, (int) t["kit"]); seq = juce::jlimit (0, NPRESET - 1, (int) t["seq"]);
+    kit = juce::jlimit (-1, NPRESET - 1, (int) t["kit"]); seq = juce::jlimit (-1, NPRESET - 1, (int) t["seq"]);
     editorW = juce::jlimit (720, 2000, (int) t.getProperty ("w", 1200)); editorH = juce::jlimit (500, 1400, (int) t.getProperty ("h", 780)); ++stateVersion;
 }
 

@@ -135,6 +135,45 @@ inline void makePart (State& a, Rng& r, int st, int t)
 }
 inline void makeSeq (State& a, Rng& r, int st) { for (int t = 0; t < NPART; ++t) makePart (a, r, st, t); }
 
+// Freier Zufall ohne Stilvorlagen: jede Spur bekommt ihr eigenes Rhythmusprinzip
+inline void wildPart (State& a, Rng& r, int t)
+{
+    for (int i = 0; i < NSTEP; ++i) { a.s (t, i, fON) = 0; a.s (t, i, fNOTE) = 0; a.s (t, i, fGATE) = .7f; a.s (t, i, fMOT) = 0; a.s (t, i, fROLL) = 1; }
+    const int len = std::max (1, std::min (NSTEP, (int) a.P[gLEN]));
+    const bool synth = t == 9 || t == 10;
+    const int cycle = t == 0 || t == 1 ? 16 : r.p (.65f) ? 16 : 3 + r.i (14);       // ungerade Zyklen verschieben sich gegen den Takt
+    const float dens = t == 0 ? r.r (.15f, .4f) : t == 1 || t == 5 ? r.r (.06f, .25f) : t == 2 ? r.r (.25f, .95f) : t == 4 ? r.r (0, .08f) : synth ? r.r (.15f, t == 9 ? .75f : .45f) : r.r (.05f, .35f);
+    const bool euclid = r.p (.5f); const int hits = std::max (1, (int) (dens * cycle + .5f)), rot = r.i (cycle);
+    int on[16] = {}, note[16] = {};
+    int walk = r.i (5) - 2;
+    for (int i = 0; i < cycle; ++i)
+    {
+        on[i] = (euclid ? ((i + rot) * hits) % cycle < hits : r.p (dens)) ? (r.p (.22f) ? 2 : 1) : 0;
+        walk = std::max (-7, std::min (9, walk + r.i (5) - 2)); note[i] = r.p (.3f) ? 0 : walk;
+    }
+    if (t == 0) on[0] = 2;
+    if (t == 1 && r.p (.7f)) { on[4] = 2; on[12] = 2; }
+    if (t == 4) for (int i = 1; i < cycle; ++i) on[i] = 0;
+    const float gate = synth ? (r.p (.3f) ? r.r (1, 3) : r.r (.3f, 1)) : .7f, motion = synth && r.p (.6f) ? r.r (.1f, .4f) : 0;
+    for (int i = 0; i < len; ++i)
+    {
+        const int k = i % cycle; int v = on[k]; const bool vary = i >= 16 && r.p (.08f);
+        if (vary && t != 0) v = v ? 0 : 1;
+        if (! v) continue;
+        a.s (t, i, fON) = (float) v; a.s (t, i, fGATE) = std::round (gate * 4) / 4;
+        if (synth) { a.s (t, i, fNOTE) = (float) std::max (-14, std::min (14, note[k] + (vary ? r.i (5) - 2 : 0) + (r.p (.06f) ? 7 : 0))); a.s (t, i, fMOT) = r.r (-motion, motion); }
+        if (t == 11) a.s (t, i, fNOTE) = (float) (r.p (.6f) ? i % 16 : r.i (16));
+        if ((t == 2 || t >= 6) && t < 9 && r.p (.05f)) a.s (t, i, fROLL) = (float) (2 + r.i (3));
+    }
+}
+inline void wildSeq (State& a, Rng& r)
+{
+    const float q = r.f(); a.P[gLEN] = q < .4f ? 16.f : q < .8f ? 32.f : 64.f;
+    a.P[gSWING] = r.p (.3f) ? r.r (.1f, .5f) : 0;
+    for (int t = 0; t < NPART; ++t) wildPart (a, r, t);
+    if (r.p (.35f)) for (int s = 0; s < NSTEP; ++s) a.s (11, s, fON) = 0;
+}
+
 inline void loadKit (State& a, int n) { n = std::max (0, std::min (NPRESET - 1, n)); Rng r (1000u + (uint32_t) n); makeKit (a.P, r, n / 20); }
 inline void loadSeq (State& a, int n)
 {
@@ -156,13 +195,13 @@ inline void command (State& a, int op, int i, int j, int k, float v, uint32_t se
     Rng r (seed);
     if (op == opSET && i >= 0 && i < NP) a.P[i] = clampP (i, v);
     else if (op == opSTEP && i >= 0 && i < NPART && j >= 0 && j < NSTEP && k >= 0 && k < NF) a.s (i, j, k) = v;
-    else if (op == opKIT) loadKit (a, i);
+    else if (op == opKIT) { loadKit (a, i); loadSeq (a, i); }     // jedes Sound-Preset hat seine eigene Sequenz
     else if (op == opSEQ) loadSeq (a, i);
-    else if (op == opRNDALL) { const int st = r.i (NSTYLE); makeKit (a.P, r, st); makeSeq (a, r, st); }
-    else if (op == opRNDSEQ) makeSeq (a, r, r.i (NSTYLE));
+    else if (op == opRNDALL) { const int st = r.i (NSTYLE); makeKit (a.P, r, st); wildSeq (a, r); }
+    else if (op == opRNDSEQ) wildSeq (a, r);
     else if (op == opRNDKIT) makeKit (a.P, r, r.i (NSTYLE));
     else if (op == opCLEAR) { for (int t = 0; t < NPART; ++t) if (i < 0 || i == t) for (int s = 0; s < NSTEP; ++s) a.s (t, s, fON) = 0; }
-    else if (op == opRNDPART && i >= 0 && i < NPART) makePart (a, r, r.i (NSTYLE), i);
+    else if (op == opRNDPART && i >= 0 && i < NPART) wildPart (a, r, i);
     else if (op == opCOPYPAGE) { for (int t = 0; t < NPART; ++t) for (int s = 16; s < NSTEP; ++s) for (int f = 0; f < NF; ++f) a.s (t, s, f) = a.s (t, s % 16, f); }
 }
 
