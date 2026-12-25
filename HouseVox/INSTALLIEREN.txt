@@ -1,0 +1,9 @@
+HOUSE VOX - Installation (macOS 11 oder neuer, Apple Silicon und Intel)
+
+1. ZIP entpacken.
+2. Rechtsklick auf Install.command > Oeffnen.
+   (Falls macOS blockiert: Systemeinstellungen > Datenschutz & Sicherheit > "Dennoch oeffnen".)
+3. DAW neu starten, Plug-Ins neu scannen.
+4. HOUSE VOX als INSTRUMENT auf eine Spur legen.
+
+Beim ersten GENERATE wird das Stimmen-Modell (ca. 90 MB) aus dem Internet geladen.
