@@ -58,7 +58,7 @@ jobs:
           path: HouseVox/HouseVox-macOS.zip
 
       - name: Publish as release "housevox-latest"
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/housevox'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
