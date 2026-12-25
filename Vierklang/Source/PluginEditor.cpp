@@ -359,11 +359,11 @@ void VierklangEditor::timerCallback()
 }
 void VierklangEditor::presetMenu()
 {
-    juce::PopupMenu m; m.addSectionHeader("Factory Bank"); for (int c = 0; c < 8; ++c) { juce::PopupMenu s; for (int i = 0; i < 16; ++i) s.addItem(1 + c * 16 + i, proc.getProgramName(c * 16 + i), true, proc.getCurrentProgram() == c * 16 + i); m.addSubMenu(u8(kCats[c]), s); }
+    juce::PopupMenu m; m.addSectionHeader("Factory Bank"); for (int c = 0; c < NGROUPS; ++c) { juce::PopupMenu s; for (int i = 0; i < catCount(c); ++i) { const int k = catFirst(c) + i; s.addItem(1 + k, proc.getProgramName(k), true, proc.getCurrentProgram() == k); } m.addSubMenu(u8(kCats[c]), s); }
     const auto l = proc.listUser(); if (!l.isEmpty()) { m.addSeparator(); m.addSectionHeader("My Library"); juce::StringArray gs; for (auto& u : l) gs.addIfNotAlreadyThere(u.group); for (auto& g : gs) { juce::PopupMenu s; for (int i = 0; i < l.size(); ++i) if (l[i].group == g) s.addItem(1000 + i, l[i].name); m.addSubMenu(g, s); } }
     m.addSeparator(); m.addItem(500, "Init Sound"); m.addItem(501, u8("Open Preset Folder"));
     m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(name).withParentComponent(this), [this, l](int r) {
-        if (r >= 1 && r <= 128) { proc.loadPatch(factory(r - 1), r - 1); steps.fit(); } else if (r == 500) proc.loadPatch(Patch(), -1); else if (r == 501) { VierklangProcessor::userDir().createDirectory(); VierklangProcessor::userDir().revealToUser(); } else if (r >= 1000 && r - 1000 < l.size()) proc.loadUser(l[r - 1000].file); });
+        if (r >= 1 && r <= NBANK) { proc.loadPatch(factory(r - 1), r - 1); steps.fit(); } else if (r == 500) proc.loadPatch(Patch(), -1); else if (r == 501) { VierklangProcessor::userDir().createDirectory(); VierklangProcessor::userDir().revealToUser(); } else if (r >= 1000 && r - 1000 < l.size()) proc.loadUser(l[r - 1000].file); });
 }
 void VierklangEditor::saveDialog() { startNaming(false); }
 void VierklangEditor::startNaming(bool pat)
@@ -375,7 +375,7 @@ void VierklangEditor::patternMenu()
 {
     juce::PopupMenu m; for (int c : { 8, 9, 0, 1, 2, 3, 4, 5, 6, 7 }) { juce::PopupMenu s; for (int i = 0; i < 16; ++i) { const auto n = u8(pattern(c * 16 + i).name.c_str()); s.addItem(1 + c * 16 + i, n, true, n == proc.patternName); } m.addSubMenu(u8(kPatCats[c]), s); if (c == 9) m.addSeparator(); }
     const auto l = proc.listPatterns(); if (!l.isEmpty()) { m.addSeparator(); m.addSectionHeader("My Sequences"); for (int i = 0; i < l.size(); ++i) m.addItem(1000 + i, l[i].getFileNameWithoutExtension()); }
-    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(patName).withParentComponent(this), [this, l](int r) { if (r >= 1 && r <= NPAT) { proc.usePattern(pattern(r - 1)); const int vm = juce::roundToInt(proc.apvts.getRawParameterValue("vmode")->load()); if (r > 128 && (vm == 1 || vm == 2)) say(u8("This sound is monophonic. For chords, choose Poly under Performance.")); } else if (r >= 1000 && r - 1000 < l.size()) proc.loadUserPattern(l[r - 1000]); steps.fit(); });
+    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(patName).withParentComponent(this), [this, l](int r) { if (r >= 1 && r <= NPAT) { proc.usePattern(pattern(r - 1)); const int vm = juce::roundToInt(proc.apvts.getRawParameterValue("vmode")->load()); if (r > NBANK && (vm == 1 || vm == 2)) say(u8("This sound is monophonic. For chords, choose Poly under Performance.")); } else if (r >= 1000 && r - 1000 < l.size()) proc.loadUserPattern(l[r - 1000]); steps.fit(); });
 }
 void VierklangEditor::doImport()
 {

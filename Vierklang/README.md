@@ -17,19 +17,19 @@ Polyphoner Synthesizer für den Mac (Apple Silicon und Intel). Der Aufbau orient
 - 4 oder 8 Stimmen; Poly/Duo, Unison, 14 Akkorde, 13 Arp-Muster, Latch, Portamento
 - Mod-FX (Chorus, Ensemble, Phaser, Flanger), 7 Delays, 10 Halltypen
 - Sequencer mit großem Notenraster: 16 Steps mit bis zu 8 Noten, 20 Akkordtypen mit Umkehrungen, Play/Pause, Step-Länge 1/32 bis 1/1, Swing, Bindungen, Aufnahme, 4 Motion-Spuren, Host-Sync
-- 128 eigene Sequenzen, eine pro Klang, dazu 32 stimmgeführte Akkordfolgen; frei austauschbar und um eigene erweiterbar
+- 328 eigene Sequenzen, eine pro Klang, dazu 32 stimmgeführte Akkordfolgen; frei austauschbar und um eigene erweiterbar
 - Noten beliebig lang ziehen, auch über mehrere Steps
 - Zurück/Vor durch alle Änderungen
 - Filter umschaltbar: LP, BP, HP, Notch
 - Musikalischer Zufall: pro Modul, pro Bereich oder alles, mit Lautstärke-Angleich und Undo
 - Root Key und 13 Skalen, zuschaltbar, jedem Klang und jeder Sequenz zugeordnet
 - Master Gain, Master Tune (±24 Halbtöne), Tempo-Regler und Host-Sync in der Kopfzeile, Audio-Export der Sequenz per Ziehen in die DAW (im Web als WAV-Datei)
-- 128 eigene Presets in 8 Gruppen, eigene Presets speichern
+- 328 eigene Presets in 14 Gruppen (darunter Dub Chords, Stabs, FX, Percussion, Dub Bass, Risers), eigene Presets speichern
 - Import eigener `.mnlgxdprog`- und `.mnlgxdlib`-Dateien (es liegen keine fremden Klänge bei)
 
 ## Aufbau
 - `Source/Params.h`, `Dsp.h`, `Multi.h`, `Engine.h` – Klangerzeugung ohne JUCE
-- `Source/Import.h`, `Presets.h`, `Patterns.h`, `PresetLevels.inc` – Dateiimport, Werksbank, Sequenzen und Akkorde, Pegelausgleich
+- `Source/Import.h`, `Presets.h`, `Presets2.inc` (200 Erweiterungs-Presets), `Patterns.h`, `PresetLevels.inc` – Dateiimport, Werksbank, Sequenzen und Akkorde, Pegelausgleich
 - `Source/PluginProcessor.*`, `PluginEditor.*` – Plugin und Oberfläche
 - `Tests/EngineTest.cpp` (läuft im CI), `Tests/PluginTest.cpp` (`-DVK_TESTS=ON`)
 

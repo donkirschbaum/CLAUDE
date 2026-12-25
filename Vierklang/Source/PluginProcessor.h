@@ -19,10 +19,10 @@ public:
     void releaseResources() override {}
     void reset() override { resetFlag = true; }
     void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
-    int getNumPrograms() override { return 128; }
+    int getNumPrograms() override { return vk::NBANK; }
     int getCurrentProgram() override { return program.load(); }
     void setCurrentProgram(int) override;
-    const juce::String getProgramName(int i) override { return juce::isPositiveAndBelow(i, 128) ? bankNames[i] : juce::String(); }
+    const juce::String getProgramName(int i) override { return juce::isPositiveAndBelow(i, vk::NBANK) ? bankNames[i] : juce::String(); }
     void changeProgramName(int, const juce::String&) override {}
     void getStateInformation(juce::MemoryBlock&) override;
     void setStateInformation(const void*, int) override;
@@ -79,6 +79,6 @@ private:
     static bool same(const vk::Patch&, const vk::Patch&);
     struct Job { vk::Patch p; double sr = 48000, bpm = 120; int runs = 1; bool loop = true; juce::File file; juce::String base; bool placed = false; std::atomic<int> state { 0 }; std::atomic<bool> cancel { false }; ~Job() { if (!placed) file.deleteFile(); } };
     static void renderJob(Job&); std::shared_ptr<Job> take; juce::ThreadPool pool { 1 };
-    juce::String bankNames[128]; juce::File currentFile;
+    juce::StringArray bankNames; juce::File currentFile;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(VierklangProcessor)
 };

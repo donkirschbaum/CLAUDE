@@ -7,7 +7,7 @@
 namespace vk {
 
 struct Patch {
-    std::string name = "Init", cat = "User", pat = "Custom Pattern"; float p[NUM_PARAMS]; Seq seq;
+    std::string name = "Init", cat = "User", pat = "Custom Pattern"; float p[NUM_PARAMS]; Seq seq; bool hasFType = false;   // true, wenn der Klang selbst einen Filtertyp festlegt
     Patch() { for (int i = 0; i < NUM_PARAMS; ++i) p[i] = defs()[i].def; }
 };
 

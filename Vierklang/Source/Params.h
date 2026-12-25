@@ -4,6 +4,9 @@
 
 namespace vk {
 
+// Werksbank: 128 Klänge plus 200 Erweiterungen (Presets2.inc), 14 Gruppen
+constexpr int NBANK = 328, NGROUPS = 14;
+
 enum P {
     pV1Wave, pV1Oct, pV1Pitch, pV1Shape,
     pV2Wave, pV2Oct, pV2Pitch, pV2Shape,

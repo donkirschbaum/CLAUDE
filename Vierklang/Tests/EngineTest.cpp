@@ -76,16 +76,16 @@ int main(int argc, char** argv) {
         e.restart = true; run(e, .02f); CHECK(e.uiStep == 0, "Von vorn: %d", (int)e.uiStep); e.p[pSRes] = 7; e.restart = true; run(e, 1.2f); CHECK(e.uiStep == 2, "1/4: %d", (int)e.uiStep);
         float old[NUM_PARAMS] {}; old[pSMode] = 2; old[pSRes] = 1; migrate10(old); CHECK(old[pSRun] == 1 && old[pSMode] == 1 && old[pSRes] == 5, "Migration");
     }
-    { // 128 verschiedene Muster, jedes klingt
-        std::set<std::string> seqs, pn; for (int i = 0; i < 128; ++i) { const Pattern q = pattern(i); std::string k = std::to_string(q.slen) + "/" + std::to_string(q.sres); int c = 0; for (int s = 0; s < 16; ++s) for (int j = 0; j < POLY; ++j) if (q.seq.vel[s][j]) { ++c; k += ";" + std::to_string(s) + ":" + std::to_string(q.seq.note[s][j]); CHECK(q.seq.note[s][j] >= 24 && q.seq.note[s][j] <= 100, "Note außerhalb in %s", q.name.c_str()); }
+    { // alle Muster der Bank, jedes klingt
+        std::set<std::string> seqs, pn; for (int i = 0; i < NBANK; ++i) { const Pattern q = pattern(i); std::string k = std::to_string(q.slen) + "/" + std::to_string(q.sres); int c = 0; for (int s = 0; s < 16; ++s) for (int j = 0; j < POLY; ++j) if (q.seq.vel[s][j]) { ++c; k += ";" + std::to_string(s) + ":" + std::to_string(q.seq.note[s][j]); CHECK(q.seq.note[s][j] >= 24 && q.seq.note[s][j] <= 100, "Note außerhalb in %s", q.name.c_str()); }
             CHECK(c > 0, "Muster leer: %s", q.name.c_str()); CHECK(seqs.insert(k).second, "Muster doppelt: %s", q.name.c_str()); CHECK(pn.insert(q.name).second, "Mustername doppelt: %s", q.name.c_str());
             Patch p = factory(i); CHECK(p.p[pSRun] == 0, "startet von selbst"); p.p[pSRun] = 1; load(e, p); e.prepare(48000); L.clear(); R.clear(); run(e, 2.5f); const float m = 20 * std::log10(maxWindow() + 1e-9f); CHECK(m > -40 && m < -2, "Sequenz %s: %.1f dB", p.name.c_str(), m); }
         int o[5]; Seq q; const int n = chordNotes(4, 60, 1, o); for (int i = 0; i < n; ++i) q.add(0, o[i], 100); CHECK(n == 4 && chordName(q, 0) == "Cmaj7/E", "Akkordname %s", chordName(q, 0).c_str());
     }
     { // Akkordfolgen: vier Stimmen, kleine Schritte in den Oberstimmen; lange Noten; Play bei stehender DAW
-        std::set<std::string> nm; for (int i = 0; i < 128; ++i) nm.insert(pattern(i).name);
-        for (int i = 128; i < NPAT; ++i) { const Pattern q = pattern(i); CHECK(q.name.rfind("FEHLER", 0) != 0, "%s", q.name.c_str()); CHECK(nm.insert(q.name).second, "Name doppelt %s", q.name.c_str()); int c = 0; for (int s = 0; s < 16; ++s) for (int k = 0; k < POLY; ++k) if (q.seq.vel[s][k]) { ++c; CHECK(q.seq.note[s][k] >= 41 && q.seq.note[s][k] <= 78, "Lage %s", q.name.c_str()); } CHECK(c >= 16, "%s zu leer", q.name.c_str()); }
-        { const Pattern q = pattern(128); std::printf("%s:", q.name.c_str()); for (int s = 0; s < 16; s += 4) { std::printf(" %s [", chordName(q.seq, s).c_str()); for (int k = 0; k < POLY; ++k) if (q.seq.vel[s][k]) std::printf("%d ", (int)q.seq.note[s][k]); std::printf("]"); } std::printf("\n"); }
+        std::set<std::string> nm; for (int i = 0; i < NBANK; ++i) nm.insert(pattern(i).name);
+        for (int i = NBANK; i < NPAT; ++i) { const Pattern q = pattern(i); CHECK(q.name.rfind("FEHLER", 0) != 0, "%s", q.name.c_str()); CHECK(nm.insert(q.name).second, "Name doppelt %s", q.name.c_str()); int c = 0; for (int s = 0; s < 16; ++s) for (int k = 0; k < POLY; ++k) if (q.seq.vel[s][k]) { ++c; CHECK(q.seq.note[s][k] >= 41 && q.seq.note[s][k] <= 78, "Lage %s", q.name.c_str()); } CHECK(c >= 16, "%s zu leer", q.name.c_str()); }
+        { const Pattern q = pattern(NBANK); std::printf("%s:", q.name.c_str()); for (int s = 0; s < 16; s += 4) { std::printf(" %s [", chordName(q.seq, s).c_str()); for (int k = 0; k < POLY; ++k) if (q.seq.vel[s][k]) std::printf("%d ", (int)q.seq.note[s][k]); std::printf("]"); } std::printf("\n"); }
         Seq z; setNote(z, 2, 60, 100, 5.5f); CHECK(findNote(z, 7, 60) >= 0 && findNote(z, 8, 60) < 0 && chainStart(z, 6, 60) == 2 && z.gate[7][0] == 48, "lange Note"); setNote(z, 2, 60, 100, 2); CHECK(findNote(z, 3, 60) >= 0 && findNote(z, 4, 60) < 0, "kürzen"); removeNote(z, 2, 60); CHECK(z.empty(2) && z.empty(3), "löschen");
         Patch p = plain(); p.p[pSRun] = 1; setNote(p.seq, 0, 60, 127, 12); load(e, p); e.prepare(48000); L.clear(); R.clear(); run(e, 1.4f); CHECK(rms(L.size() - 4800, L.size()) > .02f && e.uiStep == 11, "lange Note hält nicht"); run(e, .5f); CHECK(rms(L.size() - 2400, L.size()) < .02f, "lange Note endet nicht");
         p.p[pSMode] = 0; load(e, p); e.prepare(48000); Transport h; h.bpm = 120; L.clear(); R.clear(); run(e, .3f, h); CHECK(rms(0, L.size()) < 1e-4f, "Host steht"); e.audition = true; run(e, .3f, h); CHECK(rms(L.size() - 4800, L.size()) > .02f, "Play bei stehender DAW"); h.playing = true; run(e, .2f, h); h.playing = false; run(e, 1.5f, h); CHECK(rms(L.size() - 2400, L.size()) < 1e-3f, "DAW-Stopp hält nicht an");
@@ -120,9 +120,9 @@ int main(int argc, char** argv) {
     }
     // Werksbank
     std::set<std::string> names; std::vector<float> lv; double cpu = 0, aud = 0;
-    for (int i = 0; i < 128; ++i) {
+    for (int i = 0; i < NBANK; ++i) {
         const Patch p = factory(i); CHECK(p.name.rfind("FEHLER", 0) != 0, "Preset %d: %s", i, p.name.c_str()); CHECK(names.insert(p.name).second, "Name doppelt %s", p.name.c_str());
-        load(e, p); e.prepare(48000); L.clear(); R.clear(); run(e, .02f); const bool mono = p.p[pVMode] == 1 || p.p[pVMode] == 2; const int cat = i / 16, root = cat == 0 ? 48 : 60; const bool sq = i >= 96 && std::string(kBank[i]).find(',') != std::string::npos; if (sq) e.p[pSRun] = 1;
+        load(e, p); e.prepare(48000); L.clear(); R.clear(); run(e, .02f); const bool mono = p.p[pVMode] == 1 || p.p[pVMode] == 2; const int cat = catOf(i), root = cat == 0 ? 48 : 60; const bool sq = i >= 96 && std::string(bankText(i)).find(',') != std::string::npos; if (sq) e.p[pSRun] = 1;
         const auto t0 = std::chrono::steady_clock::now();
         if (!sq) { e.noteOn(root, .8f); if (!mono && cat != 0 && cat != 7) { e.noteOn(root + 4, .8f); e.noteOn(root + 7, .8f); } }
         run(e, 3); if (!sq) { e.noteOff(root); e.noteOff(root + 4); e.noteOff(root + 7); } run(e, 1);
@@ -130,6 +130,6 @@ int main(int argc, char** argv) {
         const float m = 20 * std::log10(maxWindow() + 1e-9f); lv.push_back(m); CHECK(m > -45, "Preset %s zu leise: %.1f dB", p.name.c_str(), m); if (!levels) CHECK(m > -25.5f && m < -8, "Pegel %s: %.1f dB", p.name.c_str(), m);
     }
     std::printf("CPU: %.1f %% eines Kerns im Schnitt\n", 100 * cpu / aud);
-    if (levels) { FILE* f = std::fopen(argv[1], "w"); std::fprintf(f, "static const float kLevelDb[128] = {"); for (int i = 0; i < 128; ++i) std::fprintf(f, "%.1f%s", (double)std::min(12.f, kLevelDb[i] + (-15.f - lv[(size_t)i])), i < 127 ? "," : "};\n"); std::fclose(f); }
+    if (levels) { FILE* f = std::fopen(argv[1], "w"); std::fprintf(f, "static const float kLevelDb[NBANK] = {"); for (int i = 0; i < NBANK; ++i) std::fprintf(f, "%.1f%s", (double)std::min(12.f, kLevelDb[i] + (-15.f - lv[(size_t)i])), i < NBANK - 1 ? "," : "};\n"); std::fclose(f); }
     std::printf(fails ? "%d Fehler\n" : "Alle Tests bestanden\n", fails); return fails != 0;
 }

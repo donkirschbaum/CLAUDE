@@ -2,11 +2,17 @@
 // Sequenz: Steps durch Komma, "-" = Pause, "60" Note, "60+64" Akkord, "!" = Akzent, "_" = gebunden. Spur: @regler:werte
 #pragma once
 #include "Patterns.h"
+#include <algorithm>
 #include <cstdlib>
+#include "Presets2.inc"
 
 namespace vk {
 
-static const char* const kCats[8] = {"Bass","Lead","Pads","Keys","Plucks","Strings & Brass","Sequence & Arp","Percussion & FX"};
+static const char* const kCats[NGROUPS] = {"Bass","Lead","Pads","Keys","Plucks","Strings & Brass","Sequence & Arp","Percussion & FX","Dub Chords","Stabs","FX","Percussion","Dub Bass","Risers"};
+// Gruppe eines Klangs: 16 je Gruppe bei 0-127, danach 34 je Gruppe (die letzte hat 30)
+inline int catOf(int i) { return i < 128 ? i / 16 : 8 + std::min(5, (i - 128) / 34); }
+inline int catFirst(int g) { return g < 8 ? g * 16 : 128 + (g - 8) * 34; }
+inline int catCount(int g) { return g < 8 ? 16 : g == 13 ? 30 : 34; }
 static const char* const kBank[128] = {
 // ---- Bass
 "Kellergewölbe;v1oct=0 mix2=.6 v2wave=0 v2oct=0 v2pitch=-8 cut=.34 res=.2 eint=.35 ed=.42 drive=1 as=.6 ar=.2",
@@ -145,17 +151,18 @@ static const char* const kBank[128] = {
 "Sirenengesang;mix1=0 mix3=1 mtype=2 mwave=2 mshape=.6 lint=.6 ltgt=2 lrate=.25 aa=.4 ar=.6 cut=.8 vmode=1 don=1 dtype=4 dmix=.35 dtime=.78 ddepth=.6 ron=1 rmix=.35",
 "Leerlauf;v1oct=0 v1shape=.8 mix2=.8 v2oct=0 v2pitch=-23 lint=.3 ltgt=1 lrate=.2 cut=.3 res=.2 aa=.5 ar=.7 ron=1 rtype=8 rtime=.7 rmix=.5 drift=1",
 };
+inline const char* bankText(int i) { return i < 128 ? kBank[i] : kBankX[i - 128]; }
 // Pegelausgleich (dB), gemessen mit Tests/EngineTest --levels
 #include "PresetLevels.inc"
 
 inline Patch factory(int idx)
 {
-    Patch o; std::string s = kBank[idx]; const size_t a = s.find(';'); o.name = s.substr(0, a); o.cat = kCats[idx / 16];
+    Patch o; std::string s = bankText(idx); const size_t a = s.find(';'); o.name = s.substr(0, a); o.cat = kCats[catOf(idx)];
     const size_t b = s.find(';', a + 1); std::string ps = s.substr(a + 1, b == std::string::npos ? b : b - a - 1), sq = b == std::string::npos ? "" : s.substr(b + 1);
     size_t i = 0;
     while (i < ps.size()) {
         size_t e = ps.find(' ', i); if (e == std::string::npos) e = ps.size();
-        const size_t q = ps.find('=', i); if (q < e) { const int id = findParam(ps.substr(i, q - i).c_str()); if (id >= 0) o.p[id] = (float)std::atof(ps.substr(q + 1, e - q - 1).c_str()); else o.name = "FEHLER " + ps.substr(i, e - i); }
+        const size_t q = ps.find('=', i); if (q < e) { const int id = findParam(ps.substr(i, q - i).c_str()); if (id >= 0) { o.p[id] = (float)std::atof(ps.substr(q + 1, e - q - 1).c_str()); if (id == pFType) o.hasFType = true; } else o.name = "FEHLER " + ps.substr(i, e - i); }
         i = e + 1;
     }
     if ((idx / 16 == 2 || idx / 16 == 3 || idx / 16 == 5) && o.p[pVMode] < 0.5f) o.p[pVoices] = 1;       // 8 Stimmen, damit Akkorde ausklingen
@@ -166,12 +173,12 @@ inline Patch factory(int idx)
         parseNotes(sq.substr(0, at), o.seq);
         const size_t c = lanes.find(':');
         if (c != std::string::npos) { o.seq.lane[0] = findParam(lanes.substr(0, c).c_str()); size_t k = c + 1; for (int n = 0; n < STEPS && k < lanes.size(); ++n) { o.seq.lval[0][n] = (float)std::atof(lanes.c_str() + k); k = lanes.find(',', k); if (k == std::string::npos) break; ++k; } }
-        o.pat = kPat[idx]; o.pat = o.pat.substr(0, o.pat.find('|')); { int r = 0, c = 0; detectKey(o.seq, r, c); o.p[pScRoot] = (float)r; o.p[pScale] = (float)c; }
-    } else applyPattern(o, writtenPattern(idx));
+        o.pat = idx < 128 ? std::string(kPat[idx]) : o.name; o.pat = o.pat.substr(0, o.pat.find('|')); { int r = 0, c = 0; detectKey(o.seq, r, c); o.p[pScRoot] = (float)r; o.p[pScale] = (float)c; }
+    } else if (idx < 128) applyPattern(o, writtenPattern(idx));
     return o;
 }
 
 // Muster Nr. idx = die Sequenz, die Klang Nr. idx mitbringt
-inline Pattern pattern(int idx) { if (idx >= 128) return progression(idx - 128); const Patch p = factory(idx); Pattern q; q.name = p.pat; q.seq = p.seq; q.slen = p.p[pSLen]; q.sres = p.p[pSRes]; q.swing = p.p[pSSwing]; q.root = (int)p.p[pScRoot]; q.scale = (int)p.p[pScale]; return q; }
+inline Pattern pattern(int idx) { if (idx >= NBANK) return progression(idx - NBANK); const Patch p = factory(idx); Pattern q; q.name = p.pat; q.seq = p.seq; q.slen = p.p[pSLen]; q.sres = p.p[pSRes]; q.swing = p.p[pSSwing]; q.root = (int)p.p[pScRoot]; q.scale = (int)p.p[pScale]; return q; }
 
 } // namespace vk

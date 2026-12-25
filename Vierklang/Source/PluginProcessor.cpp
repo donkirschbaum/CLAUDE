@@ -24,7 +24,7 @@ VierklangProcessor::VierklangProcessor()
     : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)), apvts(*this, nullptr, "VIERKLANG", layout())
 {
     for (int i = 0; i < NUM_PARAMS; ++i) raw[i] = apvts.getRawParameterValue(defs()[i].id);
-    for (int i = 0; i < 128; ++i) bankNames[i] = u8(factory(i).name);
+    for (int i = 0; i < NBANK; ++i) bankNames.add(u8(factory(i).name));
     auto first = factory(32); if (wrapperType != wrapperType_Standalone) first.p[pSMode] = 0;      // in der DAW folgt der Sequencer dem Host
     loadPatch(first, 32, false);
 }
@@ -70,7 +70,11 @@ void VierklangProcessor::processBlock(juce::AudioBuffer<float>& buf, juce::MidiB
 void VierklangProcessor::loadPatch(const Patch& p, int idx, bool keep)
 {
     engine.recStep = -1;
-    for (int i = 0; i < NUM_PARAMS; ++i) if (keep && (i == pSRun || i == pSMode || i == pMTune || i == pGain || (idx >= 0 && i == pScOn))) continue; else if (auto* q = apvts.getParameter(defs()[i].id)) q->setValueNotifyingHost(q->convertTo0to1(p.p[i]));
+    // Ein Preset ohne eigenen Filtertyp lässt den gewählten Filtertyp stehen
+    for (int i = 0; i < NUM_PARAMS; ++i) {
+        if ((keep && (i == pSRun || i == pSMode || i == pMTune || i == pGain || (idx >= 0 && i == pScOn))) || (idx >= 0 && i == pFType && !p.hasFType)) continue;
+        if (auto* q = apvts.getParameter(defs()[i].id)) q->setValueNotifyingHost(q->convertTo0to1(p.p[i]));
+    }
     engine.seq = p.seq; patchName = u8(p.name); patchGroup = u8(p.cat); patternName = u8(p.pat); if (idx >= 0) { program = idx; currentFile = juce::File(); } ++patchSerial; commit();
 }
 Patch VierklangProcessor::currentPatch() const
@@ -78,7 +82,7 @@ Patch VierklangProcessor::currentPatch() const
     Patch p; for (int i = 0; i < NUM_PARAMS; ++i) p.p[i] = raw[i]->load();
     p.seq = engine.seq; p.name = patchName.toStdString(); p.cat = patchGroup.toStdString(); p.pat = patternName.toStdString(); return p;
 }
-void VierklangProcessor::setCurrentProgram(int i) { if (juce::isPositiveAndBelow(i, 128) && i != program.load()) loadPatch(factory(i), i); }
+void VierklangProcessor::setCurrentProgram(int i) { if (juce::isPositiveAndBelow(i, NBANK) && i != program.load()) loadPatch(factory(i), i); }
 
 std::unique_ptr<juce::XmlElement> VierklangProcessor::toXml(const Patch& p)
 {
@@ -109,7 +113,7 @@ bool VierklangProcessor::fromXml(const juce::XmlElement& x, Patch& p)
 void VierklangProcessor::getStateInformation(juce::MemoryBlock& m) { auto x = toXml(currentPatch()); x->setAttribute("program", program.load()); copyXmlToBinary(*x, m); }
 void VierklangProcessor::setStateInformation(const void* d, int n)
 {
-    Patch p; if (auto x = getXmlFromBinary(d, n)) if (fromXml(*x, p)) { loadPatch(p, -1, false); program = juce::jlimit(0, 127, x->getIntAttribute("program")); }
+    Patch p; if (auto x = getXmlFromBinary(d, n)) if (fromXml(*x, p)) { loadPatch(p, -1, false); program = juce::jlimit(0, NBANK - 1, x->getIntAttribute("program")); }
 }
 
 juce::File VierklangProcessor::userDir()
@@ -159,7 +163,7 @@ juce::String VierklangProcessor::importFiles(const juce::StringArray& files)
 void VierklangProcessor::step(int dir)
 {
     if (currentFile != juce::File()) { const auto l = listUser(); for (int i = 0; i < l.size(); ++i) if (l[i].file == currentFile) { loadUser(l[(i + dir + l.size()) % l.size()].file); return; } }
-    const int i = (program.load() + dir + 128) % 128; loadPatch(factory(i), i);
+    const int i = (program.load() + dir + NBANK) % NBANK; loadPatch(factory(i), i);
 }
 
 // ---- Sequenzen

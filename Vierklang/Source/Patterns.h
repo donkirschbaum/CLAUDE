@@ -112,7 +112,7 @@ inline bool parseChord(const std::string& t, int& bass, int* pcs)
 
 // 32 ausnotierte Akkordfolgen. Format: Name|Steplänge Swing|Rhythmus je Akkord|Akkorde
 //   Rhythmus: x alle, b Bass, u Oberstimmen, 1 2 3 einzelne Oberstimme, - halten, . Pause
-constexpr int PROGS = 32, NPAT = 128 + PROGS;
+constexpr int PROGS = 32, NPAT = NBANK + PROGS;
 static const char* const kPatCats[10] = {"Bass","Lead","Pads","Keys","Plucks","Strings & Brass","Sequence & Arp","Percussion & FX","Chord Progressions, Long","Chord Progressions, Rhythmic"};
 static const char* const kProg[PROGS] = {
 "Kaminabend|7 0|x---|Fmaj9 Em7 Am9 Gadd9","Silberstreif|7 0|x---|Cmaj9 Am9 Fmaj9 G7sus4","Fernweh|7 0|x---|Am9 Fmaj9 Cmaj9 Em7","Winterlicht|7 0|x---|Dm9 Bbmaj9 Fmaj9 Cadd9",
