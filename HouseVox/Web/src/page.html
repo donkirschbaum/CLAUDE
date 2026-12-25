@@ -6,7 +6,7 @@
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--txt);font:12px -apple-system,Segoe UI,Roboto,sans-serif;user-select:none;-webkit-user-select:none}
 #app{max-width:1280px;margin:0 auto;padding:8px;display:flex;flex-direction:column;gap:8px}
-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:4px 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 h1{font-size:17px;letter-spacing:4px;font-weight:700}h1 span{color:var(--p)}
 #status{color:var(--mut);flex:1;min-width:150px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
@@ -25,7 +25,7 @@ select,input{padding:5px}
 textarea{width:100%;height:62px;padding:8px;font-size:15px;resize:vertical;user-select:text;-webkit-user-select:text}
 #voiceCard{width:220px;--c:var(--y)}#voiceCard select{width:100%;margin-bottom:6px}
 #textCard{flex:1;min-width:320px;--c:var(--p)}
-#tuneCard{--c:var(--o);width:150px}#vocCard{--c:var(--v);width:250px}
+#tuneCard{--c:var(--o);width:150px}#vocCard{--c:var(--v);width:250px}#engine{width:100%}
 #mid{display:flex;gap:8px;flex-wrap:wrap}
 #transport{width:150px;display:flex;flex-direction:column;gap:6px}
 #transport .seg{display:flex;gap:3px}#transport .seg button{flex:1;padding:5px 0}
@@ -37,7 +37,7 @@ canvas{display:block;width:100%;touch-action:none;background:#10131a;border-radi
 .tools button{padding:4px 8px}.tools .hint{color:var(--mut);font-size:11px}
 #viz{width:220px;height:auto;aspect-ratio:1;background:radial-gradient(circle,#0b0d12 60%,transparent 70%)}
 #vizCard{display:flex;align-items:center;justify-content:center;background:var(--card2)}
-.rack .card{flex:1;min-width:124px;padding:8px 4px}
+.rack .card{flex:1 1 270px;padding:8px 4px}.rack .knob,#vocCard .knob{width:50px}.rack .knob svg,#vocCard .knob svg{width:32px;height:32px}
 .rack select{display:block;margin:6px auto 0;font-size:11px;padding:2px}
 #export{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #dragTile{padding:8px 16px;border:2px dashed var(--g);border-radius:6px;cursor:grab;color:var(--g);font-weight:700}
@@ -48,16 +48,17 @@ details{background:var(--card2);border:1px solid var(--line);border-radius:6px;p
 @media(max-width:700px){#voiceCard,#textCard,#tuneCard,#vocCard,#editor,#vizCard{width:100%;min-width:0}#transport{width:100%;display:grid;grid-template-columns:1fr 1fr}#vizCard{display:none}}
 </style></head><body>
 <div id="app">
- <header><h1>HOUSE<span>VOX</span></h1><div id="status">Bereit. Text eingeben und GENERATE drücken.</div>
+ <header><h1>HOUSE<span>VOX</span></h1><div id="status" role="status">Bereit. Text eingeben und GENERATE drücken.</div>
   <button id="import">Audio laden…</button><input id="file" type="file" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a" hidden></header>
 
  <div class="row">
-  <div class="card" id="voiceCard"><h2>VOICE</h2><select id="voice"></select><div id="voiceStyle" style="color:var(--mut);margin-bottom:8px"></div><button id="gen" class="big" style="width:100%">GENERATE</button></div>
+  <div class="card" id="voiceCard"><h2>VOICE</h2><select id="voice"></select><div id="voiceStyle" style="color:var(--mut);margin-bottom:8px"></div><button id="gen" class="big" style="width:100%">GENERATE</button><select id="engine" title="Stimm-Engine" style="margin:6px 0 0"><option value="offline">Sofort (offline, robotisch)</option><option value="natural">Natürlich (lädt 90 MB)</option></select></div>
   <div class="card" id="textCard"><h2>PHRASE</h2><textarea id="text" spellcheck="false">Jack your body to the beat</textarea>
-   <div class="tools"><select id="phrases" style="flex:1;min-width:180px"></select><button id="dice">🎲 Zufall</button></div></div>
+   <div class="tools"><select id="phrases" style="flex:1;min-width:180px"></select><button id="dice">🎲 Zufall</button></div>
+   <button id="load" class="big" style="width:100%;margin-top:6px;border-color:var(--p)">⤓ IN DEN EDITOR LADEN</button></div>
   <div class="card" id="tuneCard"><h2>TUNE / SPEED</h2><div class="knobs" id="kTune"></div></div>
   <div class="card" id="vocCard"><h2><button class="pw" data-fx="vocoder"></button>VOCODER</h2><div class="knobs" data-knobs="vocoder"></div>
-   <div class="tools" style="justify-content:center"><select id="vNote" title="Grundton"></select><select id="vChord" title="Akkord"></select></div></div>
+   <div class="tools" style="justify-content:center"><select data-sel="vocoder.wave" title="Wellenform"><option value="saw">Sägezahn</option><option value="square">Rechteck</option><option value="pulse">Puls</option></select><select id="vNote" data-sel="vocoder.note" title="Grundton"></select><select id="vChord" data-sel="vocoder.chord" title="Akkord"></select></div></div>
  </div>
 
  <div id="mid">
@@ -82,9 +83,9 @@ details{background:var(--card2);border:1px solid var(--line);border-radius:6px;p
  </div>
 
  <div class="row rack">
-  <div class="card" style="--c:var(--o)"><h2><button class="pw" data-fx="drive"></button>DISTORT</h2><div class="knobs" data-knobs="drive"></div></div>
+  <div class="card" style="--c:var(--o)"><h2><button class="pw" data-fx="drive"></button>DISTORT</h2><div class="knobs" data-knobs="drive"></div><select data-sel="drive.type"><option value="soft">Soft Clip</option><option value="hard">Hard Clip</option><option value="tube">Röhre</option><option value="fold">Wavefold</option></select></div>
   <div class="card" style="--c:var(--y)"><h2><button class="pw" data-fx="crush"></button>CRUSH</h2><div class="knobs" data-knobs="crush"></div></div>
-  <div class="card" style="--c:var(--b)"><h2><button class="pw" data-fx="filter"></button>FILTER</h2><div class="knobs" data-knobs="filter"></div><select id="fType"><option value="lp">Low Pass</option><option value="hp">High Pass</option><option value="bp">Band Pass</option></select></div>
+  <div class="card" style="--c:var(--b)"><h2><button class="pw" data-fx="filter"></button>FILTER</h2><div class="knobs" data-knobs="filter"></div><div class="tools" style="justify-content:center"><select data-sel="filter.type"><option value="lp">Low Pass</option><option value="hp">High Pass</option><option value="bp">Band Pass</option><option value="notch">Notch</option></select><select data-sel="filter.slope"><option value="12">12 dB</option><option value="24">24 dB</option></select><select data-sel="filter.lfoRate" title="LFO Tempo"><option value="0.5">LFO 1/8</option><option value="1">LFO 1/4</option><option value="2">LFO 1/2</option><option value="4">LFO 1 Takt</option><option value="8">LFO 2 Takte</option></select></div></div>
   <div class="card" style="--c:var(--v)"><h2><button class="pw" data-fx="delay"></button>DELAY</h2><div class="knobs" data-knobs="delay"></div><select data-div="delay"></select></div>
   <div class="card" style="--c:var(--p)"><h2><button class="pw" data-fx="pingpong"></button>PING-PONG</h2><div class="knobs" data-knobs="pingpong"></div><select data-div="pingpong"></select></div>
   <div class="card" style="--c:var(--y)"><h2><button class="pw" data-fx="tape"></button>TAPE ECHO</h2><div class="knobs" data-knobs="tape"></div><select data-div="tape"></select></div>
@@ -98,6 +99,7 @@ details{background:var(--card2);border:1px solid var(--line);border-radius:6px;p
   <p style="color:var(--mut);margin-top:6px">Nur Titel und Namen, kein Audio. Originale darfst du nur mit Sample-Freigabe veröffentlichen.</p>
   <input id="trackSearch" placeholder="Suchen…"><ol id="tracks"></ol></details>
 </div>
+<script>/*TTS*/</script>
 <script>/*DATA*/</script>
 <script>/*DSP*/</script>
 <script>/*APP*/</script>

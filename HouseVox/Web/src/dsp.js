@@ -64,90 +64,160 @@ const DSP = (() => {
     return y;
   }
 
-  // Kanal-Vocoder: Sprache moduliert einen Saegezahn-Akkord
+  // Kanal-Vocoder: Sprache moduliert einen Akkord
   const CHORDS = { mono: [0], oct: [-12, 0], fifth: [0, 7], min7: [0, 3, 7, 10], min9: [0, 3, 7, 10, 14], maj7: [0, 4, 7, 11] };
+  const or = (v, d) => v == null ? d : v;
+  const blend = (dry, wet, mix) => { if (mix < 1) for (let i = 0; i < wet.length; i++) wet[i] = dry[i] * (1 - mix) + wet[i] * mix; return wet; };
+
   function vocoder(x, sr, o) {
-    const n = x.length, car = new Float32Array(n);
-    const notes = CHORDS[o.chord] || CHORDS.min7;
-    for (const iv of notes) for (const det of [-0.07, 0.07]) {
+    const n = x.length, car = new Float32Array(n), wave = or(o.wave, 'saw');
+    const notes = CHORDS[o.chord] || CHORDS.min7, spread = or(o.detune, .35) * 0.2;
+    for (const iv of notes) for (const det of [-spread, spread]) {
       const f = 440 * Math.pow(2, (o.note + iv + det - 69) / 12); let ph = (det + iv * 0.13 + 1) % 1;
-      for (let i = 0; i < n; i++) { ph += f / sr; if (ph >= 1) ph -= 1; car[i] += (2 * ph - 1) / (notes.length * 2); }
+      for (let i = 0; i < n; i++) {
+        ph += f / sr; if (ph >= 1) ph -= 1;
+        const v = wave === 'square' ? (ph < .5 ? .7 : -.7) : wave === 'pulse' ? (ph < .15 ? 1.4 : -.25) : 2 * ph - 1;
+        car[i] += v / (notes.length * 2);
+      }
     }
     let seed = 7;
     const noise = new Float32Array(n);
     for (let i = 0; i < n; i++) { seed = (seed * 16807) % 2147483647; noise[i] = seed / 1073741823 - 1; }
-    const out = new Float32Array(n), B = o.bands || 22;
-    const att = Math.exp(-1 / (sr * 0.003)), rel = Math.exp(-1 / (sr * (0.008 + o.smooth * 0.08)));
+    const out = new Float32Array(n), B = Math.round(or(o.bands, 22)), q = or(o.q, 6), air = or(o.noise, .35) * 2.8;
+    const att = Math.exp(-1 / (sr * or(o.attack, .003))), rel = Math.exp(-1 / (sr * (0.008 + o.smooth * 0.08)));
+    const ratio = Math.pow(2, (o.shift || 0) / 12), comp = Math.sqrt(22 / B);
     for (let b = 0; b < B; b++) {
-      const f = 110 * Math.pow(7500 / 110, b / (B - 1));
-      const m = biquad(biquad(x, sr, 'bp', f, 6), sr, 'bp', f, 6);
-      const c = biquad(biquad(f > 4500 ? noise : car, sr, 'bp', f * Math.pow(2, (o.shift || 0) / 12), 6), sr, 'bp', f * Math.pow(2, (o.shift || 0) / 12), 6);
+      const f = 110 * Math.pow(7500 / 110, b / (B - 1)), hi = f > 4500;
+      const m = biquad(biquad(x, sr, 'bp', f, q), sr, 'bp', f, q);
+      let source = car;
+      if (hi) { source = new Float32Array(n); for (let i = 0; i < n; i++) source[i] = car[i] * (1 - or(o.noise, .35)) + noise[i] * air; }
+      const c = biquad(biquad(source, sr, 'bp', f * ratio, q), sr, 'bp', f * ratio, q);
       let env = 0;
       for (let i = 0; i < n; i++) {
         const r = Math.abs(m[i]), k = r > env ? att : rel; env = r + k * (env - r);
-        out[i] += c[i] * env * (f > 4500 ? 5 : 14);
+        out[i] += c[i] * env * (hi ? 6 : 14) * comp;
       }
     }
     return out;
   }
 
-  function drive(x, amt) {
-    const g = 1 + amt * 14, norm = Math.tanh(g * 0.5) * 2, y = new Float32Array(x.length);
-    for (let i = 0; i < x.length; i++) y[i] = x[i] * (1 - amt) + Math.tanh(x[i] * g) / norm * amt;
-    return y;
-  }
-  function crush(x, amt) {
-    const step = Math.pow(2, -(12 - amt * 8)), hold = 1 + Math.floor(amt * 7), y = new Float32Array(x.length);
-    for (let i = 0; i < x.length; i++) y[i] = i % hold ? y[i - 1] : Math.round(x[i] / step) * step;
+  function onepole(x, sr, freq, high) {
+    const k = 1 - Math.exp(-2 * Math.PI * freq / sr), y = new Float32Array(x.length); let z = 0;
+    for (let i = 0; i < x.length; i++) { z += k * (x[i] - z); y[i] = high ? x[i] - z : z; }
     return y;
   }
 
-  function chorus(L, R, sr, mix, rate, depth) {
+  function drive(x, sr, o) {
+    const amt = o.amount, g = 1 + amt * 14, bias = or(o.bias, 0) * 0.6, type = or(o.type, 'soft');
+    const shape = v => type === 'hard' ? clamp(v, -.6, .6) / .6
+      : type === 'fold' ? Math.sin(v * 1.6)
+      : type === 'tube' ? (v > 0 ? 1 - Math.exp(-v) : -.7 * (1 - Math.exp(v * 1.4)))
+      : Math.tanh(v);
+    const norm = Math.max(.2, Math.abs(shape(g * 0.5))) * 2, off = shape(bias * g * .3);
+    let y = new Float32Array(x.length);
+    for (let i = 0; i < x.length; i++) y[i] = (shape((x[i] + bias * .3) * g) - off) / norm;
+    if (or(o.tone, 16000) < 15900) y = onepole(y, sr, o.tone);
+    return blend(x, y, or(o.mix, amt));
+  }
+
+  function crush(x, o) {
+    const step = Math.pow(2, 1 - or(o.bits, 8)), hold = Math.max(1, Math.round(or(o.down, 3))), y = new Float32Array(x.length);
+    for (let i = 0; i < x.length; i++) y[i] = i % hold ? y[i - 1] : Math.round(x[i] / step) * step;
+    return blend(x, y, or(o.mix, 1));
+  }
+
+  // Filter mit taktsynchronem LFO; Koeffizienten werden alle 32 Samples neu gesetzt
+  function filter(x, sr, o, beat, period) {
+    const n = x.length, y = new Float32Array(n), stages = or(o.slope, 24) === 12 ? 1 : 2;
+    const depth = or(o.lfoDepth, 0) * 3, lfo = beat * or(o.lfoRate, 4) * sr, pre = 1 + or(o.drive, 0) * 6;
+    const q = 0.707 + o.res * (stages === 2 ? 6 : 10);
+    const z = [[0, 0], [0, 0]]; let b0, b1, b2, a1, a2;
+    for (let i = 0; i < n; i++) {
+      if (i % 32 === 0) {
+        const t = period ? i % period : i;
+        const freq = o.cutoff * Math.pow(2, depth * Math.sin(2 * Math.PI * t / lfo));
+        const w = 2 * Math.PI * clamp(freq, 20, sr * 0.45) / sr, c = Math.cos(w), al = Math.sin(w) / (2 * q), a0 = 1 + al;
+        if (o.type === 'hp') { b0 = (1 + c) / 2; b1 = -(1 + c); b2 = b0; }
+        else if (o.type === 'bp') { b0 = al; b1 = 0; b2 = -al; }
+        else if (o.type === 'notch') { b0 = 1; b1 = -2 * c; b2 = 1; }
+        else { b0 = (1 - c) / 2; b1 = 1 - c; b2 = b0; }
+        b0 /= a0; b1 /= a0; b2 /= a0; a1 = -2 * c / a0; a2 = (1 - al) / a0;
+      }
+      let v = pre > 1 ? Math.tanh(x[i] * pre) / Math.sqrt(pre) : x[i];
+      for (let k = 0; k < stages; k++) { // transponierte Direktform II, stabil bei Modulation
+        const s = z[k], out = b0 * v + s[0];
+        s[0] = b1 * v - a1 * out + s[1]; s[1] = b2 * v - a2 * out; v = out;
+      }
+      y[i] = v;
+    }
+    return blend(x, y, or(o.mix, 1));
+  }
+
+  function chorus(L, R, sr, o) {
+    const base = or(o.time, 12) / 1000, fb = or(o.fb, 0), width = or(o.width, 1);
     [L, R].forEach((c, ch) => {
-      const dry = c.slice();
+      const buf = c.slice(), dry = c.slice();
       for (let i = 0; i < c.length; i++) {
-        const d = sr * (0.012 + 0.006 * depth * Math.sin(2 * Math.PI * rate * i / sr + ch * 2));
+        const d = Math.max(2, sr * (base + base * 0.5 * o.depth * Math.sin(2 * Math.PI * o.rate * i / sr + ch * 2 * width)));
         const p = i - d, j = Math.floor(p), f = p - j;
-        c[i] = dry[i] + mix * ((dry[j] || 0) * (1 - f) + (dry[j + 1] || 0) * f);
+        const wet = (buf[j] || 0) * (1 - f) + (buf[j + 1] || 0) * f;
+        buf[i] = dry[i] + wet * fb;
+        c[i] = dry[i] + o.mix * wet;
       }
     });
   }
 
   // Tempo-synchrones Delay. mode: 'digital' | 'pingpong' | 'tape'
-  function delay(L, R, sr, mode, time, fb, mix) {
-    const d = Math.max(1, Math.round(time * sr)), n = L.length;
-    const bl = new Float32Array(n), br = new Float32Array(n);
-    let lpl = 0, lpr = 0;
+  function delay(L, R, sr, mode, time, o) {
+    const n = L.length, bl = new Float32Array(n), br = new Float32Array(n);
+    const dl = Math.max(2, Math.round(time * sr));
+    const dr = mode === 'digital' ? Math.max(2, Math.round(dl * (1 - or(o.spread, 0) * .5))) : dl;
+    const kh = 1 - Math.exp(-2 * Math.PI * or(o.hicut, mode === 'tape' ? 2500 : 16000) / sr);
+    const kl = 1 - Math.exp(-2 * Math.PI * or(o.locut, 20) / sr);
+    const wow = mode === 'tape' ? sr * 0.004 * or(o.wow, .35) : 0, sat = mode === 'tape' ? 1 + or(o.sat, .3) * 3 : 0;
+    const width = mode === 'pingpong' ? or(o.width, 1) : 1, duck = or(o.duck, 0), dk = Math.exp(-1 / (sr * .12));
+    let hl = 0, hr = 0, ll = 0, lr = 0, env = 0;
+    const read = (buf, p, i) => { if (p < 0 || p >= i - 1) return 0; const j = Math.floor(p), f = p - j; return buf[j] * (1 - f) + buf[j + 1] * f; };
     for (let i = 0; i < n; i++) {
-      let wow = 0;
-      if (mode === 'tape') wow = Math.round(sr * 0.0015 * Math.sin(2 * Math.PI * 0.8 * i / sr));
-      const j = i - d + wow;
-      let yl = j >= 0 && j < i ? bl[j] : 0, yr = j >= 0 && j < i ? br[j] : 0;
-      if (mode === 'tape') { lpl += 0.28 * (yl - lpl); lpr += 0.28 * (yr - lpr); yl = Math.tanh(lpl * 1.3); yr = Math.tanh(lpr * 1.3); }
-      if (mode === 'pingpong') { bl[i] = (L[i] + R[i]) * 0.5 + yr * fb; br[i] = yl * fb; }
-      else { bl[i] = L[i] + yl * fb; br[i] = R[i] + yr * fb; }
-      L[i] += yl * mix; R[i] += yr * mix;
+      const w = wow ? wow * Math.sin(2 * Math.PI * 0.8 * i / sr) : 0;
+      let yl = read(bl, i - dl + w, i), yr = read(br, i - dr + w, i);
+      hl += kh * (yl - hl); hr += kh * (yr - hr); ll += kl * (hl - ll); lr += kl * (hr - lr);
+      yl = hl - ll; yr = hr - lr;
+      if (sat) { yl = Math.tanh(yl * sat) / Math.sqrt(sat); yr = Math.tanh(yr * sat) / Math.sqrt(sat); }
+      if (mode === 'pingpong') { bl[i] = (L[i] + R[i]) * 0.5 + yr * o.fb; br[i] = yl * o.fb; }
+      else { bl[i] = L[i] + yl * o.fb; br[i] = R[i] + yr * o.fb; }
+      env = Math.max(Math.abs(L[i]), Math.abs(R[i]), env * dk);
+      const g = o.mix * (1 - duck * Math.min(1, env * 4)), mid = (yl + yr) / 2;
+      L[i] += (mid + (yl - mid) * width) * g; R[i] += (mid + (yr - mid) * width) * g;
     }
   }
 
-  // Freeverb
-  function reverb(L, R, sr, mix, size, damp) {
+  // Freeverb mit Predelay, Low-/High-Cut und Breite
+  function reverb(L, R, sr, o) {
     const combs = [1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617], alls = [556, 441, 341, 225];
-    const fb = 0.7 + size * 0.28, d1 = damp * 0.4, n = L.length;
+    const fb = 0.7 + o.size * 0.28, d1 = o.damp * 0.4, n = L.length;
+    const pre = Math.round(sr * or(o.predelay, 0) / 1000);
     const input = new Float32Array(n);
-    for (let i = 0; i < n; i++) input[i] = (L[i] + R[i]) * 0.015;
-    [L, R].forEach((c, ch) => {
-      const wet = new Float32Array(n);
+    for (let i = pre; i < n; i++) input[i] = (L[i - pre] + R[i - pre]) * 0.015;
+    const wets = [0, 1].map(ch => {
+      let wet = new Float32Array(n);
       for (const len of combs) {
         const buf = new Float32Array(Math.round((len + ch * 23) * sr / 44100)); let p = 0, st = 0;
-        for (let i = 0; i < n; i++) { const o = buf[p]; st = o * (1 - d1) + st * d1; buf[p] = input[i] + st * fb; wet[i] += o; if (++p === buf.length) p = 0; }
+        for (let i = 0; i < n; i++) { const v = buf[p]; st = v * (1 - d1) + st * d1; buf[p] = input[i] + st * fb; wet[i] += v; if (++p === buf.length) p = 0; }
       }
       for (const len of alls) {
         const buf = new Float32Array(Math.round((len + ch * 23) * sr / 44100)); let p = 0;
-        for (let i = 0; i < n; i++) { const o = buf[p], v = wet[i]; wet[i] = o - v; buf[p] = v + o * 0.5; if (++p === buf.length) p = 0; }
+        for (let i = 0; i < n; i++) { const v = buf[p], u = wet[i]; wet[i] = v - u; buf[p] = u + v * 0.5; if (++p === buf.length) p = 0; }
       }
-      for (let i = 0; i < n; i++) c[i] += wet[i] * mix * 2.2;
+      if (or(o.locut, 20) > 25) wet = onepole(wet, sr, o.locut, true);
+      if (or(o.hicut, 16000) < 15900) wet = onepole(wet, sr, o.hicut);
+      return wet;
     });
+    const width = or(o.width, 1), g = o.mix * 2.2;
+    for (let i = 0; i < n; i++) {
+      const mid = (wets[0][i] + wets[1][i]) / 2;
+      L[i] += (mid + (wets[0][i] - mid) * width) * g; R[i] += (mid + (wets[1][i] - mid) * width) * g;
+    }
   }
 
   function rms(x, a, b) { let s = 0; a = Math.max(0, a); b = Math.min(x.length, b); for (let i = a; i < b; i++) s += x[i] * x[i]; return Math.sqrt(s / Math.max(1, b - a)); }
@@ -231,15 +301,16 @@ const DSP = (() => {
       const v = vocoder(x, sr, fx.vocoder), m = fx.vocoder.mix;
       for (let i = 0; i < x.length; i++) x[i] = x[i] * (1 - m) + v[i] * m;
     }
-    if (fx.drive.on) x = drive(x, fx.drive.amount);
-    if (fx.crush.on) x = crush(x, fx.crush.amount);
-    if (fx.filter.on) x = biquad(biquad(x, sr, fx.filter.type, fx.filter.cutoff, 0.707), sr, fx.filter.type, fx.filter.cutoff, 0.7 + fx.filter.res * 9);
-    const L = x, R = x.slice(), beat = 60 / bpm;
-    if (fx.chorus.on) chorus(L, R, sr, fx.chorus.mix, fx.chorus.rate, fx.chorus.depth);
+    if (fx.drive.on) x = drive(x, sr, fx.drive);
+    if (fx.crush.on) x = crush(x, fx.crush);
+    const beat = 60 / bpm;
+    if (fx.filter.on) x = filter(x, sr, fx.filter, beat, n);
+    const L = x, R = x.slice();
+    if (fx.chorus.on) chorus(L, R, sr, fx.chorus);
     for (const [key, mode] of [['delay', 'digital'], ['pingpong', 'pingpong'], ['tape', 'tape']]) {
-      const d = fx[key]; if (d.on && d.mix > 0) delay(L, R, sr, mode, beat * d.div, d.fb, d.mix);
+      const d = fx[key]; if (d.on && d.mix > 0) delay(L, R, sr, mode, beat * d.div, d);
     }
-    if (fx.reverb.on && fx.reverb.mix > 0) reverb(L, R, sr, fx.reverb.mix, fx.reverb.size, fx.reverb.damp);
+    if (fx.reverb.on && fx.reverb.mix > 0) reverb(L, R, sr, fx.reverb);
     const l = L.slice(n), r = R.slice(n);
     let peak = 0;
     for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(l[i]), Math.abs(r[i]));
@@ -262,6 +333,6 @@ const DSP = (() => {
     return u;
   }
 
-  return { clamp, resample, stretch, pitchSpeed, biquad, vocoder, drive, crush, delay, reverb, chorus, trim, wordMarkers, onsets, stepSamples, loopSamples, renderDry, renderLoop, wav, CHORDS };
+  return { clamp, resample, stretch, pitchSpeed, biquad, vocoder, filter, drive, crush, delay, reverb, chorus, trim, wordMarkers, onsets, stepSamples, loopSamples, renderDry, renderLoop, wav, CHORDS };
 })();
 if (typeof module !== 'undefined') module.exports = DSP;

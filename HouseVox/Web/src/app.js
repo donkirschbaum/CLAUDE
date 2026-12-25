@@ -5,9 +5,14 @@ if (juce) document.body.classList.add('plugin');
 const clamp = DSP.clamp, say = t => { $('#status').textContent = t; };
 
 const fx = {
-  vocoder:{on:false,mix:.85,smooth:.25,shift:0,note:45,chord:'min7'}, drive:{on:false,amount:.3}, crush:{on:false,amount:.3},
-  filter:{on:false,type:'lp',cutoff:6000,res:.2}, delay:{on:false,mix:.25,fb:.35,div:.75}, pingpong:{on:false,mix:.25,fb:.4,div:.5},
-  tape:{on:false,mix:.25,fb:.5,div:1}, chorus:{on:false,mix:.5,rate:.8,depth:.5}, reverb:{on:true,mix:.18,size:.6,damp:.4}
+  vocoder:{on:false,mix:.85,smooth:.25,shift:0,note:45,chord:'min7',bands:22,q:6,noise:.35,detune:.35,attack:.003,wave:'saw'},
+  drive:{on:false,type:'soft',amount:.3,tone:16000,bias:0,mix:1}, crush:{on:false,bits:8,down:3,mix:1},
+  filter:{on:false,type:'lp',slope:24,cutoff:6000,res:.2,drive:0,lfoRate:4,lfoDepth:0,mix:1},
+  delay:{on:false,mix:.25,fb:.35,div:.75,locut:20,hicut:16000,spread:0,duck:0},
+  pingpong:{on:false,mix:.25,fb:.4,div:.5,locut:120,hicut:9000,width:1,duck:0},
+  tape:{on:false,mix:.25,fb:.5,div:1,locut:100,hicut:2500,wow:.35,sat:.3,duck:0},
+  chorus:{on:false,mix:.5,rate:.8,depth:.5,time:12,fb:0,width:1},
+  reverb:{on:true,mix:.18,size:.6,damp:.4,predelay:0,locut:20,hicut:16000,width:1}
 };
 const S = { voice:'preacher', semi:-2, speed:.9, text:'', bpm:124, bars:2, autofit:true, choke:true, host:false, master:1,
   chopped:false, arranged:false, markers:[{id:1,pos:0}], clips:[], nextId:2 };
@@ -39,26 +44,35 @@ function fxKnob(name, key, label, extra = {}) {
 knob($('#kTune'), 'Tune', { min:-12, max:12, step:1, def:0, phrase:true, get:() => S.semi, set:v => S.semi = v, fmt:v => (v > 0 ? '+' : '') + v + ' st' });
 knob($('#kTune'), 'Speed', { min:.5, max:2, log:true, def:1, phrase:true, get:() => S.speed, set:v => S.speed = v, fmt:v => v.toFixed(2) + '×' });
 knob($('#kMaster'), 'Level', { min:0, max:1.1, def:1, get:() => S.master, set:v => S.master = v });
-fxKnob('vocoder','mix','Mix'); fxKnob('vocoder','smooth','Smooth'); fxKnob('vocoder','shift','Shift',{min:-12,max:12,step:1,fmt:v=>v+' st'});
-fxKnob('drive','amount','Drive'); fxKnob('crush','amount','Bits');
-fxKnob('filter','cutoff','Freq',{min:80,max:16000,log:true,fmt:v=>v<1000?Math.round(v)+' Hz':(v/1000).toFixed(1)+' k'}); fxKnob('filter','res','Res');
-for (const n of ['delay','pingpong','tape']) { fxKnob(n,'mix','Mix',{max:.8}); fxKnob(n,'fb','Fdback',{max:.85}); }
-fxKnob('chorus','mix','Mix'); fxKnob('chorus','rate','Rate',{min:.1,max:5,fmt:v=>v.toFixed(1)+' Hz'}); fxKnob('chorus','depth','Depth');
+const pct = v => Math.round(v * 100) + '%';
+const hz = v => v < 1000 ? Math.round(v) + ' Hz' : (v / 1000).toFixed(1) + ' k';
+const LO = { min:20, max:2000, log:true, fmt:hz }, HI = { min:500, max:16000, log:true, fmt:hz };
+fxKnob('vocoder','mix','Mix'); fxKnob('vocoder','smooth','Release'); fxKnob('vocoder','attack','Attack',{min:.001,max:.05,log:true,fmt:v=>Math.round(v*1000)+' ms'});
+fxKnob('vocoder','shift','Shift',{min:-12,max:12,step:1,fmt:v=>v+' st'}); fxKnob('vocoder','bands','Bänder',{min:8,max:40,step:1,fmt:v=>v});
+fxKnob('vocoder','q','Schärfe',{min:2,max:14,fmt:v=>v.toFixed(1)}); fxKnob('vocoder','noise','Zischen'); fxKnob('vocoder','detune','Detune');
+fxKnob('drive','amount','Drive'); fxKnob('drive','tone','Tone',HI); fxKnob('drive','bias','Bias'); fxKnob('drive','mix','Mix');
+fxKnob('crush','bits','Bits',{min:3,max:16,step:1,fmt:v=>v+' bit'}); fxKnob('crush','down','Downsmpl',{min:1,max:24,step:1,fmt:v=>v+'×'}); fxKnob('crush','mix','Mix');
+fxKnob('filter','cutoff','Freq',{min:80,max:16000,log:true,fmt:hz}); fxKnob('filter','res','Res'); fxKnob('filter','drive','Drive');
+fxKnob('filter','lfoDepth','LFO Tiefe'); fxKnob('filter','mix','Mix');
+for (const n of ['delay','pingpong','tape']) { fxKnob(n,'mix','Mix',{max:.8}); fxKnob(n,'fb','Fdback',{max:.9}); fxKnob(n,'locut','Low Cut',LO); fxKnob(n,'hicut','High Cut',HI); fxKnob(n,'duck','Ducking'); }
+fxKnob('delay','spread','Spread'); fxKnob('pingpong','width','Breite'); fxKnob('tape','wow','Wow'); fxKnob('tape','sat','Sättig.');
+fxKnob('chorus','mix','Mix'); fxKnob('chorus','rate','Rate',{min:.1,max:5,log:true,fmt:v=>v.toFixed(1)+' Hz'}); fxKnob('chorus','depth','Depth');
+fxKnob('chorus','time','Delay',{min:2,max:30,fmt:v=>v.toFixed(0)+' ms'}); fxKnob('chorus','fb','Fdback',{max:.85}); fxKnob('chorus','width','Breite');
 fxKnob('reverb','mix','Mix'); fxKnob('reverb','size','Size'); fxKnob('reverb','damp','Damp');
+fxKnob('reverb','predelay','Predelay',{min:0,max:150,fmt:v=>Math.round(v)+' ms'}); fxKnob('reverb','locut','Low Cut',LO); fxKnob('reverb','hicut','High Cut',HI); fxKnob('reverb','width','Breite');
 
 /* ---------- Controls ---------- */
 $$('[data-div]').forEach(s => { [['1/16',.25],['1/8T',1/3],['1/8',.5],['1/8.',.75],['1/4',1],['1/4.',1.5],['1/2',2]].forEach(([n,v]) => s.add(new Option(n, v))); s.onchange = () => { fx[s.dataset.div].div = +s.value; fx[s.dataset.div].on = true; syncUI(); changed(); }; });
 $$('.pw').forEach(b => b.onclick = () => { fx[b.dataset.fx].on = !fx[b.dataset.fx].on; syncUI(); changed(); });
-$('#fType').onchange = e => { fx.filter.type = e.target.value; fx.filter.on = true; syncUI(); changed(); };
+$$('[data-sel]').forEach(s => s.onchange = () => { const [n, k] = s.dataset.sel.split('.'); fx[n][k] = isNaN(+s.value) ? s.value : +s.value; fx[n].on = true; syncUI(); changed(); });
 ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'].forEach((n, i) => $('#vNote').add(new Option(n, 36 + i)));
 Object.keys(DSP.CHORDS).forEach(c => $('#vChord').add(new Option(c, c)));
-$('#vNote').onchange = e => { fx.vocoder.note = +e.target.value; fx.vocoder.on = true; syncUI(); changed(); };
-$('#vChord').onchange = e => { fx.vocoder.chord = e.target.value; fx.vocoder.on = true; syncUI(); changed(); };
 for (const v of VOICES) $('#voice').add(new Option(v.name, v.id));
 function chooseVoice(id) {
   const v = VOICES.find(x => x.id === id); S.voice = id; S.semi = v.semi; S.speed = v.speed;
   for (const k of ['vocoder','drive','delay','pingpong','tape','chorus','reverb','crush','filter']) fx[k].on = k in v.fx;
   for (const [k, val] of Object.entries(v.fx)) fx[k][k === 'drive' ? 'amount' : 'mix'] = val;
+  if ('drive' in v.fx) fx.drive.mix = Math.min(1, v.fx.drive * 2.5);
   syncUI(); changed(true);
 }
 $('#voice').onchange = e => chooseVoice(e.target.value);
@@ -81,7 +95,7 @@ function syncUI() {
   for (const k of ['host','autofit','choke']) $('#' + k).classList.toggle('on', S[k]);
   $$('.pw').forEach(b => b.classList.toggle('on', fx[b.dataset.fx].on));
   $$('[data-div]').forEach(s => s.value = fx[s.dataset.div].div);
-  $('#fType').value = fx.filter.type; $('#vNote').value = fx.vocoder.note; $('#vChord').value = fx.vocoder.chord;
+  $$('[data-sel]').forEach(s => { const [n, k] = s.dataset.sel.split('.'); s.value = fx[n][k]; });
   $('#play').textContent = playing ? '■ STOP' : '▶ PLAY'; $('#play').classList.toggle('on', playing);
   knobs.forEach(d => d());
 }
@@ -123,7 +137,7 @@ function render() {
 
 /* ---------- Wiedergabe ---------- */
 let ctx = null, src = null, t0 = 0, dur = 1, hostPhase = 0;
-function audio() { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.sampleRate !== outSr) { outSr = ctx.sampleRate; phraseDirty = true; } } ctx.resume(); return ctx; }
+function audio() { if (navigator.audioSession) navigator.audioSession.type = 'playback'; /* iPhone: auch im Lautlos-Modus */ if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.sampleRate !== outSr) { outSr = ctx.sampleRate; phraseDirty = true; } } ctx.resume(); return ctx; }
 function buffer(L, R) { const b = audio().createBuffer(2, L.length, outSr); b.getChannelData(0).set(L); b.getChannelData(1).set(R); return b; }
 function phaseNow() { if (juce) return hostPhase; return src ? ((ctx.currentTime - t0) / dur) % 1 : 0; }
 function stopSource() { if (src) { try { src.stop(); } catch (e) {} src = null; } }
@@ -153,7 +167,7 @@ const workerCode = `let tts;onmessage=async e=>{const{id,text,voice}=e.data;try{
 tts=await KokoroTTS.from_pretrained('${MODEL}',{dtype:'q8',device:'wasm',progress_callback:p=>{if(p.status==='progress')postMessage({progress:p.progress,file:p.file})}});}
 const a=await tts.generate(text,{voice});postMessage({id,audio:a.audio,sr:a.sampling_rate});}catch(err){postMessage({id,error:String(err&&err.message||err)})}};`;
 let worker = null, mainTts = null, jobs = 0, pending = new Map();
-const progress = p => say(`Stimmen-Modell wird geladen (einmalig ca. 90 MB)… ${Math.round(p)}%`);
+const progress = p => (lastProgress = Date.now()) && say(`Stimmen-Modell wird geladen (einmalig ca. 90 MB)… ${Math.round(p)}%`);
 async function synthMain(text, voice) {
   if (!mainTts) { const { KokoroTTS } = await import(LIB);
     mainTts = await KokoroTTS.from_pretrained(MODEL, { dtype:'q8', device:'wasm', progress_callback:p => p.status === 'progress' && progress(p.progress) }); }
@@ -171,21 +185,49 @@ function synth(text, voice) {
     } catch (e) { fallback(); }
   });
 }
+// Offline-Stimme (eSpeak): liegt in der Datei, braucht kein Internet und klingt robotisch
+const OFFLINE = { preacher:['m3',28,135], priestess:['f2',22,120], diva:['f3',62,160], poet:['m7',25,130], disco:['f4',55,155], acid:['m4',38,165],
+  uksoul:['m2',40,140,'en/en-rp'], whisper:['whisper',50,135], robo:['croak',35,145], ibiza:['f1',52,165,'en/en-rp'], ballroom:['f5',45,170], mc:['m1',48,170] };
+function synthOffline(text, id) {
+  const [variant, pitch, speed, voice] = OFFLINE[id];
+  const w = meSpeak.speak(text, { rawdata:'array', variant, pitch, speed, voice:voice || 'en/en-us' });
+  if (!w || w.length < 100) throw new Error('Offline-Stimme lieferte kein Audio');
+  const d = new DataView(Uint8Array.from(w).buffer), sr = d.getUint32(24, true), n = (w.length - 44) >> 1, audio = new Float32Array(n);
+  for (let i = 0; i < n; i++) audio[i] = d.getInt16(44 + i * 2, true) / 32768;
+  return { audio, sr };
+}
+let naturalFailed = false, lastProgress = 0;
+function synthNatural(text, voice) { // bricht ab, wenn lange nichts passiert
+  return new Promise((ok, fail) => {
+    lastProgress = Date.now();
+    const watch = setInterval(() => { if (Date.now() - lastProgress > 40000) { clearInterval(watch); fail(new Error('Zeitüberschreitung')); } }, 1000);
+    synth(text, voice).then(r => { clearInterval(watch); ok(r); }, e => { clearInterval(watch); fail(e); });
+  });
+}
 let busy = false;
-async function generate(thenPlay) {
-  const text = $('#text').value.trim(); if (!text || busy) return;
-  busy = true; $('#gen').disabled = true; say('Stimme wird erzeugt…');
+async function generate(thenPlay, thenChop) {
+  const text = $('#text').value.trim();
+  if (!text) return say('Bitte erst eine Phrase eingeben oder auswählen.');
+  if (busy) return say('Stimme wird noch erzeugt…');
+  busy = true; $('#gen').disabled = $('#load').disabled = true; say('Stimme wird erzeugt…');
   if (!juce) audio();
   try {
-    const r = await synth(text.toLowerCase(), VOICES.find(v => v.id === S.voice).k);
-    setSource(r.audio, r.sr, text); say('Fertig. ✂ CHOP zerlegt die Phrase in Wörter.');
+    let r = null, note = '';
+    if ($('#engine').value === 'natural' && !naturalFailed) {
+      try { r = await synthNatural(text.toLowerCase(), VOICES.find(v => v.id === S.voice).k); }
+      catch (e) { naturalFailed = true; note = ' Die natürliche Stimme ließ sich nicht laden, das ist die Offline-Stimme.'; }
+    }
+    if (!r) r = synthOffline(text.toLowerCase(), S.voice);
+    setSource(r.audio, r.sr, text);
+    if (thenChop) chop();
+    say((thenChop ? 'In den Editor geladen.' : 'Fertig.') + note);
     if (thenPlay || !juce) setPlay(true);
-  } catch (e) {
-    say('Stimme konnte nicht geladen werden (Internet nötig für den ersten Start): ' + e.message + ' – alternativ „Audio laden…“.');
-  }
-  busy = false; $('#gen').disabled = false;
+  } catch (e) { say('Fehler bei der Stimme: ' + e.message); }
+  busy = false; $('#gen').disabled = $('#load').disabled = false;
 }
 $('#gen').onclick = () => generate(false);
+$('#load').onclick = () => generate(false, true);
+$('#engine').onchange = () => { naturalFailed = false; };
 function setSource(audioData, sr, text) {
   raw = DSP.trim(Float32Array.from(audioData), sr); rawSr = sr; S.text = text || '';
   S.markers = [{ id:1, pos:0 }]; S.nextId = 2; S.chopped = false; S.arranged = false; sel = 1; phraseDirty = true; clearTimeout(timer); render();

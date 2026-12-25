@@ -27,7 +27,7 @@ for (const bars of [1, 2, 4, 8]) {
 const o = { sr, bpm: 124, bars: 2, choke: true };
 const dry = DSP.renderDry(words, [{ id: 1, a: 0, b: sr / 2 }], [{ slice: 1, step: 4, rev: true, semi: 3 }, { slice: 1, step: 31 }], o);
 const all = {
-  vocoder:{on:true,mix:1,smooth:.3,shift:0,note:45,chord:'min7'}, drive:{on:true,amount:.5}, crush:{on:true,amount:.5},
+  vocoder:{on:true,mix:1,smooth:.3,shift:0,note:45,chord:'min7'}, drive:{on:true,amount:.5}, crush:{on:true,bits:6,down:4,mix:1},
   filter:{on:true,type:'lp',cutoff:3000,res:.8}, delay:{on:true,mix:.3,fb:.5,div:.75}, pingpong:{on:true,mix:.3,fb:.5,div:.5},
   tape:{on:true,mix:.3,fb:.6,div:1}, chorus:{on:true,mix:.5,rate:1,depth:.5}, reverb:{on:true,mix:.3,size:.7,damp:.4}
 };
@@ -37,4 +37,27 @@ assert.equal(L.length, dry.length); assert.ok(L.every(Number.isFinite) && R.ever
 const peak = L.reduce((a, v) => Math.max(a, Math.abs(v)), 0); assert.ok(peak > 0.3 && peak <= 0.9, 'peak ' + peak);
 const w = DSP.wav(L, R, sr); assert.equal(w.length, 44 + L.length * 6);
 fs.writeFileSync('/tmp/hv_test.wav', w);
+// jeder neue Regler muss den Klang veraendern
+const off = { vocoder:{on:false,mix:0}, drive:{on:false}, crush:{on:false}, filter:{on:false}, delay:{on:false}, pingpong:{on:false}, tape:{on:false}, chorus:{on:false}, reverb:{on:false} };
+// mit Rauschanteil, damit auch die Zischlaut-Baender etwas zu tun haben
+let seed = 3; const src2 = dry.map(v => v + (v ? ((seed = seed * 16807 % 2147483647) / 2147483647 - .5) * .3 : 0));
+const run = (name, extra) => DSP.renderLoop(src2, Object.assign({}, off, { [name]: Object.assign({}, all[name], extra) }), o);
+const changes = {
+  vocoder:{bands:10,q:12,noise:.9,detune:1,attack:.04,wave:'square',smooth:.9,shift:7},
+  drive:{type:'fold',amount:.9,tone:1000,bias:.8,mix:.3}, crush:{bits:3,down:20,mix:.3},
+  filter:{type:'notch',slope:12,cutoff:500,res:0,drive:.8,lfoDepth:.8,mix:.4},
+  delay:{locut:800,hicut:1500,spread:.8,duck:1,fb:.1,div:.25}, pingpong:{locut:800,hicut:1500,width:0,duck:1},
+  tape:{wow:1,sat:1,locut:800,hicut:8000,duck:1}, chorus:{time:28,fb:.8,width:0,rate:4,depth:1},
+  reverb:{predelay:120,locut:1500,hicut:1000,width:0,size:.1,damp:1}
+};
+for (const [name, params] of Object.entries(changes)) {
+  const base = run(name, {});
+  for (const [k, v] of Object.entries(params)) {
+    const extra = { [k]: v }; if (name === 'filter' && k === 'lfoDepth') extra.lfoRate = 1;
+    const out = run(name, extra);
+    let diff = 0; for (let c = 0; c < 2; c++) for (let i = 0; i < out[c].length; i++) diff = Math.max(diff, Math.abs(out[c][i] - base[c][i]));
+    assert.ok(diff > 0.005, name + '.' + k + ' ohne Wirkung: ' + diff);
+    assert.ok(out[0].every(Number.isFinite) && out[1].every(Number.isFinite), name + '.' + k);
+  }
+}
 console.log('DSP-Tests bestanden');

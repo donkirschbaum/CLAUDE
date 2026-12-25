@@ -4,6 +4,8 @@ House-Vocal-Generator und Chopper: Browser-Version und AU/VST3-Plugin für macOS
 
 ## Funktionen
 - Textfeld, 12 frei erfundene Stimm-Charaktere (synthetisch, Englisch, gesprochen - kein Gesang), 200 fertige Phrasen
+- Zwei Stimm-Engines: **Sofort** (eSpeak/meSpeak, offline, robotisch) und **Natürlich** (Kokoro, Download)
+- „In den Editor laden“: erzeugt die Phrase und setzt direkt die Wort-Slices
 - Tune und Speed unabhängig voneinander
 - CHOP: ein Slice pro Wort (geschätzt, frei verschiebbar), beliebig viele weitere Slices
 - Loop-Raster: verschieben, duplizieren, reverse, pitch, mute, shuffle
@@ -15,7 +17,7 @@ House-Vocal-Generator und Chopper: Browser-Version und AU/VST3-Plugin für macOS
 Echte Sänger werden nicht nachgebildet. [Referenzliste mit 100 House-Vocals](docs/100-house-vocals.md) (nur Titel und Namen).
 
 ## Browser-Version
-`Web/index.html` in Chrome oder Edge öffnen. Beim ersten GENERATE wird Kokoro-82M (Apache 2.0, ca. 90 MB) von Hugging Face geladen; die Bibliothek kommt von jsDelivr.
+`Web/index.html` in Chrome oder Edge öffnen. Die Offline-Stimme steckt in der Datei (`Web/vendor/mespeak.bundle.js`: meSpeak 2.0.2 / eSpeak, GPL). Nur bei „Natürlich“ wird Kokoro-82M (Apache 2.0, ca. 90 MB) von Hugging Face geladen; die Bibliothek kommt von jsDelivr.
 
 ## Plugin
 GitHub → **Actions** → „Build HOUSE VOX macOS“ → letzter Lauf → unter **Artifacts** `HouseVox-macOS` laden. Anleitung: `INSTALLIEREN.txt`.

@@ -6,4 +6,4 @@ HOUSE VOX - Installation (macOS 11 oder neuer, Apple Silicon und Intel)
 3. DAW neu starten, Plug-Ins neu scannen.
 4. HOUSE VOX als INSTRUMENT auf eine Spur legen.
 
-Beim ersten GENERATE wird das Stimmen-Modell (ca. 90 MB) aus dem Internet geladen.
+Die Stimme "Sofort" funktioniert ohne Internet. "Natuerlich" laedt einmalig ca. 90 MB.
