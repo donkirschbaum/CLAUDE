@@ -1,0 +1,18 @@
+Agogik – Installation auf dem Mac
+=================================
+1. ZIP entpacken.
+2. "Install.command" doppelklicken.
+   Falls macOS blockiert: Systemeinstellungen > Datenschutz & Sicherheit > "Dennoch öffnen"
+   (die Plugins sind nicht bei Apple notarisiert).
+3. DAW neu starten, Plug-ins neu scannen.
+
+Ableton Live: Agogik (VST3) auf eine MIDI-Spur ziehen.
+Logic Pro:    "Agogik MIDI" in den MIDI-FX-Slot, oder "Agogik" als Instrument.
+
+MIDI über IAC
+- Audio-MIDI-Setup > Fenster > MIDI-Studio anzeigen > IAC-Treiber > "Gerät ist online".
+- In Agogik "Einstellungen" > "IAC für alle wählen" (oder je Playhead einen Bus) > "Testnote".
+- Ableton: beim IAC-Eingang "Track" einschalten, auf der Zielspur "MIDI From" = IAC, Monitor = In.
+- Playhead 1-8 sendet ab Werk auf Kanal 1-8.
+
+Zurückspulen/Start: Läuft die DAW, folgt Agogik ihr. Sonst startet "Play" die eigene Uhr.

@@ -1,0 +1,66 @@
+name: Build Agogik macOS (AU + AU MIDI FX + VST3)
+
+on:
+  push:
+    paths:
+      - 'Agogik/**'
+      - '.github/workflows/build-agogik.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: Agogik
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: "Configure (universal arm64 + x86_64)"
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DAG_BUILD_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --config Release -j 4
+
+      - name: Engine tests
+        run: c++ -std=c++17 -O2 -ISource Tests/EngineTest.cpp -o enginetest && ./enginetest
+
+      - name: Plugin test (state, synth, CoreMIDI port)
+        run: |
+          T=$(find build -type f -name AgogikTest -perm +111 | head -1)
+          "$T"
+
+      - name: Package (ad-hoc signed)
+        run: |
+          mkdir -p dist
+          cp -R "build/Agogik_artefacts/Release/AU/Agogik.component" dist/
+          cp -R "build/Agogik_artefacts/Release/VST3/Agogik.vst3" dist/
+          cp -R "build/Agogik_artefacts/Release/Standalone/Agogik.app" dist/
+          cp -R "build/AgogikMIDI_artefacts/Release/AU/Agogik MIDI.component" dist/
+          codesign --force --deep -s - dist/*.component dist/*.vst3 dist/*.app
+          cp INSTALLIEREN.txt packaging/Install.command dist/
+          chmod +x dist/Install.command
+          cd dist && zip -r -y ../Agogik-macOS.zip .
+
+      - name: Validate Audio Units (auval)
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R dist/*.component ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          auval -v aumu Agk1 Dnkb
+          auval -v aumi Agk2 Dnkb
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Agogik-macOS
+          path: Agogik/Agogik-macOS.zip
+
+      - name: Publish as release "agogik-latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete agogik-latest --yes --cleanup-tag || true
+          gh release create agogik-latest Agogik-macOS.zip --title "Agogik – neuester Build" --notes "Multi-Playhead-Sequencer für macOS (universal). Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: siehe INSTALLIEREN.txt im ZIP." --target "$GITHUB_SHA"
