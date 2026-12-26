@@ -2,7 +2,11 @@ name: Build macOS (AU + VST3)
 
 on:
   push:
+    branches-ignore:
+      - 'fuenfklang'
     paths-ignore:
+      - 'Fuenfklang/**'
+      - '.github/workflows/build-fuenfklang.yml'
       - 'Volta4/**'
       - '.github/workflows/build-volta4.yml'
       - 'Octo8/**'
