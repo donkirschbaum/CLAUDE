@@ -69,6 +69,33 @@ int main (int argc, char** argv)
         std::cout << "export P4: tracks=" << m2.getNumTracks() << " events=" << m2.getTrack (1)->getNumEvents() << std::endl;
     }
 
+    // external MIDI output (virtual port): host MIDI and synth must be silent, then restore
+    {
+        const bool ok = proc.setMidiOutput (ContrapunktProcessor::kVirtualPortId, "Contrapunkt Out");
+        proc.apvts.getParameter ("play")->setValueNotifyingHost (1.0f);
+        int hostEvents = 0; float lastPeak = 0;
+        for (int i = 0; i < 600; ++i) { juce::AudioBuffer<float> b (2, bs); juce::MidiBuffer m; proc.processBlock (b, m); hostEvents += m.getNumEvents(); if (i > 500) lastPeak = std::max (lastPeak, b.getMagnitude (0, bs)); }
+        juce::MemoryBlock st; proc.getStateInformation (st);
+        ContrapunktProcessor p3; p3.setStateInformation (st.getData(), (int) st.getSize());
+        std::cout << "virtual port opened=" << ok << " external=" << proc.isExternalOutputActive() << " hostEvents=" << hostEvents
+                  << " synthPeak=" << lastPeak << " restored=" << p3.getMidiOutputId() << std::endl;
+        proc.setMidiOutput ({}, {});
+        int after = 0;
+        for (int i = 0; i < 300; ++i) { juce::AudioBuffer<float> b (2, bs); juce::MidiBuffer m; proc.processBlock (b, m); after += m.getNumEvents(); }
+        std::cout << "back to internal: external=" << proc.isExternalOutputActive() << " hostEvents=" << after << std::endl;
+        proc.apvts.getParameter ("play")->setValueNotifyingHost (0.0f);
+    }
+    if (auto* e2 = proc.createEditor())
+    {
+        std::unique_ptr<juce::AudioProcessorEditor> holder (e2);
+        holder->setSize (1100, 720);
+        for (auto* c : holder->getChildren())
+            if (auto* sp = dynamic_cast<SettingsPage*> (c)) { sp->refresh(); sp->setVisible (true); sp->toFront (false); }
+        auto simg = holder->createComponentSnapshot (holder->getLocalBounds(), true, 1.0f);
+        juce::PNGImageFormat spng; auto sf = outDir.getChildFile ("contrapunkt_setup.png"); sf.deleteFile();
+        juce::FileOutputStream sos (sf); spng.writeImageToStream (simg, sos);
+    }
+
     // screenshot while "running"
     proc.apvts.getParameter ("play")->setValueNotifyingHost (1.0f);
     for (int i = 0; i < 200; ++i) { juce::AudioBuffer<float> b (2, bs); juce::MidiBuffer m; proc.processBlock (b, m); }

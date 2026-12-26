@@ -93,4 +93,12 @@ if(CP_BUILD_TESTS)
         JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
     target_link_libraries(ContrapunktTest PRIVATE juce::juce_audio_utils juce::juce_audio_formats
         juce::juce_recommended_config_flags)
+
+    juce_add_console_app(ContrapunktMidiPortTest PRODUCT_NAME "ContrapunktMidiPortTest")
+    target_sources(ContrapunktMidiPortTest PRIVATE Tests/MidiPortTest.cpp ${CP_SOURCES})
+    target_include_directories(ContrapunktMidiPortTest PRIVATE Source)
+    target_compile_definitions(ContrapunktMidiPortTest PRIVATE JucePlugin_Name="Contrapunkt" CONTRAPUNKT_MIDI_FX=0
+        JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+    target_link_libraries(ContrapunktMidiPortTest PRIVATE juce::juce_audio_utils
+        juce::juce_recommended_config_flags)
 endif()

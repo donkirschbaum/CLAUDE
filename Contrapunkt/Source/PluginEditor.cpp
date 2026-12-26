@@ -418,10 +418,111 @@ void PlayheadStrip::resized()
 }
 
 //==============================================================================
+// SettingsPage
+//==============================================================================
+static juce::String u8 (const char* s) { return juce::String (juce::CharPointer_UTF8 (s)); }
+
+SettingsPage::SettingsPage (ContrapunktProcessor& p) : proc (p)
+{
+    title.setText ("Einstellungen", juce::dontSendNotification);
+    title.setFont (juce::FontOptions (22.0f, juce::Font::bold));
+    outLabel.setText ("MIDI-Ausgang", juce::dontSendNotification);
+    status.setColour (juce::Label::textColourId, headColours[1]);
+    help.setColour (juce::Label::textColourId, dimText);
+    help.setJustificationType (juce::Justification::topLeft);
+    help.setFont (juce::FontOptions (14.0f));
+    help.setText (u8 (
+        "IAC-Treiber einrichten (einmalig)\n"
+        "1.  Audio-MIDI-Setup \xc3\xb6""ffnen > Fenster > MIDI-Studio > IAC-Treiber > \"Ger\xc3\xa4t ist online\".\n"
+        "2.  Hier den IAC-Bus als MIDI-Ausgang w\xc3\xa4hlen.\n"
+        "3.  Ableton: Einstellungen > Link/Tempo/MIDI > beim Eingang \"IAC-Treiber\" \"Track\" aktivieren.\n"
+        "4.  Neue MIDI-Spur: \"MIDI From\" = IAC-Treiber, Kanal 1-4 = Playhead 1-4, Monitor = In.\n\n"
+        "Solange ein externer Ausgang aktiv ist, sind der eingebaute Synth, der MIDI-Ausgang an die DAW\n"
+        "und die Transposition per MIDI-Taste pausiert."), juce::dontSendNotification);
+
+    for (auto* c : std::initializer_list<juce::Component*> { &title, &outLabel, &outputs, &status, &help, &rescan, &test, &close })
+        addAndMakeVisible (*c);
+
+    outputs.onChange = [this] { select (outputs.getSelectedId()); };
+    rescan.onClick = [this] { refresh(); };
+    test.onClick   = [this] { proc.sendTestNote(); };
+    close.onClick  = [this] { if (onClose) onClose(); };
+}
+
+void SettingsPage::refresh()
+{
+    devices = juce::MidiOutput::getAvailableDevices();
+    // never offer our own virtual port as a regular device
+    for (int i = devices.size(); --i >= 0;)
+        if (devices[i].name == "Contrapunkt Out") devices.remove (i);
+
+    outputs.clear (juce::dontSendNotification);
+    outputs.addItem ("Intern (DAW + eingebauter Synth)", 1);
+   #if JUCE_MAC || JUCE_LINUX
+    outputs.addItem (u8 ("Virtueller Port \"Contrapunkt Out\""), 2);
+   #endif
+    const auto current = proc.getMidiOutputId();
+    int selected = current.isEmpty() ? 1 : current == ContrapunktProcessor::kVirtualPortId ? 2 : 0;
+    for (int i = 0; i < devices.size(); ++i)
+    {
+        outputs.addItem (devices[i].name, 10 + i);
+        if (devices[i].identifier == current) selected = 10 + i;
+    }
+    outputs.setSelectedId (selected, juce::dontSendNotification);
+    updateStatus();
+}
+
+void SettingsPage::select (int id)
+{
+    if (id == 1)       proc.setMidiOutput ({}, {});
+    else if (id == 2)  proc.setMidiOutput (ContrapunktProcessor::kVirtualPortId, "Contrapunkt Out");
+    else if (id >= 10 && id - 10 < devices.size())
+        proc.setMidiOutput (devices[id - 10].identifier, devices[id - 10].name);
+    updateStatus();
+}
+
+void SettingsPage::updateStatus()
+{
+    const bool external = proc.isExternalOutputActive();
+    juce::String text;
+    if (external)                              text = "Aktiv: MIDI geht an " + proc.getMidiOutputName();
+    else if (proc.getMidiOutputId().isEmpty()) text = "Aktiv: intern";
+    else                                       text = u8 ("Nicht verf\xc3\xbcgbar: ") + proc.getMidiOutputName() + " (es wird intern gespielt)";
+    status.setText (text, juce::dontSendNotification);
+    test.setEnabled (external);
+}
+
+void SettingsPage::paint (juce::Graphics& g)
+{
+    g.fillAll (bg);
+    g.setColour (panel);
+    g.fillRoundedRectangle (getLocalBounds().reduced (20).toFloat(), 10.0f);
+}
+
+void SettingsPage::resized()
+{
+    auto r = getLocalBounds().reduced (44);
+    title.setBounds (r.removeFromTop (34));
+    r.removeFromTop (16);
+    auto row = r.removeFromTop (30);
+    outLabel.setBounds (row.removeFromLeft (110));
+    outputs.setBounds (row.removeFromLeft (360));
+    row.removeFromLeft (10);
+    rescan.setBounds (row.removeFromLeft (110));
+    row.removeFromLeft (10);
+    test.setBounds (row.removeFromLeft (140));
+    r.removeFromTop (8);
+    status.setBounds (r.removeFromTop (24));
+    r.removeFromTop (16);
+    close.setBounds (r.removeFromBottom (32).removeFromRight (110));
+    help.setBounds (r);
+}
+
+//==============================================================================
 // Editor
 //==============================================================================
 ContrapunktEditor::ContrapunktEditor (ContrapunktProcessor& p)
-    : AudioProcessorEditor (&p), proc (p), roll (p)
+    : AudioProcessorEditor (&p), proc (p), roll (p), settings (p)
 {
     lnf.setColourScheme ({ bg, panel, panelHi, juce::Colour (0xff5a6070), text, juce::Colour (0xff3fd0c9),
                            juce::Colours::white, panelHi, text });
@@ -490,8 +591,15 @@ ContrapunktEditor::ContrapunktEditor (ContrapunktProcessor& p)
         addAndMakeVisible (*strips[i]);
     }
 
+    setupBtn.setTooltip ("Einstellungen: MIDI-Ausgang (intern / IAC-Treiber)");
+    setupBtn.setColour (juce::TextButton::buttonOnColourId, headColours[1].darker (0.45f));
+    setupBtn.onClick = [this] { settings.refresh(); settings.setVisible (true); settings.toFront (true); };
+    addAndMakeVisible (setupBtn);
+    addChildComponent (settings);
+    settings.onClose = [this] { settings.setVisible (false); };
+
     setResizable (true, true);
-    setResizeLimits (900, 620, 2000, 1400);
+    setResizeLimits (980, 620, 2000, 1400);
     setSize (1100, 720);
     startTimerHz (5);
 }
@@ -499,6 +607,7 @@ ContrapunktEditor::ContrapunktEditor (ContrapunktProcessor& p)
 void ContrapunktEditor::timerCallback()
 {
     // Tempo comes from the DAW while Host Sync is on: show it, lock the slider
+    setupBtn.setToggleState (proc.isExternalOutputActive(), juce::dontSendNotification);
     const bool hostTempo = proc.isHostTempoActive();
     bpm.slider.setEnabled (! hostTempo);
     bpm.label.setText (hostTempo ? "Host" : "Tempo", juce::dontSendNotification);
@@ -554,6 +663,7 @@ void ContrapunktEditor::paint (juce::Graphics& g)
 
 void ContrapunktEditor::resized()
 {
+    settings.setBounds (getLocalBounds());
     auto r = getLocalBounds().reduced (10);
 
     // --- header row 1: transport & scale
@@ -605,6 +715,8 @@ void ContrapunktEditor::resized()
     {
         b->setBounds (tools.removeFromLeft (b == &rotL || b == &rotR ? 32 : 66).reduced (2, 2));
     }
+    tools.removeFromLeft (8);
+    setupBtn.setBounds (tools.removeFromLeft (74).reduced (2, 2));
     dragAll->setBounds (tools.removeFromRight (130).reduced (2, 1));
     tools.removeFromRight (4);
     exportBars.setBounds (tools.removeFromRight (86).reduced (2, 2));

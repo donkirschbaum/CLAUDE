@@ -1,6 +1,7 @@
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_audio_devices/juce_audio_devices.h>
 #include "Sequencer.h"
 #include "Synth.h"
 
@@ -12,10 +13,11 @@ class ContrapunktProcessor : public juce::AudioProcessor
 {
 public:
     ContrapunktProcessor();
-    ~ContrapunktProcessor() override = default;
+    ~ContrapunktProcessor() override;
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
-    void releaseResources() override {}
+    void releaseResources() override { silenceExternal(); }
+    void processBlockBypassed (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
     bool isBusesLayoutSupported (const BusesLayout&) const override;
     using AudioProcessor::processBlock;
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
@@ -50,6 +52,15 @@ public:
 
     juce::AudioProcessorValueTreeState apvts;
 
+    //==============================================================================
+    // MIDI output routing (message thread). Empty id = internal (host MIDI out + synth).
+    static constexpr const char* kVirtualPortId = "virtual";
+    bool setMidiOutput (const juce::String& id, const juce::String& name);
+    juce::String getMidiOutputId() const   { return midiOutId; }
+    juce::String getMidiOutputName() const { return midiOutName; }
+    bool isExternalOutputActive() const    { return externalActive.load(); }
+    void sendTestNote();
+
     static juce::StringArray rateNames();
     static double rateValue (int index);
     static std::pair<int,int> rateFraction (int index);
@@ -81,6 +92,14 @@ private:
     std::atomic<int> keyTranspose { 0 };
     std::atomic<double> lastHostBpm { 0.0 };
     std::atomic<bool> hostTempoActive { false };
+
+    void silenceExternal();
+
+    juce::SpinLock midiOutLock;                      // guards midiOut against the audio thread
+    std::unique_ptr<juce::MidiOutput> midiOut;
+    std::atomic<bool> externalActive { false };
+    std::atomic<bool> externalPanic { false };
+    juce::String midiOutId, midiOutName;
 
     std::vector<float> monoScratch;
     std::array<cp::SeqEvent, 2048> synthEvents {};

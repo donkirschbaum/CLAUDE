@@ -32,6 +32,15 @@ MIDI-Spuren in die DAW holen ("MIDI -> DAW")
 - "Export": Länge der Datei. "Auto" = so lange, bis alle Playheads wieder gemeinsam am Anfang sind.
 - Klick (statt Ziehen) speichert die .mid-Datei. Kopien liegen auch in ~/Musik/Contrapunkt.
 
+MIDI über den IAC-Treiber (Taste "Setup")
+- Einmalig: Audio-MIDI-Setup > Fenster > MIDI-Studio > IAC-Treiber > "Gerät ist online".
+- In Contrapunkt "Setup" öffnen und als MIDI-Ausgang den IAC-Bus wählen. "Testnote senden" prüft die Verbindung.
+- Ableton: Einstellungen > Link/Tempo/MIDI > beim Eingang "IAC-Treiber" "Track" einschalten.
+  Neue MIDI-Spur: "MIDI From" = IAC-Treiber, Kanal 1–4 = Playhead 1–4, Monitor = In.
+- Alternative ohne IAC: "Virtueller Port Contrapunkt Out" wählen; er erscheint in Ableton als Eingang.
+- Mit externem Ausgang sind eingebauter Synth, DAW-MIDI-Ausgang und Transposition per MIDI-Taste pausiert.
+- Zurück: "Intern (DAW + eingebauter Synth)" wählen. Die Wahl wird im Projekt gespeichert.
+
 Tempo
 - "Host Sync" an: Tempo und Position kommen von der DAW (Tempo-Regler gesperrt).
 - "Host Sync" aus: eigenes Tempo über den Regler; startet mit der DAW oder mit "Play".

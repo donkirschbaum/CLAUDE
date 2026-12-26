@@ -110,6 +110,28 @@ private:
 };
 
 //==============================================================================
+/** Overlay page: choose where the generated MIDI goes. */
+class SettingsPage : public juce::Component
+{
+public:
+    explicit SettingsPage (ContrapunktProcessor&);
+    void refresh();
+    void paint (juce::Graphics&) override;
+    void resized() override;
+    std::function<void()> onClose;
+
+private:
+    void select (int itemId);
+    void updateStatus();
+
+    ContrapunktProcessor& proc;
+    juce::Label title, outLabel, status, help;
+    juce::ComboBox outputs;
+    juce::TextButton rescan { "Neu suchen" }, test { "Testnote senden" }, close { "Fertig" };
+    juce::Array<juce::MidiDeviceInfo> devices;
+};
+
+//==============================================================================
 class ContrapunktEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
 public:
@@ -153,6 +175,8 @@ private:
 
     PianoRoll roll;
     juce::String tempoReadout;
+    juce::TextButton setupBtn { "Setup" };
+    SettingsPage settings;
     std::unique_ptr<PlayheadStrip> strips[cp::kNumPlayheads];
 
     std::unique_ptr<BA> playAtt, hostAtt, keyAtt, synthAtt;

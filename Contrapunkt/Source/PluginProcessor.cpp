@@ -89,6 +89,105 @@ ContrapunktProcessor::ContrapunktProcessor()
     loadDefaultPattern();
 }
 
+ContrapunktProcessor::~ContrapunktProcessor() { setMidiOutput ({}, {}); }
+
+//==============================================================================
+static void sendAllOff (juce::MidiOutput& out)
+{
+    for (int ch = 1; ch <= 16; ++ch)
+    {
+        out.sendMessageNow (juce::MidiMessage::allNotesOff (ch));
+        // some instruments ignore CC 123, so release every key explicitly
+        for (int n = 0; n < 128; ++n)
+            out.sendMessageNow (juce::MidiMessage::noteOff (ch, n));
+    }
+}
+
+bool ContrapunktProcessor::setMidiOutput (const juce::String& id, const juce::String& name)
+{
+    std::unique_ptr<juce::MidiOutput> next;
+    juce::String nextId = id, nextName = name;
+
+    // detach the old port first so the audio thread can no longer use it
+    std::unique_ptr<juce::MidiOutput> old;
+    {
+        const juce::SpinLock::ScopedLockType sl (midiOutLock);
+        old = std::move (midiOut);
+    }
+    if (old != nullptr)
+    {
+        old->stopBackgroundThread();
+        old->clearAllPendingMessages();
+        sendAllOff (*old);
+        old.reset();
+    }
+
+    if (id == kVirtualPortId)
+    {
+       #if JUCE_MAC || JUCE_LINUX
+        next = juce::MidiOutput::createNewDevice ("Contrapunkt Out");
+       #endif
+    }
+    else if (id.isNotEmpty())
+    {
+        const auto devices = juce::MidiOutput::getAvailableDevices();
+        for (const auto& d : devices)
+            if (d.identifier == id) { next = juce::MidiOutput::openDevice (d.identifier); nextName = d.name; break; }
+
+        if (next == nullptr) // identifiers can change between sessions: match by name
+            for (const auto& d : devices)
+                if (d.name == name) { next = juce::MidiOutput::openDevice (d.identifier); nextId = d.identifier; break; }
+    }
+
+    const bool ok = id.isEmpty() || next != nullptr;
+    midiOutId = nextId;
+    midiOutName = nextName;
+    externalActive = next != nullptr;
+    externalPanic = true; // release notes still held on the previous route
+
+    if (next != nullptr)
+    {
+        next->startBackgroundThread();
+        const juce::SpinLock::ScopedLockType sl (midiOutLock);
+        midiOut = std::move (next);
+    }
+    return ok;
+}
+
+void ContrapunktProcessor::silenceExternal()
+{
+    const juce::SpinLock::ScopedLockType sl (midiOutLock);
+    if (midiOut != nullptr)
+    {
+        midiOut->clearAllPendingMessages();
+        sendAllOff (*midiOut);
+    }
+}
+
+void ContrapunktProcessor::sendTestNote()
+{
+    const juce::SpinLock::ScopedLockType sl (midiOutLock);
+    if (midiOut == nullptr) return;
+    juce::MidiBuffer b;
+    b.addEvent (juce::MidiMessage::noteOn (1, 60, (juce::uint8) 100), 0);
+    b.addEvent (juce::MidiMessage::noteOff (1, 60), 500);
+    midiOut->sendBlockOfMessages (b, juce::Time::getMillisecondCounter() + 1.0, 1000.0);
+}
+
+void ContrapunktProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
+{
+    if (running.exchange (false))
+    {
+        engine.allNotesOff ([&] (const cp::SeqEvent& e)
+        {
+            midi.addEvent (juce::MidiMessage::noteOff (e.channel, e.pitch), 0);
+        });
+        synth.allOff();
+        silenceExternal();
+    }
+    AudioProcessor::processBlockBypassed (buffer, midi);
+}
+
 void ContrapunktProcessor::loadDefaultPattern()
 {
     // An original little subject in C minor (two bars of 16ths, 32 steps)
@@ -196,7 +295,10 @@ void ContrapunktProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
 
     // --- incoming MIDI: key transposition or pass-through
     juce::MidiBuffer out;
-    const bool keyFollow = get ("keyfollow") > 0.5f;
+    // With an external port everything generated goes there instead of to the host. Incoming
+    // MIDI is ignored then, so an IAC port routed back to this track cannot create a loop.
+    const bool external = externalActive.load();
+    const bool keyFollow = get ("keyfollow") > 0.5f && ! external;
     for (const auto meta : midi)
     {
         const auto m = meta.getMessage();
@@ -236,7 +338,7 @@ void ContrapunktProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
    #if CONTRAPUNKT_MIDI_FX
     const bool useSynth = false;
    #else
-    const bool useSynth = get ("synth") > 0.5f;
+    const bool useSynth = get ("synth") > 0.5f && ! external;
    #endif
     synth.setParams (get ("bright"), get ("release"), get ("volume"));
 
@@ -268,7 +370,35 @@ void ContrapunktProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
                         [&] (const cp::SeqEvent& e) { emitEvent (e, out, toSynth); });
     }
 
-    midi.swapWith (out);
+    if (externalPanic.exchange (false))
+    {
+        synth.allOff();
+        if (! external)
+            for (int ch = 1; ch <= 16; ++ch)
+                out.addEvent (juce::MidiMessage::allNotesOff (ch), 0);
+    }
+
+    if (external)
+    {
+        // generated notes only (no pass-through)
+        juce::MidiBuffer ext;
+        for (int i = 0; i < numSynthEvents; ++i)
+        {
+            const auto& e = synthEvents[(size_t) i];
+            ext.addEvent (e.velocity > 0.0f
+                              ? juce::MidiMessage::noteOn (e.channel, e.pitch, (juce::uint8) juce::jlimit (1, 127, juce::roundToInt (e.velocity * 127.0f)))
+                              : juce::MidiMessage::noteOff (e.channel, e.pitch),
+                          e.sampleOffset);
+        }
+        const juce::SpinLock::ScopedTryLockType tl (midiOutLock);
+        if (tl.isLocked() && midiOut != nullptr && ! ext.isEmpty())
+            midiOut->sendBlockOfMessages (ext, juce::Time::getMillisecondCounter() + 1.0, getSampleRate());
+        midi.clear();
+    }
+    else
+    {
+        midi.swapWith (out);
+    }
 
     // --- render synth sample-accurately
     if (buffer.getNumChannels() > 0)
@@ -317,6 +447,8 @@ void ContrapunktProcessor::getStateInformation (juce::MemoryBlock& dest)
         pt.appendChild (nt, nullptr);
     }
     state.appendChild (pt, nullptr);
+    state.setProperty ("midiOutId", midiOutId, nullptr);
+    state.setProperty ("midiOutName", midiOutName, nullptr);
 
     if (auto xml = state.createXml())
         copyXmlToBinary (*xml, dest);
@@ -332,6 +464,7 @@ void ContrapunktProcessor::setStateInformation (const void* data, int size)
     auto pt = state.getChildWithName ("PATTERN");
     state.removeChild (pt, nullptr);
     apvts.replaceState (state);
+    setMidiOutput (state.getProperty ("midiOutId").toString(), state.getProperty ("midiOutName").toString());
 
     if (pt.isValid())
     {
