@@ -248,6 +248,9 @@ h2.legend.coll.open .chev{transform:rotate(90deg)}
       <button class="chip" id="seqRand">random</button>
       <button class="mini" id="seqOctM">oct −</button><button class="mini" id="seqOctP">oct +</button>
     </div>
+    <div class="seqh">
+      <span class="legend">sequenz-preset</span><select class="sel" id="seqPreset" style="max-width:420px"></select>
+    </div>
     <div class="slist" id="steps"><div class="sr sh"><span></span><span>#</span><span>gate</span><span>note</span><span>vel</span><span>value (stpseq)</span><span></span></div></div>
     <div class="hint">gate: rest → note → tie (legato, gebunden an den nächsten Step) · vel 0–7 · value 0–15 ist die Modulationsquelle „stpseq“</div>
   </div>
@@ -1281,7 +1284,7 @@ strip('modw',false,v=>send({t:'mw',v}));
 
 /* jam */
 const jamBtns=[document.getElementById('jam'),document.getElementById('jam2')];
-function seqCategory(){if(ui.cat!==1){ui.lastPage[0]=ui.page;ui.cat=1;}ui.load=false;ui.page=0;ui.cursor=0;ui.edit=false;dirty=true;}
+function seqCategory(){if(ui.cat!==1){ui.lastPage[0]=ui.page;ui.cat=1;}ui.load=false;ui.page=0;ui.cursor=0;ui.edit=false;if(P.mode!==2){P.mode=2;patchDirty=true;}dirty=true;}
 function setJam(on){ui.jam=on;jamBtns.forEach(b=>b.classList.toggle('on',on));send({t:'jam',on});if(on)seqCategory();if(on)showMsg("  let's jam!",'  '+LB.mode[P.mode]+' running',800);}
 jamBtns.forEach(b=>b.addEventListener('click',()=>{if(ui.learn){learnPick('jam',null);return;}if(!audioOn)ensureAudio();if(audioOn&&!powered){powered=true;unlock();setPowerUI();}setJam(!ui.jam);}));
 
@@ -1455,6 +1458,13 @@ function randomProgram(){
  const el=plist.querySelector('[data-i="'+i+'"]');if(el)el.scrollIntoView({block:'nearest'});
 }
 document.getElementById('seqRand').onclick=e=>{e.stopPropagation();randomSequence();};
+/* sequence presets: every distinct sequence in the bank, loaded into the current sound (patch stays) */
+const SEQS=[];const seqIdx=new Map();
+FACT.forEach((f,i)=>{if(!f.s||seqIdx.has(f.s))return;seqIdx.set(f.s,SEQS.length);SEQS.push({i,name:f.name,src:f.src.replace('Community: ','by ').replace('Werk: ','Werk · ')});});
+const seqPresetSel=document.getElementById('seqPreset');
+seqPresetSel.add(new Option('— sequenz wählen ('+SEQS.length+') —',''));
+SEQS.forEach((s,k)=>seqPresetSel.add(new Option((k+1)+'. '+s.name+'  ['+s.src+']',k)));
+seqPresetSel.onchange=e=>{e.stopPropagation();const k=seqPresetSel.value;if(k==='')return;const s=SEQS[+k];const np=progPatch(s.i);if(!np||!np.hasSteps){showMsg('no sequence','  in this preset',1000);return;}P.steps=np.steps;P.len=np.len;patchDirty=dirty=true;showMsg('sequence',' '+(+k+1)+' '+s.name,1100);};
 document.getElementById('mtxRand').onclick=e=>{e.stopPropagation();randomMatrix();};
 document.getElementById('prgRand').onclick=e=>{e.stopPropagation();randomProgram();};
 /* host sync button (plugin) */
