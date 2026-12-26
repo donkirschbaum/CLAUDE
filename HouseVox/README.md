@@ -3,9 +3,12 @@
 House-Vocal-Generator und Chopper: Browser-Version und AU/VST3-Plugin für macOS, beide mit derselben Oberfläche.
 
 ## Funktionen
-- Textfeld, 12 frei erfundene Stimm-Charaktere (synthetisch, Englisch, gesprochen - kein Gesang), 200 fertige Phrasen
+- Textfeld, 28 frei erfundene Stimm-Charaktere (synthetisch, Englisch, gesprochen - kein Gesang), 200 fertige Phrasen
 - Zwei Stimm-Engines: **Sofort** (eSpeak/meSpeak, offline, robotisch) und **Natürlich** (Kokoro, Download)
 - „In den Editor laden“: erzeugt die Phrase und setzt direkt die Wort-Slices
+- Optional ElevenLabs mit eigenem API-Key (kostenpflichtiger Dienst)
+- Granulator (Live/Freeze/Scan), Zufallsknopf je Effekt
+- Slices im Raster stauchen und dehnen (Tonhöhe bleibt)
 - Tune und Speed unabhängig voneinander
 - CHOP: ein Slice pro Wort (geschätzt, frei verschiebbar), beliebig viele weitere Slices
 - Loop-Raster: verschieben, duplizieren, reverse, pitch, mute, shuffle

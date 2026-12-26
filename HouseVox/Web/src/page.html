@@ -25,7 +25,7 @@ select,input{padding:5px}
 textarea{width:100%;height:62px;padding:8px;font-size:15px;resize:vertical;user-select:text;-webkit-user-select:text}
 #voiceCard{width:220px;--c:var(--y)}#voiceCard select{width:100%;margin-bottom:6px}
 #textCard{flex:1;min-width:320px;--c:var(--p)}
-#tuneCard{--c:var(--o);width:150px}#vocCard{--c:var(--v);width:250px}#engine{width:100%}
+#tuneCard{--c:var(--o);width:150px}#vocCard{--c:var(--v);width:250px}#engine,#eleven input,#eleven select{width:100%}#eleven input,#eleven select{margin-top:6px}[hidden]{display:none!important}.dice{position:absolute;right:0;padding:0 3px;background:none;border:0;font-size:14px}#grain{flex:1 1 100%}
 #mid{display:flex;gap:8px;flex-wrap:wrap}
 #transport{width:150px;display:flex;flex-direction:column;gap:6px}
 #transport .seg{display:flex;gap:3px}#transport .seg button{flex:1;padding:5px 0}
@@ -52,12 +52,12 @@ details{background:var(--card2);border:1px solid var(--line);border-radius:6px;p
   <button id="import">Audio laden…</button><input id="file" type="file" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a" hidden></header>
 
  <div class="row">
-  <div class="card" id="voiceCard"><h2>VOICE</h2><select id="voice"></select><div id="voiceStyle" style="color:var(--mut);margin-bottom:8px"></div><button id="gen" class="big" style="width:100%">GENERATE</button><select id="engine" title="Stimm-Engine" style="margin:6px 0 0"><option value="offline">Sofort (offline, robotisch)</option><option value="natural">Natürlich (lädt 90 MB)</option></select></div>
+  <div class="card" id="voiceCard"><h2>VOICE</h2><select id="voice"></select><div id="voiceStyle" style="color:var(--mut);margin-bottom:8px"></div><button id="gen" class="big" style="width:100%">GENERATE</button><select id="engine" title="Stimm-Engine" style="margin:6px 0 0"><option value="natural">Natürlich (lädt 90 MB)</option><option value="offline">Sofort (offline, robotisch)</option><option value="eleven">ElevenLabs (eigener Key)</option></select><div id="eleven" hidden><input id="elKey" type="password" placeholder="ElevenLabs API-Key" autocomplete="off"><select id="elVoice"></select></div></div>
   <div class="card" id="textCard"><h2>PHRASE</h2><textarea id="text" spellcheck="false">Jack your body to the beat</textarea>
    <div class="tools"><select id="phrases" style="flex:1;min-width:180px"></select><button id="dice">🎲 Zufall</button></div>
    <button id="load" class="big" style="width:100%;margin-top:6px;border-color:var(--p)">⤓ IN DEN EDITOR LADEN</button></div>
   <div class="card" id="tuneCard"><h2>TUNE / SPEED</h2><div class="knobs" id="kTune"></div></div>
-  <div class="card" id="vocCard"><h2><button class="pw" data-fx="vocoder"></button>VOCODER</h2><div class="knobs" data-knobs="vocoder"></div>
+  <div class="card" id="vocCard"><h2><button class="pw" data-fx="vocoder"></button>VOCODER<button class="dice" data-rnd="vocoder" title="Zufall">🎲</button></h2><div class="knobs" data-knobs="vocoder"></div>
    <div class="tools" style="justify-content:center"><select data-sel="vocoder.wave" title="Wellenform"><option value="saw">Sägezahn</option><option value="square">Rechteck</option><option value="pulse">Puls</option></select><select id="vNote" data-sel="vocoder.note" title="Grundton"></select><select id="vChord" data-sel="vocoder.chord" title="Akkord"></select></div></div>
  </div>
 
@@ -75,22 +75,24 @@ details{background:var(--card2);border:1px solid var(--line);border-radius:6px;p
   </div>
   <div class="card" id="editor"><h2>SLICE EDITOR</h2>
    <canvas id="wave"></canvas>
-   <div class="tools"><button id="addSlice">+ Slice</button><button id="delSlice">− Slice</button><span class="hint">Doppelklick = neuer Slice · Linien ziehen · Slice antippen = vorhören</span></div>
+   <div class="tools"><button id="addSlice">+ Slice</button><button id="delSlice">− Slice</button><span class="hint">Doppelklick = neuer Slice · Linien ziehen · Slice antippen = vorhören · Block am rechten Rand ziehen = dehnen</span></div>
    <canvas id="grid"></canvas>
-   <div class="tools"><button id="cDup">Duplizieren</button><button id="cRev">Reverse</button><button id="cDown">Pitch −</button><button id="cUp">Pitch +</button><button id="cMute">Mute</button><button id="cDel">Löschen</button><button id="cFill">Loop füllen</button><button id="cShuffle">Shuffle</button><button id="cReset">Reset</button></div>
+   <div class="tools"><button id="cShort">Stauchen</button><button id="cLong">Dehnen</button><button id="cOrig">Originallänge</button><button id="cDup">Duplizieren</button><button id="cRev">Reverse</button><button id="cDown">Pitch −</button><button id="cUp">Pitch +</button><button id="cMute">Mute</button><button id="cDel">Löschen</button><button id="cFill">Loop füllen</button><button id="cShuffle">Shuffle</button><button id="cReset">Reset</button></div>
   </div>
   <div class="card" id="vizCard"><canvas id="viz" width="440" height="440"></canvas></div>
  </div>
 
  <div class="row rack">
-  <div class="card" style="--c:var(--o)"><h2><button class="pw" data-fx="drive"></button>DISTORT</h2><div class="knobs" data-knobs="drive"></div><select data-sel="drive.type"><option value="soft">Soft Clip</option><option value="hard">Hard Clip</option><option value="tube">Röhre</option><option value="fold">Wavefold</option></select></div>
-  <div class="card" style="--c:var(--y)"><h2><button class="pw" data-fx="crush"></button>CRUSH</h2><div class="knobs" data-knobs="crush"></div></div>
-  <div class="card" style="--c:var(--b)"><h2><button class="pw" data-fx="filter"></button>FILTER</h2><div class="knobs" data-knobs="filter"></div><div class="tools" style="justify-content:center"><select data-sel="filter.type"><option value="lp">Low Pass</option><option value="hp">High Pass</option><option value="bp">Band Pass</option><option value="notch">Notch</option></select><select data-sel="filter.slope"><option value="12">12 dB</option><option value="24">24 dB</option></select><select data-sel="filter.lfoRate" title="LFO Tempo"><option value="0.5">LFO 1/8</option><option value="1">LFO 1/4</option><option value="2">LFO 1/2</option><option value="4">LFO 1 Takt</option><option value="8">LFO 2 Takte</option></select></div></div>
-  <div class="card" style="--c:var(--v)"><h2><button class="pw" data-fx="delay"></button>DELAY</h2><div class="knobs" data-knobs="delay"></div><select data-div="delay"></select></div>
-  <div class="card" style="--c:var(--p)"><h2><button class="pw" data-fx="pingpong"></button>PING-PONG</h2><div class="knobs" data-knobs="pingpong"></div><select data-div="pingpong"></select></div>
-  <div class="card" style="--c:var(--y)"><h2><button class="pw" data-fx="tape"></button>TAPE ECHO</h2><div class="knobs" data-knobs="tape"></div><select data-div="tape"></select></div>
-  <div class="card" style="--c:var(--g)"><h2><button class="pw" data-fx="chorus"></button>CHORUS</h2><div class="knobs" data-knobs="chorus"></div></div>
-  <div class="card" style="--c:var(--b)"><h2><button class="pw" data-fx="reverb"></button>REVERB</h2><div class="knobs" data-knobs="reverb"></div></div>
+  <div class="card" id="grain" style="--c:var(--p)"><h2><button class="pw" data-fx="grain"></button>GRANULATOR<button class="dice" data-rnd="grain" title="Zufall">🎲</button></h2><div class="knobs" data-knobs="grain"></div>
+   <div class="tools" style="justify-content:center"><select data-sel="grain.mode"><option value="live">Live</option><option value="freeze">Freeze</option><option value="scan">Scan</option></select><select data-sel="grain.sync" title="Korn-Takt"><option value="0">Dichte frei</option><option value="0.125">1/32</option><option value="0.25">1/16</option><option value="0.5">1/8</option><option value="1">1/4</option></select><select data-sel="grain.scale" title="Tonleiter für Zufalls-Pitch"><option value="free">Frei</option><option value="oct">Oktaven</option><option value="fifth">Quinten</option><option value="minor">Moll</option><option value="major">Dur</option></select><select data-sel="grain.shape"><option value="hann">Weich</option><option value="tri">Dreieck</option><option value="perc">Perkussiv</option><option value="square">Hart</option></select></div></div>
+  <div class="card" style="--c:var(--o)"><h2><button class="pw" data-fx="drive"></button>DISTORT<button class="dice" data-rnd="drive" title="Zufall">🎲</button></h2><div class="knobs" data-knobs="drive"></div><select data-sel="drive.type"><option value="soft">Soft Clip</option><option value="hard">Hard Clip</option><option value="tube">Röhre</option><option value="fold">Wavefold</option></select></div>
+  <div class="card" style="--c:var(--y)"><h2><button class="pw" data-fx="crush"></button>CRUSH<button class="dice" data-rnd="crush" title="Zufall">🎲</button></h2><div class="knobs" data-knobs="crush"></div></div>
+  <div class="card" style="--c:var(--b)"><h2><button class="pw" data-fx="filter"></button>FILTER<button class="dice" data-rnd="filter" title="Zufall">🎲</button></h2><div class="knobs" data-knobs="filter"></div><div class="tools" style="justify-content:center"><select data-sel="filter.type"><option value="lp">Low Pass</option><option value="hp">High Pass</option><option value="bp">Band Pass</option><option value="notch">Notch</option></select><select data-sel="filter.slope"><option value="12">12 dB</option><option value="24">24 dB</option></select><select data-sel="filter.lfoRate" title="LFO Tempo"><option value="0.5">LFO 1/8</option><option value="1">LFO 1/4</option><option value="2">LFO 1/2</option><option value="4">LFO 1 Takt</option><option value="8">LFO 2 Takte</option></select></div></div>
+  <div class="card" style="--c:var(--v)"><h2><button class="pw" data-fx="delay"></button>DELAY<button class="dice" data-rnd="delay" title="Zufall">🎲</button></h2><div class="knobs" data-knobs="delay"></div><select data-div="delay"></select></div>
+  <div class="card" style="--c:var(--p)"><h2><button class="pw" data-fx="pingpong"></button>PING-PONG<button class="dice" data-rnd="pingpong" title="Zufall">🎲</button></h2><div class="knobs" data-knobs="pingpong"></div><select data-div="pingpong"></select></div>
+  <div class="card" style="--c:var(--y)"><h2><button class="pw" data-fx="tape"></button>TAPE ECHO<button class="dice" data-rnd="tape" title="Zufall">🎲</button></h2><div class="knobs" data-knobs="tape"></div><select data-div="tape"></select></div>
+  <div class="card" style="--c:var(--g)"><h2><button class="pw" data-fx="chorus"></button>CHORUS<button class="dice" data-rnd="chorus" title="Zufall">🎲</button></h2><div class="knobs" data-knobs="chorus"></div></div>
+  <div class="card" style="--c:var(--b)"><h2><button class="pw" data-fx="reverb"></button>REVERB<button class="dice" data-rnd="reverb" title="Zufall">🎲</button></h2><div class="knobs" data-knobs="reverb"></div></div>
  </div>
 
  <div id="export"><div id="dragTile" draggable="true">⠿ LOOP ZIEHEN (WAV)</div><button id="save">WAV speichern</button><span style="color:var(--mut)">Ziehen auf den Schreibtisch klappt in Chrome/Edge; in die DAW ziehst du direkt aus dem Plugin.</span></div>

@@ -60,4 +60,19 @@ for (const [name, params] of Object.entries(changes)) {
     assert.ok(out[0].every(Number.isFinite) && out[1].every(Number.isFinite), name + '.' + k);
   }
 }
+// Dehnen/Stauchen: Laenge folgt c.len, Tonhoehe bleibt
+for (const steps of [2, 8]) {
+  const t1 = tone(220, .5), d = DSP.renderDry(t1, [{ id:1, a:0, b:t1.length }], [{ slice:1, step:0, len:steps }], o);
+  const end = d.reduce((a, v, i) => Math.abs(v) > .01 ? i : a, 0), want = steps * DSP.stepSamples(124, sr);
+  assert.ok(Math.abs(end - want) < sr * .03, 'len ' + end / want);
+  assert.ok(Math.abs(freq(d.slice(0, Math.round(want))) - 220) < 8, 'pitch');
+}
+// Granulator: jeder Regler wirkt, Ergebnis bleibt sauber
+const grain = { on:true, mix:1, mode:'live', size:80, density:20, position:0, spray:.2, scan:.5, pitch:0, pitchRand:5, scale:'free', reverse:0, spread:.6, shape:'hann', sync:0, seed:1 };
+const gr = extra => DSP.renderLoop(src2, Object.assign({}, off, { grain:Object.assign({}, grain, extra) }), o);
+for (const [k, v, base] of [['mix',.3],['mode','freeze'],['size',300],['density',50],['position',.4],['spray',1],['scan',1.7,{mode:'scan'}],['pitch',12],['pitchRand',12],['scale','oct'],['reverse',1],['spread',0],['shape','perc'],['sync',1],['seed',99]]) {
+  const a = gr(base), b = gr(Object.assign({}, base, { [k]:v }));
+  assert.ok(b[0].every(Number.isFinite) && b[1].every(Number.isFinite), 'grain ' + k);
+  assert.ok(a[0].some((x, i) => Math.abs(x - b[0][i]) > .005), 'grain ' + k + ' ohne Wirkung');
+}
 console.log('DSP-Tests bestanden');

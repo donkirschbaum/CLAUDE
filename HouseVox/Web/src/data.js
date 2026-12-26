@@ -12,7 +12,23 @@ const VOICES = [
  {id:'robo',     name:'Robo Unit',       style:'Vocoder Maschine',   k:'am_puck',    semi:0,  speed:0.95, fx:{vocoder:.85,delay:.15}},
  {id:'ibiza',    name:'Island Host',     style:'Terrace MC',         k:'bf_emma',    semi:0,  speed:1.05, fx:{delay:.25,reverb:.25}},
  {id:'ballroom', name:'Ballroom Icon',   style:'Vogue Ansage',       k:'af_nova',    semi:-1, speed:1.10, fx:{delay:.2}},
- {id:'mc',       name:'Old School MC',   style:'Block Party',        k:'am_echo',    semi:0,  speed:1.08, fx:{drive:.2,delay:.1}}
+ {id:'mc',       name:'Old School MC',   style:'Block Party',        k:'am_echo',    semi:0,  speed:1.08, fx:{drive:.2,delay:.1}},
+ {id:'choir', name:'Sunday Choir', style:'Gospel Lead', k:'af_aoede', semi:0, speed:1.00, fx:{reverb:.18}},
+ {id:'neon', name:'Neon Vocal', style:'Electro Pop', k:'af_alloy', semi:0, speed:1.00, fx:{reverb:.18}},
+ {id:'radio', name:'Radio Host', style:'On Air', k:'af_jessica', semi:0, speed:1.00, fx:{reverb:.18}},
+ {id:'river', name:'River Flow', style:'Organic House', k:'af_river', semi:0, speed:1.00, fx:{reverb:.18}},
+ {id:'soft', name:'Soft Sister', style:'Lofi House', k:'af_sarah', semi:0, speed:1.00, fx:{reverb:.18}},
+ {id:'sky', name:'Sky High', style:'Progressive', k:'af_sky', semi:0, speed:1.00, fx:{reverb:.18}},
+ {id:'boss', name:'Warehouse Boss', style:'Tech House', k:'am_adam', semi:0, speed:1.00, fx:{reverb:.18}},
+ {id:'latedj', name:'Late Night DJ', style:'After Hours', k:'am_eric', semi:0, speed:1.00, fx:{reverb:.18}},
+ {id:'raver', name:'Young Raver', style:'Rave Call', k:'am_liam', semi:0, speed:1.00, fx:{reverb:.18}},
+ {id:'bigdaddy', name:'Big Daddy Bass', style:'Tiefe Ansage', k:'am_santa', semi:0, speed:1.00, fx:{reverb:.18}},
+ {id:'soho', name:'Soho Girl', style:'UK Garage', k:'bf_alice', semi:0, speed:1.00, fx:{reverb:.18}},
+ {id:'velvet', name:'Velvet Lounge', style:'Soulful House', k:'bf_isabella', semi:0, speed:1.00, fx:{reverb:.18}},
+ {id:'peak', name:'Peak Time Angel', style:'Vocal House', k:'bf_lily', semi:0, speed:1.00, fx:{reverb:.18}},
+ {id:'brixton', name:'Brixton Voice', style:'UK Bass', k:'bm_daniel', semi:0, speed:1.00, fx:{reverb:.18}},
+ {id:'teller', name:'Storyteller', style:'Spoken Deep', k:'bm_fable', semi:0, speed:1.00, fx:{reverb:.18}},
+ {id:'basement', name:'Basement Gent', style:'Minimal', k:'bm_lewis', semi:0, speed:1.00, fx:{reverb:.18}}
 ];
 
 // 104 handgeschriebene, zu den Charakteren passende Phrasen (8 pro + Extras)
@@ -40,7 +56,7 @@ const GEN = {
 function rng(seed){return()=>(seed=(seed*16807)%2147483647)/2147483647;}
 function randomPhrase(r=Math.random){const p=k=>GEN[k][Math.floor(r()*GEN[k].length)];return `${p('a')} ${p('b')}, ${p('c')}`;}
 function buildPhrases(){
-  const out=[];for(const v of VOICES)for(const t of CURATED[v.id])out.push({text:t,voice:v.id,type:'passend'});
+  const out=[];for(const v of VOICES)for(const t of CURATED[v.id]||[])out.push({text:t,voice:v.id,type:'passend'});
   const r=rng(1987),seen=new Set(out.map(p=>p.text));
   while(out.length<200){const t=randomPhrase(r);if(!seen.has(t)){seen.add(t);out.push({text:t,voice:null,type:'zufall'});}}
   return out;

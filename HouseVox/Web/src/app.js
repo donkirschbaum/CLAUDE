@@ -5,6 +5,7 @@ if (juce) document.body.classList.add('plugin');
 const clamp = DSP.clamp, say = t => { $('#status').textContent = t; };
 
 const fx = {
+  grain:{on:false,mix:.6,mode:'live',size:80,density:20,position:0,spray:.2,scan:.5,pitch:0,pitchRand:0,scale:'oct',reverse:0,spread:.6,shape:'hann',sync:0,seed:1},
   vocoder:{on:false,mix:.85,smooth:.25,shift:0,note:45,chord:'min7',bands:22,q:6,noise:.35,detune:.35,attack:.003,wave:'saw'},
   drive:{on:false,type:'soft',amount:.3,tone:16000,bias:0,mix:1}, crush:{on:false,bits:8,down:3,mix:1},
   filter:{on:false,type:'lp',slope:24,cutoff:6000,res:.2,drive:0,lfoRate:4,lfoDepth:0,mix:1},
@@ -14,7 +15,8 @@ const fx = {
   chorus:{on:false,mix:.5,rate:.8,depth:.5,time:12,fb:0,width:1},
   reverb:{on:true,mix:.18,size:.6,damp:.4,predelay:0,locut:20,hicut:16000,width:1}
 };
-const S = { voice:'preacher', semi:-2, speed:.9, text:'', bpm:124, bars:2, autofit:true, choke:true, host:false, master:1,
+const isPhone = navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 600;
+const S = { engine:isPhone && !juce ? 'offline' : 'natural', voice:'preacher', semi:0, speed:1, text:'', bpm:124, bars:2, autofit:true, choke:true, host:false, master:1,
   chopped:false, arranged:false, markers:[{id:1,pos:0}], clips:[], nextId:2 };
 let raw = null, rawSr = 24000, outSr = 48000, phrase = null, slices = [], loop = null, playing = false, sel = 1, selClip = -1;
 
@@ -37,7 +39,9 @@ function knob(parent, label, o) {
   d.ondblclick = () => set(o.def);
   knobs.push(draw); draw();
 }
+const ranges = {};
 function fxKnob(name, key, label, extra = {}) {
+  (ranges[name] = ranges[name] || []).push(Object.assign({ key, min:0, max:1 }, extra));
   const el = $(`[data-knobs="${name}"]`);
   knob(el, label, Object.assign({ min:0, max:1, def:fx[name][key], get:() => fx[name][key], set:v => { fx[name][key] = v; if (!fx[name].on) { fx[name].on = true; syncUI(); } } }, extra));
 }
@@ -56,10 +60,37 @@ fxKnob('filter','cutoff','Freq',{min:80,max:16000,log:true,fmt:hz}); fxKnob('fil
 fxKnob('filter','lfoDepth','LFO Tiefe'); fxKnob('filter','mix','Mix');
 for (const n of ['delay','pingpong','tape']) { fxKnob(n,'mix','Mix',{max:.8}); fxKnob(n,'fb','Fdback',{max:.9}); fxKnob(n,'locut','Low Cut',LO); fxKnob(n,'hicut','High Cut',HI); fxKnob(n,'duck','Ducking'); }
 fxKnob('delay','spread','Spread'); fxKnob('pingpong','width','Breite'); fxKnob('tape','wow','Wow'); fxKnob('tape','sat','Sättig.');
+fxKnob('grain','mix','Mix'); fxKnob('grain','size','Korn',{min:10,max:400,log:true,fmt:v=>Math.round(v)+' ms'}); fxKnob('grain','density','Dichte',{min:2,max:60,log:true,fmt:v=>Math.round(v)+'/s'});
+fxKnob('grain','position','Position',{fmt:pct}); fxKnob('grain','spray','Spray'); fxKnob('grain','scan','Scan',{max:2,fmt:v=>v.toFixed(2)+'×'});
+fxKnob('grain','pitch','Pitch',{min:-24,max:24,step:1,fmt:v=>(v>0?'+':'')+v+' st'}); fxKnob('grain','pitchRand','Pitch Zuf.',{min:0,max:24,step:1,fmt:v=>'±'+v});
+fxKnob('grain','reverse','Reverse'); fxKnob('grain','spread','Stereo');
 fxKnob('chorus','mix','Mix'); fxKnob('chorus','rate','Rate',{min:.1,max:5,log:true,fmt:v=>v.toFixed(1)+' Hz'}); fxKnob('chorus','depth','Depth');
 fxKnob('chorus','time','Delay',{min:2,max:30,fmt:v=>v.toFixed(0)+' ms'}); fxKnob('chorus','fb','Fdback',{max:.85}); fxKnob('chorus','width','Breite');
 fxKnob('reverb','mix','Mix'); fxKnob('reverb','size','Size'); fxKnob('reverb','damp','Damp');
 fxKnob('reverb','predelay','Predelay',{min:0,max:150,fmt:v=>Math.round(v)+' ms'}); fxKnob('reverb','locut','Low Cut',LO); fxKnob('reverb','hicut','High Cut',HI); fxKnob('reverb','width','Breite');
+
+/* ---------- Zufall je Effekt ---------- */
+const rand = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0];
+function randomize(name) {
+  const f = fx[name], mixes = { vocoder:[.5,1], drive:[.4,1], crush:[.3,1], filter:[.6,1], grain:[.4,.9] };
+  for (const r of ranges[name] || []) {
+    let a = r.min, b = r.max;
+    if (r.key === 'mix') [a, b] = mixes[name] || [.2, .5];
+    else if (r.key === 'fb') b = Math.min(b, .7);
+    else if (r.key === 'locut') [a, b] = [20, 600];
+    else if (r.key === 'hicut') [a, b] = [2000, 16000];
+    else if (r.key === 'cutoff') [a, b] = f.type === 'hp' ? [80, 1500] : [400, 12000];
+    else if (r.key === 'tone') a = 2000;
+    let v = r.log ? a * Math.pow(b / a, Math.random()) : rand(a, b);
+    if (r.step) v = Math.round(v / r.step) * r.step;
+    f[r.key] = v;
+  }
+  $$(`[data-sel^="${name}."]`).forEach(el => { const k = el.dataset.sel.split('.')[1], v = pick([...el.options]).value; f[k] = isNaN(+v) ? v : +v; });
+  const d = $(`[data-div="${name}"]`); if (d) f.div = +pick([...d.options].slice(0, 6)).value;
+  if (name === 'grain') f.seed = 1 + Math.random() * 1e6 | 0;
+  f.on = true; syncUI(); changed();
+}
+$$('.dice').forEach(b => b.onclick = () => randomize(b.dataset.rnd));
 
 /* ---------- Controls ---------- */
 $$('[data-div]').forEach(s => { [['1/16',.25],['1/8T',1/3],['1/8',.5],['1/8.',.75],['1/4',1],['1/4.',1.5],['1/2',2]].forEach(([n,v]) => s.add(new Option(n, v))); s.onchange = () => { fx[s.dataset.div].div = +s.value; fx[s.dataset.div].on = true; syncUI(); changed(); }; });
@@ -69,7 +100,9 @@ $$('[data-sel]').forEach(s => s.onchange = () => { const [n, k] = s.dataset.sel.
 Object.keys(DSP.CHORDS).forEach(c => $('#vChord').add(new Option(c, c)));
 for (const v of VOICES) $('#voice').add(new Option(v.name, v.id));
 function chooseVoice(id) {
-  const v = VOICES.find(x => x.id === id); S.voice = id; S.semi = v.semi; S.speed = v.speed;
+  const v = VOICES.find(x => x.id === id); S.voice = id;
+  // Natuerliche Stimmen nicht nachtraeglich verbiegen: das Sprechtempo macht das Modell selbst
+  const offline = S.engine === 'offline'; S.semi = offline ? v.semi : 0; S.speed = offline ? v.speed : 1;
   for (const k of ['vocoder','drive','delay','pingpong','tape','chorus','reverb','crush','filter']) fx[k].on = k in v.fx;
   for (const [k, val] of Object.entries(v.fx)) fx[k][k === 'drive' ? 'amount' : 'mix'] = val;
   if ('drive' in v.fx) fx.drive.mix = Math.min(1, v.fx.drive * 2.5);
@@ -91,6 +124,7 @@ $('#choke').onclick = () => { S.choke = !S.choke; syncUI(); changed(); };
 
 function syncUI() {
   $('#voice').value = S.voice; const v = VOICES.find(x => x.id === S.voice); $('#voiceStyle').textContent = v.style + ' · synthetisch';
+  $('#engine').value = S.engine; $('#eleven').hidden = S.engine !== 'eleven'; $('#voice').hidden = S.engine === 'eleven';
   $('#bpm').value = +S.bpm.toFixed(1); $$('#bars button').forEach(b => b.classList.toggle('on', +b.textContent === S.bars));
   for (const k of ['host','autofit','choke']) $('#' + k).classList.toggle('on', S[k]);
   $$('.pw').forEach(b => b.classList.toggle('on', fx[b.dataset.fx].on));
@@ -163,31 +197,32 @@ function audition(i) {
 
 /* ---------- Sprachsynthese (Kokoro, laeuft lokal im Browser) ---------- */
 const LIB = 'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js', MODEL = 'onnx-community/Kokoro-82M-v1.0-ONNX';
-const workerCode = `let tts;onmessage=async e=>{const{id,text,voice}=e.data;try{if(!tts){const{KokoroTTS}=await import('${LIB}');
-tts=await KokoroTTS.from_pretrained('${MODEL}',{dtype:'q8',device:'wasm',progress_callback:p=>{if(p.status==='progress')postMessage({progress:p.progress,file:p.file})}});}
-const a=await tts.generate(text,{voice});postMessage({id,audio:a.audio,sr:a.sampling_rate});}catch(err){postMessage({id,error:String(err&&err.message||err)})}};`;
+const workerCode = `let tts;onmessage=async e=>{const{id,text,voice,speed}=e.data;try{if(!tts){const{KokoroTTS}=await import('${LIB}');
+tts=await KokoroTTS.from_pretrained('${MODEL}',{dtype:'q8',device:'wasm',progress_callback:p=>{if(p.status==='progress'&&/onnx/.test(p.file))postMessage({progress:p.progress,file:p.file})}});}
+const a=await tts.generate(text,{voice,speed});postMessage({id,audio:a.audio,sr:a.sampling_rate});}catch(err){postMessage({id,error:String(err&&err.message||err)})}};`;
 let worker = null, mainTts = null, jobs = 0, pending = new Map();
-const progress = p => (lastProgress = Date.now()) && say(`Stimmen-Modell wird geladen (einmalig ca. 90 MB)… ${Math.round(p)}%`);
-async function synthMain(text, voice) {
+const progress = p => (lastProgress = Date.now()) && say(`Stimmen-Modell wird geladen (einmalig ca. 90 MB)… ${Math.round(p)}%${p >= 99.5 ? ' – Stimme wird berechnet…' : ''}`);
+async function synthMain(text, voice, speed) {
   if (!mainTts) { const { KokoroTTS } = await import(LIB);
-    mainTts = await KokoroTTS.from_pretrained(MODEL, { dtype:'q8', device:'wasm', progress_callback:p => p.status === 'progress' && progress(p.progress) }); }
-  const a = await mainTts.generate(text, { voice }); return { audio:a.audio, sr:a.sampling_rate };
+    mainTts = await KokoroTTS.from_pretrained(MODEL, { dtype:'q8', device:'wasm', progress_callback:p => p.status === 'progress' && /onnx/.test(p.file) && progress(p.progress) }); }
+  const a = await mainTts.generate(text, { voice, speed }); return { audio:a.audio, sr:a.sampling_rate };
 }
-function synth(text, voice) {
-  if (worker === false) return synthMain(text, voice);
+function synth(text, voice, speed) {
+  if (worker === false) return synthMain(text, voice, speed);
   return new Promise((ok, fail) => {
-    const fallback = () => { worker = false; pending.clear(); synthMain(text, voice).then(ok, fail); };
+    const fallback = () => { worker = false; pending.clear(); synthMain(text, voice, speed).then(ok, fail); };
     try {
       if (!worker) { worker = new Worker(URL.createObjectURL(new Blob([workerCode], { type:'text/javascript' })), { type:'module' });
         worker.onmessage = e => { const m = e.data; if (m.progress != null) return progress(m.progress); const j = pending.get(m.id); pending.delete(m.id); if (j) m.error ? j.fallback() : j.ok(m); }; }
       worker.onerror = () => [...pending.values()].forEach(j => j.fallback());
-      const id = ++jobs; pending.set(id, { ok, fallback }); worker.postMessage({ id, text, voice });
+      const id = ++jobs; pending.set(id, { ok, fallback }); worker.postMessage({ id, text, voice, speed });
     } catch (e) { fallback(); }
   });
 }
 // Offline-Stimme (eSpeak): liegt in der Datei, braucht kein Internet und klingt robotisch
 const OFFLINE = { preacher:['m3',28,135], priestess:['f2',22,120], diva:['f3',62,160], poet:['m7',25,130], disco:['f4',55,155], acid:['m4',38,165],
-  uksoul:['m2',40,140,'en/en-rp'], whisper:['whisper',50,135], robo:['croak',35,145], ibiza:['f1',52,165,'en/en-rp'], ballroom:['f5',45,170], mc:['m1',48,170] };
+  uksoul:['m2',40,140,'en/en-rp'], whisper:['whisper',50,135], robo:['croak',35,145], ibiza:['f1',52,165,'en/en-rp'], ballroom:['f5',45,170], mc:['m1',48,170],
+  choir:['f2',48,135], neon:['f3',55,165], radio:['f1',48,170], river:['f4',38,135], soft:['f2',52,140], sky:['f5',65,160], boss:['m1',22,155], latedj:['m2',30,130], raver:['m4',55,180], bigdaddy:['m7',8,120], soho:['f1',58,170,'en/en-rp'], velvet:['f4',35,130,'en/en-rp'], peak:['f5',60,160,'en/en-rp'], brixton:['m5',35,155,'en/en-rp'], teller:['m6',32,125,'en/en-rp'], basement:['m3',18,140,'en/en-rp'] };
 function synthOffline(text, id) {
   const [variant, pitch, speed, voice] = OFFLINE[id];
   const w = meSpeak.speak(text, { rawdata:'array', variant, pitch, speed, voice:voice || 'en/en-us' });
@@ -197,11 +232,11 @@ function synthOffline(text, id) {
   return { audio, sr };
 }
 let naturalFailed = false, lastProgress = 0;
-function synthNatural(text, voice) { // bricht ab, wenn lange nichts passiert
+function synthNatural(text, voice, speed) { // bricht ab, wenn lange nichts passiert
   return new Promise((ok, fail) => {
     lastProgress = Date.now();
     const watch = setInterval(() => { if (Date.now() - lastProgress > 40000) { clearInterval(watch); fail(new Error('Zeitüberschreitung')); } }, 1000);
-    synth(text, voice).then(r => { clearInterval(watch); ok(r); }, e => { clearInterval(watch); fail(e); });
+    synth(text, voice, speed).then(r => { clearInterval(watch); ok(r); }, e => { clearInterval(watch); fail(e); });
   });
 }
 let busy = false;
@@ -213,21 +248,51 @@ async function generate(thenPlay, thenChop) {
   if (!juce) audio();
   try {
     let r = null, note = '';
-    if ($('#engine').value === 'natural' && !naturalFailed) {
-      try { r = await synthNatural(text.toLowerCase(), VOICES.find(v => v.id === S.voice).k); }
+    const v = VOICES.find(x => x.id === S.voice);
+    if (S.engine === 'eleven') r = await synthEleven(text);
+    else if (S.engine === 'natural' && !naturalFailed) {
+      try { r = await synthNatural(text.toLowerCase(), v.k, v.speed); }
       catch (e) { naturalFailed = true; note = ' Die natürliche Stimme ließ sich nicht laden, das ist die Offline-Stimme.'; }
     }
-    if (!r) r = synthOffline(text.toLowerCase(), S.voice);
+    if (!r) { r = synthOffline(text.toLowerCase(), S.voice); if (S.engine === 'natural') { S.semi = v.semi; S.speed = v.speed; syncUI(); } }
     setSource(r.audio, r.sr, text);
     if (thenChop) chop();
     say((thenChop ? 'In den Editor geladen.' : 'Fertig.') + note);
     if (thenPlay || !juce) setPlay(true);
-  } catch (e) { say('Fehler bei der Stimme: ' + e.message); }
+  } catch (e) { say('Fehler bei der Stimme: ' + e.message + (e instanceof TypeError ? ' (keine Verbindung)' : '')); }
   busy = false; $('#gen').disabled = $('#load').disabled = false;
 }
 $('#gen').onclick = () => generate(false);
 $('#load').onclick = () => generate(false, true);
-$('#engine').onchange = () => { naturalFailed = false; };
+$('#engine').onchange = e => { S.engine = e.target.value; naturalFailed = false; chooseVoice(S.voice); if (S.engine === 'eleven') loadEleven(); };
+
+/* ---------- ElevenLabs (optional, eigener Zugang) ---------- */
+// Der Schluessel bleibt nur auf diesem Rechner und wird nie im Projekt gespeichert
+const elKey = () => $('#elKey').value.trim();
+try { $('#elKey').value = localStorage.getItem('housevox-el') || ''; } catch (e) {}
+async function eleven(path, body) {
+  if (!elKey()) throw new Error('Bitte zuerst deinen ElevenLabs API-Key eintragen.');
+  const r = await fetch('https://api.elevenlabs.io/v1/' + path, { method:body ? 'POST' : 'GET', headers:Object.assign({ 'xi-api-key':elKey() }, body && { 'content-type':'application/json' }), body:body && JSON.stringify(body) });
+  if (!r.ok) throw new Error('ElevenLabs antwortet mit Fehler ' + r.status + (r.status === 401 ? ' (API-Key prüfen)' : ''));
+  return r;
+}
+async function loadEleven() {
+  if (!elKey()) return say('ElevenLabs: API-Key eintragen, dann erscheinen deine Stimmen.');
+  try {
+    const list = (await (await eleven('voices')).json()).voices || [], sel = $('#elVoice'); sel.textContent = '';
+    list.forEach(v => sel.add(new Option(v.name, v.voice_id)));
+    try { localStorage.setItem('housevox-el', elKey()); } catch (e) {}
+    say(list.length + ' ElevenLabs-Stimmen geladen.');
+  } catch (e) { say(e.message); }
+}
+$('#elKey').onchange = loadEleven;
+async function synthEleven(text) {
+  if (!$('#elVoice').value) await loadEleven();
+  if (!$('#elVoice').value) throw new Error('Keine ElevenLabs-Stimme ausgewählt.');
+  const r = await eleven('text-to-speech/' + $('#elVoice').value + '?output_format=mp3_44100_128', { text, model_id:'eleven_multilingual_v2' });
+  const c = new (window.AudioContext || window.webkitAudioContext)(), b = await c.decodeAudioData(await r.arrayBuffer()); c.close();
+  return { audio:Float32Array.from(b.getChannelData(0)), sr:b.sampleRate };
+}
 function setSource(audioData, sr, text) {
   raw = DSP.trim(Float32Array.from(audioData), sr); rawSr = sr; S.text = text || '';
   S.markers = [{ id:1, pos:0 }]; S.nextId = 2; S.chopped = false; S.arranged = false; sel = 1; phraseDirty = true; clearTimeout(timer); render();
@@ -260,6 +325,7 @@ const wave = $('#wave'), grid = $('#grid');
 function prep(c) { const r = c.getBoundingClientRect(), d = devicePixelRatio || 1; c.width = r.width * d; c.height = r.height * d; const g = c.getContext('2d'); g.scale(d, d); return [g, r.width, r.height]; }
 const COL = ['#e8b04a','#e8764e','#58b6d8','#8a63d8','#d65fae','#6fcf97'];
 const colOf = id => COL[(id - 1) % COL.length];
+const clipLen = c => { if (c.len) return c.len; const s = slices.find(k => k.id === c.slice); return s ? (s.b - s.a) / DSP.stepSamples(S.bpm, outSr) : 1; };
 function draw() {
   let [g, w, h] = prep(wave);
   if (!phrase) { g.fillStyle = '#959caa'; g.textAlign = 'center'; g.fillText('GENERATE oder Audio hierher ziehen', w / 2, h / 2); }
@@ -280,9 +346,10 @@ function draw() {
   for (let i = 0; i <= steps; i++) { g.fillStyle = i % 16 === 0 ? '#8a93a5' : i % 4 === 0 ? '#454c5a' : '#232833'; if (i % 4 === 0 || sw > 5) g.fillRect(i * sw, 0, 1, h); }
   if (phrase) S.clips.forEach((c, i) => {
     const s = slices.find(x => x.id === c.slice); if (!s) return;
-    const x = c.step * sw, cw = Math.max(6, (s.b - s.a) / Math.pow(2, 0) / DSP.stepSamples(S.bpm, outSr) * sw), y = 8 + (i % 3) * 26;
+    const x = c.step * sw, cw = Math.max(8, clipLen(c) * sw), y = 8 + (i % 3) * 26;
     g.globalAlpha = c.mute ? .25 : .85; g.fillStyle = colOf(c.slice); g.fillRect(x + 1, y, cw - 2, 23); g.globalAlpha = 1;
     if (i === selClip) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(x + 1, y, cw - 2, 23); }
+    g.fillStyle = '#ffffffb0'; g.fillRect(x + cw - 5, y + 5, 2, 13); // Griff zum Dehnen
     g.fillStyle = '#10131a'; g.fillText(`${slices.indexOf(s) + 1}${c.rev ? ' ◀' : ''}${c.semi ? ' ' + (c.semi > 0 ? '+' : '') + c.semi : ''}`, x + 4, y + 15);
   });
 }
@@ -322,19 +389,27 @@ $('#delSlice').onclick = removeMarker;
 
 /* ---------- Loop-Grid ---------- */
 grid.onpointerdown = e => {
-  if (!phrase) return; const [x, y, w] = pos(grid, e), sw = w / (S.bars * 16), ss = DSP.stepSamples(S.bpm, outSr);
-  let hit = -1;
-  S.clips.forEach((c, i) => { const s = slices.find(k => k.id === c.slice); if (!s) return; const cx = c.step * sw, cw = Math.max(6, (s.b - s.a) / ss * sw), cy = 8 + (i % 3) * 26; if (x >= cx && x < cx + cw && y >= cy && y < cy + 23) hit = i; });
+  if (!phrase) return; const [x, y, w] = pos(grid, e), sw = w / (S.bars * 16), edge = e.pointerType === 'mouse' ? 8 : 14;
+  let hit = -1, resize = false;
+  S.clips.forEach((c, i) => { if (!slices.some(k => k.id === c.slice)) return; const cx = c.step * sw, cw = Math.max(8, clipLen(c) * sw), cy = 8 + (i % 3) * 26;
+    if (x >= cx && x < cx + cw + 4 && y >= cy && y < cy + 23) { hit = i; resize = x > cx + cw - Math.min(edge, cw / 2); } });
   selClip = hit; if (hit < 0) return draw();
-  if (e.altKey) { S.clips.push(Object.assign({}, S.clips[hit])); selClip = S.clips.length - 1; }
-  const c = S.clips[selClip], off = x - c.step * sw; sel = c.slice; let moved = e.altKey;
+  if (e.altKey && !resize) { S.clips.push(Object.assign({}, S.clips[hit])); selClip = S.clips.length - 1; }
+  const c = S.clips[selClip], off = x - c.step * sw, startLen = clipLen(c); sel = c.slice; let moved = e.altKey && !resize;
   grid.setPointerCapture(e.pointerId);
-  grid.onpointermove = ev => { const q = ev.shiftKey ? .25 : 1, s = clamp(Math.round((pos(grid, ev)[0] - off) / sw / q) * q, 0, S.bars * 16 - q); if (s !== c.step) { c.step = s; moved = true; S.arranged = true; draw(); } };
+  grid.onpointermove = ev => {
+    const q = ev.shiftKey ? .25 : 1, px = pos(grid, ev)[0];
+    if (resize) { if (Math.abs(px - x) < 4 && !moved) return; const len = clamp(Math.round((px / sw - c.step) / q) * q, q, S.bars * 16); if (len !== c.len) { c.len = len; moved = true; draw(); } return; }
+    const s = clamp(Math.round((px - off) / sw / q) * q, 0, S.bars * 16 - q); if (s !== c.step) { c.step = s; moved = true; draw(); }
+  };
   grid.onpointerup = grid.onpointercancel = () => { grid.onpointermove = null; if (moved) { S.arranged = true; changed(); } else audition(slices.findIndex(s => s.id === c.slice)); };
   draw();
 };
 function editClip(f) { const c = S.clips[selClip]; if (!c) return say('Erst einen Block im Loop-Raster antippen.'); f(c); S.arranged = true; render(); }
-$('#cDup').onclick = () => editClip(c => { const s = slices.find(k => k.id === c.slice), len = Math.max(1, Math.round((s.b - s.a) / DSP.stepSamples(S.bpm, outSr))); S.clips.push(Object.assign({}, c, { step:(c.step + len) % (S.bars * 16) })); selClip = S.clips.length - 1; });
+$('#cLong').onclick = () => editClip(c => c.len = Math.min(S.bars * 16, Math.floor(clipLen(c)) + 1));
+$('#cShort').onclick = () => editClip(c => c.len = Math.max(1, Math.ceil(clipLen(c)) - 1));
+$('#cOrig').onclick = () => editClip(c => delete c.len);
+$('#cDup').onclick = () => editClip(c => { const len = Math.max(1, Math.round(clipLen(c))); S.clips.push(Object.assign({}, c, { step:(c.step + len) % (S.bars * 16) })); selClip = S.clips.length - 1; });
 $('#cRev').onclick = () => editClip(c => c.rev = !c.rev);
 $('#cMute').onclick = () => editClip(c => c.mute = !c.mute);
 $('#cUp').onclick = () => editClip(c => c.semi = Math.min(12, c.semi + 1));
@@ -342,7 +417,7 @@ $('#cDown').onclick = () => editClip(c => c.semi = Math.max(-12, c.semi - 1));
 $('#cDel').onclick = () => editClip(() => { S.clips.splice(selClip, 1); selClip = -1; });
 $('#cFill').onclick = () => {
   if (!phrase || !S.clips.length) return;
-  const end = Math.max(...S.clips.map(c => { const s = slices.find(k => k.id === c.slice); return c.step + (s.b - s.a) / DSP.stepSamples(S.bpm, outSr); }));
+  const end = Math.max(...S.clips.map(c => c.step + clipLen(c)));
   const len = Math.ceil(end / 16) * 16, base = S.clips.filter(c => c.step < len);
   for (let o = len; o < S.bars * 16; o += len) for (const c of base) if (!S.clips.some(k => k.step === c.step + o)) S.clips.push(Object.assign({}, c, { step:c.step + o }));
   S.arranged = true; render(); if (len >= S.bars * 16) say('Die Phrase füllt den Loop schon – mehr Takte wählen.');

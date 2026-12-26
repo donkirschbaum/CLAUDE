@@ -220,6 +220,44 @@ const DSP = (() => {
     }
   }
 
+  // Granulator. x ist mit Periode n periodisch; die Koerner laufen am Loop-Ende wieder an den Anfang
+  const SCALES = { free:null, oct:[0], fifth:[0, 7], minor:[0, 2, 3, 5, 7, 8, 10], major:[0, 2, 4, 5, 7, 9, 11] };
+  function granulator(x, sr, o, beat, n) {
+    const L = new Float32Array(n), R = new Float32Array(n);
+    let seed = (Math.round(o.seed || 1) % 2147483646) + 1;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 3; i++) rnd();
+    const size = Math.max(64, Math.round(sr * o.size / 1000)), sync = +o.sync || 0;
+    const hop = Math.max(32, Math.round(sync ? beat * sync * sr : sr / o.density));
+    const scale = SCALES[o.scale], bar = beat * 4 * sr;
+    const snap = semi => {
+      if (!scale) return semi;
+      let best = 0, d = 1e9;
+      for (let oct = -4; oct <= 4; oct++) for (const v of scale) { const c = oct * 12 + v; if (Math.abs(c - semi) < d) { d = Math.abs(c - semi); best = c; } }
+      return best;
+    };
+    const norm = 1 / Math.sqrt(Math.max(1, size / hop * .6));
+    for (let t = 0; t < n; t += hop) {
+      const jitter = (rnd() - .5) * 2 * o.spray, semi = o.pitch + snap((rnd() - .5) * 2 * o.pitchRand);
+      const rev = rnd() < o.reverse, pan = (rnd() - .5) * o.spread;
+      const rate = Math.pow(2, semi / 12) * (rev ? -1 : 1);
+      let start = o.mode === 'freeze' ? o.position * n + jitter * bar * .25
+        : o.mode === 'scan' ? o.position * n + t * o.scan + jitter * bar * .25
+        : t - o.position * bar - Math.abs(jitter) * bar * .5;
+      if (rev) start += size * Math.abs(rate);
+      const gl = Math.cos((pan + .5) * Math.PI / 2) * 1.414 * norm, gr = Math.sin((pan + .5) * Math.PI / 2) * 1.414 * norm;
+      for (let k = 0; k < size; k++) {
+        const u = k / size;
+        const w = o.shape === 'tri' ? 1 - Math.abs(2 * u - 1) : o.shape === 'perc' ? Math.min(1, u * 40) * Math.pow(1 - u, 2.5)
+          : o.shape === 'square' ? Math.min(1, u * 25, (1 - u) * 25) : .5 - .5 * Math.cos(2 * Math.PI * u);
+        let q = (start + k * rate) % n; if (q < 0) q += n;
+        const j = Math.floor(q), f = q - j, v = (x[j] * (1 - f) + x[(j + 1) % n] * f) * w, at = (t + k) % n;
+        L[at] += v * gl; R[at] += v * gr;
+      }
+    }
+    return [L, R];
+  }
+
   function rms(x, a, b) { let s = 0; a = Math.max(0, a); b = Math.min(x.length, b); for (let i = a; i < b; i++) s += x[i] * x[i]; return Math.sqrt(s / Math.max(1, b - a)); }
 
   function trim(x, sr) {
@@ -276,6 +314,11 @@ const DSP = (() => {
       let seg = phrase.slice(s.a, s.b);
       if (c.rev) seg.reverse();
       if (c.semi) seg = pitchSpeed(seg, c.semi, 1, sr);
+      if (c.len) { // Block im Raster gestaucht/gedehnt: Laenge anpassen, Tonhoehe bleibt
+        const want = Math.max(64, Math.round(c.len * st)), fit = new Float32Array(want);
+        fit.set(stretch(seg, clamp(want / seg.length, .125, 8), sr).subarray(0, want));
+        seg = fit;
+      }
       const start = Math.round(c.step * st);
       let len = seg.length;
       if (choke) {
@@ -306,6 +349,10 @@ const DSP = (() => {
     const beat = 60 / bpm;
     if (fx.filter.on) x = filter(x, sr, fx.filter, beat, n);
     const L = x, R = x.slice();
+    if (fx.grain && fx.grain.on && fx.grain.mix > 0) {
+      const g = granulator(L, sr, fx.grain, beat, n), m = fx.grain.mix;
+      [L, R].forEach((c, ch) => { for (let i = 0; i < c.length; i++) c[i] = c[i] * (1 - m) + g[ch][i % n] * m; });
+    }
     if (fx.chorus.on) chorus(L, R, sr, fx.chorus);
     for (const [key, mode] of [['delay', 'digital'], ['pingpong', 'pingpong'], ['tape', 'tape']]) {
       const d = fx[key]; if (d.on && d.mix > 0) delay(L, R, sr, mode, beat * d.div, d);
@@ -333,6 +380,6 @@ const DSP = (() => {
     return u;
   }
 
-  return { clamp, resample, stretch, pitchSpeed, biquad, vocoder, filter, drive, crush, delay, reverb, chorus, trim, wordMarkers, onsets, stepSamples, loopSamples, renderDry, renderLoop, wav, CHORDS };
+  return { clamp, resample, stretch, pitchSpeed, biquad, vocoder, granulator, filter, drive, crush, delay, reverb, chorus, trim, wordMarkers, onsets, stepSamples, loopSamples, renderDry, renderLoop, wav, CHORDS };
 })();
 if (typeof module !== 'undefined') module.exports = DSP;
