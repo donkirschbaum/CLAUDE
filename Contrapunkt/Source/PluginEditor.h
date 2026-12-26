@@ -90,6 +90,7 @@ class PlayheadStrip : public juce::Component
 public:
     PlayheadStrip (ContrapunktProcessor&, int index);
     void paint (juce::Graphics&) override;
+    void paintOverChildren (juce::Graphics&) override;
     void resized() override;
 
 private:
@@ -97,6 +98,8 @@ private:
     using BA = juce::AudioProcessorValueTreeState::ButtonAttachment;
     using CA = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
 
+    ContrapunktProcessor& proc;
+    juce::TextButton random { "Rnd" };
     int index;
     juce::Colour colour;
     juce::ToggleButton onButton;
@@ -107,6 +110,83 @@ private:
     std::unique_ptr<BA> onAtt;
     std::unique_ptr<CA> rateAtt, dirAtt;
     std::unique_ptr<SA> trAtt, velAtt, chAtt, panAtt;
+};
+
+//==============================================================================
+/** One cell of the modulation matrix: drag up/down, bipolar, double-click = 0. */
+class MatrixCell : public juce::Slider
+{
+public:
+    MatrixCell()
+    {
+        setSliderStyle (juce::Slider::LinearBarVertical);
+        setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
+    }
+    void paint (juce::Graphics&) override;
+    juce::Colour colour;
+};
+
+//==============================================================================
+/** The four LFOs and their amounts for every playhead parameter. */
+class LfoPanel : public juce::Component
+{
+public:
+    explicit LfoPanel (ContrapunktProcessor&);
+    void paint (juce::Graphics&) override;
+    void resized() override;
+    void refresh();
+
+private:
+    using SA = juce::AudioProcessorValueTreeState::SliderAttachment;
+    using BA = juce::AudioProcessorValueTreeState::ButtonAttachment;
+    using CA = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
+
+    struct Row
+    {
+        juce::TextButton sync { "Sync" };
+        juce::Slider hz, offset, phase;
+        juce::ComboBox div, shape;
+        std::unique_ptr<BA> syncAtt;
+        std::unique_ptr<SA> hzAtt, offAtt, phaseAtt;
+        std::unique_ptr<CA> divAtt, shapeAtt;
+        juce::Rectangle<int> meter, name;
+    };
+
+    ContrapunktProcessor& proc;
+    std::array<Row, cp::kNumLfos> rows;
+    MatrixCell cells[cp::kNumLfos][cp::kNumPlayheads][cp::kNumTargets];
+    std::vector<std::unique_ptr<SA>> cellAtts;
+};
+
+//==============================================================================
+/** Bank and slot buttons: click = jump, "Speichern" + click = store, right-click = menu. */
+class SlotBar : public juce::Component
+{
+public:
+    explicit SlotBar (ContrapunktProcessor&);
+    void paint (juce::Graphics&) override;
+    void resized() override;
+    void refresh();
+
+private:
+    struct SlotButton : public juce::TextButton
+    {
+        std::function<void()> onMenu;
+        void mouseDown (const juce::MouseEvent& e) override
+        {
+            if (e.mods.isPopupMenu()) { if (onMenu) onMenu(); return; }
+            juce::TextButton::mouseDown (e);
+        }
+    };
+
+    void slotClicked (int slot);
+    void showMenu (int slot);
+
+    ContrapunktProcessor& proc;
+    juce::TextButton banks[ContrapunktProcessor::kBanks];
+    SlotButton slotButtons[ContrapunktProcessor::kSlots];
+    juce::TextButton save { "Speichern" };
+    juce::Rectangle<int> bankLabel, slotLabel;
 };
 
 //==============================================================================
@@ -175,6 +255,11 @@ private:
 
     PianoRoll roll;
     juce::String tempoReadout;
+    SlotBar slotBar;
+    LfoPanel lfoPanel;
+    juce::TextButton tabHeads { "Playheads" }, tabLfo { "LFO + Matrix" };
+    bool showLfo = false;
+    void showPage (bool lfo);
     juce::TextButton setupBtn { "Setup" };
     SettingsPage settings;
     std::unique_ptr<PlayheadStrip> strips[cp::kNumPlayheads];

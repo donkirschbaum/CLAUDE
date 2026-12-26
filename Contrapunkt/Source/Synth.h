@@ -20,8 +20,6 @@ public:
         outGain = gain;
     }
 
-    void setPan (int playhead, float pan) { pans[(size_t) playhead] = std::clamp (pan, -1.0f, 1.0f); }
-
     void handle (const SeqEvent& e)
     {
         if (e.velocity > 0.0f)
@@ -43,7 +41,7 @@ public:
             v->vel = e.velocity;
             v->env = 0.0f;
             v->attackDone = false;
-            const float pan = pans[(size_t) e.playhead];
+            const float pan = std::clamp (e.pan, -1.0f, 1.0f);
             v->gl = std::cos ((pan + 1.0f) * 0.25f * 3.14159265f);
             v->gr = std::sin ((pan + 1.0f) * 0.25f * 3.14159265f);
         }
@@ -112,7 +110,6 @@ private:
     double sr = 44100.0;
     float  bright = 0.4f, releaseCoef = 0.999f, outGain = 0.8f;
     std::array<Voice, 32> voices {};
-    std::array<float, kNumPlayheads> pans { -0.4f, 0.4f, -0.15f, 0.15f };
 };
 
 } // namespace cp

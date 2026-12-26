@@ -4,6 +4,7 @@
 #include <juce_audio_devices/juce_audio_devices.h>
 #include "Sequencer.h"
 #include "Synth.h"
+#include "Modulation.h"
 
 #ifndef CONTRAPUNKT_MIDI_FX
  #define CONTRAPUNKT_MIDI_FX 0
@@ -53,6 +54,32 @@ public:
     juce::AudioProcessorValueTreeState apvts;
 
     //==============================================================================
+    // Live modulation values for the UI
+    float getLfoValue (int l) const      { return liveLfo[(size_t) l].load(); }
+    int   getModTranspose (int h) const;
+    float getModVelocity (int h) const;
+    float getModPan (int h) const;
+    float getModRate (int h) const       { return isRunning() ? liveRate[(size_t) h].load() : 1.0f; }
+    int   getSemitoneOffset() const;
+
+    static juce::StringArray lfoDivisionNames();
+    static juce::StringArray lfoShapeNames();
+    static juce::String matrixId (int lfo, int head, int target);
+
+    void randomizePlayhead (int h);
+
+    //==============================================================================
+    // 8 banks x 8 slots holding pattern + sequencer settings (message thread)
+    static constexpr int kBanks = 8, kSlots = 8;
+    void saveSlot (int index);
+    bool loadSlot (int index);
+    void clearSlot (int index);
+    bool isSlotUsed (int index) const;
+    int  getCurrentSlot() const { return currentSlot; }
+    int  getBank() const        { return currentBank; }
+    void setBank (int b)        { currentBank = juce::jlimit (0, kBanks - 1, b); }
+
+    //==============================================================================
     // MIDI output routing (message thread). Empty id = internal (host MIDI out + synth).
     static constexpr const char* kVirtualPortId = "virtual";
     bool setMidiOutput (const juce::String& id, const juce::String& name);
@@ -94,6 +121,20 @@ private:
     std::atomic<bool> hostTempoActive { false };
 
     void silenceExternal();
+    cp::ModSetup readModSetup() const;
+    static bool isSlotParameter (const juce::String& id);
+    static juce::ValueTree patternToTree (const cp::Pattern&);
+    static cp::Pattern patternFromTree (const juce::ValueTree&);
+
+    std::array<std::atomic<float>, cp::kNumLfos> liveLfo {};
+    std::array<std::atomic<float>, cp::kNumPlayheads> liveRate {}, liveVel {}, livePan {};
+    std::array<std::atomic<int>, cp::kNumPlayheads> liveTr {};
+    double freeSeconds = 0.0;
+    std::atomic<bool> phaseReset { false };
+
+    juce::CriticalSection slotLock;
+    std::array<juce::ValueTree, kBanks * kSlots> slots;
+    int currentSlot = -1, currentBank = 0;
 
     juce::SpinLock midiOutLock;                      // guards midiOut against the audio thread
     std::unique_ptr<juce::MidiOutput> midiOut;

@@ -23,6 +23,192 @@ double ContrapunktProcessor::rateValue (int index)
     return r[juce::jlimit (0, 10, index)];
 }
 
+juce::StringArray ContrapunktProcessor::lfoDivisionNames()
+{
+    return { "16 Takte", "8 Takte", "4 Takte", "2 Takte", "1 Takt", "1/2", "1/4", "1/4T", "1/8", "1/8T", "1/16" };
+}
+
+static double lfoBeats (int index)
+{
+    static const double b[] = { 64, 32, 16, 8, 4, 2, 1, 2.0 / 3.0, 0.5, 1.0 / 3.0, 0.25 };
+    return b[juce::jlimit (0, 10, index)];
+}
+
+juce::StringArray ContrapunktProcessor::lfoShapeNames()
+{
+    return { "Sinus", "Dreieck", "Saege auf", "Saege ab", "Rechteck", "Zufall (S&H)" };
+}
+
+juce::String ContrapunktProcessor::matrixId (int lfo, int head, int target)
+{
+    static const char* t[] = { "rate", "tr", "vel", "pan" };
+    return "mx" + juce::String (lfo + 1) + "_" + juce::String (head + 1) + "_" + t[target];
+}
+
+cp::ModSetup ContrapunktProcessor::readModSetup() const
+{
+    auto get = [this] (const juce::String& id) { return apvts.getRawParameterValue (id)->load(); };
+    cp::ModSetup s;
+    for (int i = 0; i < cp::kNumPlayheads; ++i)
+    {
+        auto& h = s.heads[(size_t) i];
+        h.on        = get (phId (i, "on")) > 0.5f;
+        h.rate      = rateValue ((int) get (phId (i, "rate")));
+        h.direction = (int) get (phId (i, "dir"));
+        h.transpose = (int) get (phId (i, "tr"));
+        h.velScale  = get (phId (i, "vel"));
+        h.channel   = (int) get (phId (i, "ch"));
+        s.pan[(size_t) i] = get (phId (i, "pan"));
+    }
+    for (int l = 0; l < cp::kNumLfos; ++l)
+    {
+        const juce::String id = "lfo" + juce::String (l + 1) + "_";
+        auto& f = s.lfo[(size_t) l];
+        f.sync   = get (id + "sync") > 0.5f;
+        f.hz     = get (id + "rate");
+        f.beats  = lfoBeats ((int) get (id + "div"));
+        f.shape  = (int) get (id + "shape");
+        f.offset = get (id + "offset");
+        f.phase  = get (id + "phase");
+        for (int h = 0; h < cp::kNumPlayheads; ++h)
+            for (int t = 0; t < cp::kNumTargets; ++t)
+                s.amount[l][h][t] = get (matrixId (l, h, t));
+    }
+    return s;
+}
+
+int ContrapunktProcessor::getModTranspose (int h) const
+{
+    return isRunning() ? liveTr[(size_t) h].load() : (int) apvts.getRawParameterValue (phId (h, "tr"))->load();
+}
+float ContrapunktProcessor::getModVelocity (int h) const
+{
+    return isRunning() ? liveVel[(size_t) h].load() : apvts.getRawParameterValue (phId (h, "vel"))->load();
+}
+float ContrapunktProcessor::getModPan (int h) const
+{
+    return isRunning() ? livePan[(size_t) h].load() : apvts.getRawParameterValue (phId (h, "pan"))->load();
+}
+int ContrapunktProcessor::getSemitoneOffset() const
+{
+    const bool kf = apvts.getRawParameterValue ("keyfollow")->load() > 0.5f && ! externalActive.load();
+    return (int) apvts.getRawParameterValue ("master")->load() + (kf ? keyTranspose.load() : 0);
+}
+
+void ContrapunktProcessor::randomizePlayhead (int h)
+{
+    auto& rng = juce::Random::getSystemRandom();
+    auto set = [this] (const juce::String& id, float v)
+    {
+        if (auto* p = apvts.getParameter (id))
+        {
+            p->beginChangeGesture();
+            p->setValueNotifyingHost (p->convertTo0to1 (v));
+            p->endChangeGesture();
+        }
+    };
+    // only musically useful values
+    const int rates[] = { 2, 3, 4, 5, 5, 6, 7, 8 };
+    const bool degrees = apvts.getRawParameterValue ("tmode")->load() > 0.5f;
+    const int trDeg[] = { -14, -7, -4, -3, 0, 2, 4, 7 }, trSemi[] = { -24, -12, -7, -5, 0, 5, 7, 12 };
+    set (phId (h, "rate"), (float) rates[rng.nextInt (8)]);
+    set (phId (h, "dir"), (float) rng.nextInt (4));
+    set (phId (h, "tr"), (float) (degrees ? trDeg : trSemi)[rng.nextInt (8)]);
+    set (phId (h, "vel"), 0.6f + 0.5f * rng.nextFloat());
+    set (phId (h, "pan"), -0.8f + 1.6f * rng.nextFloat());
+}
+
+//==============================================================================
+juce::ValueTree ContrapunktProcessor::patternToTree (const cp::Pattern& p)
+{
+    juce::ValueTree pt ("PATTERN");
+    pt.setProperty ("length", p.lengthSteps, nullptr);
+    for (int i = 0; i < p.count; ++i)
+    {
+        const auto& n = p.notes[(size_t) i];
+        juce::ValueTree nt ("NOTE");
+        nt.setProperty ("s", n.start, nullptr);
+        nt.setProperty ("l", n.length, nullptr);
+        nt.setProperty ("p", n.pitch, nullptr);
+        nt.setProperty ("v", n.velocity, nullptr);
+        pt.appendChild (nt, nullptr);
+    }
+    return pt;
+}
+
+cp::Pattern ContrapunktProcessor::patternFromTree (const juce::ValueTree& pt)
+{
+    cp::Pattern p;
+    p.lengthSteps = pt.getProperty ("length", 32);
+    for (const auto& nt : pt)
+        p.add ({ (int) nt.getProperty ("s"), juce::jmax (1, (int) nt.getProperty ("l")),
+                 (int) nt.getProperty ("p"), (int) nt.getProperty ("v", 100) });
+    return p;
+}
+
+// transport, sound and export settings stay as they are when switching slots
+bool ContrapunktProcessor::isSlotParameter (const juce::String& id)
+{
+    static const juce::StringArray global { "play", "hostsync", "bpm", "synth", "volume", "bright", "release", "exportbars", "keyfollow" };
+    return ! global.contains (id);
+}
+
+void ContrapunktProcessor::saveSlot (int index)
+{
+    if (index < 0 || index >= kBanks * kSlots) return;
+    juce::ValueTree slot ("SLOT");
+    slot.setProperty ("index", index, nullptr);
+    for (auto* p : getParameters())
+        if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p))
+            if (isSlotParameter (rp->paramID))
+                slot.setProperty (rp->paramID, rp->getValue(), nullptr);
+    auto pat = getPattern();
+    pat.lengthSteps = (int) apvts.getRawParameterValue ("length")->load();
+    slot.appendChild (patternToTree (pat), nullptr);
+
+    const juce::ScopedLock sl (slotLock);
+    slots[(size_t) index] = slot;
+    currentSlot = index;
+}
+
+bool ContrapunktProcessor::loadSlot (int index)
+{
+    juce::ValueTree slot;
+    {
+        const juce::ScopedLock sl (slotLock);
+        if (index < 0 || index >= kBanks * kSlots) return false;
+        slot = slots[(size_t) index].createCopy();
+    }
+    if (! slot.isValid()) return false;
+
+    setPattern (patternFromTree (slot.getChildWithName ("PATTERN")), false);
+    for (auto* p : getParameters())
+        if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p))
+            if (isSlotParameter (rp->paramID))
+            {
+                const float v = slot.hasProperty (rp->paramID) ? (float) slot.getProperty (rp->paramID) : rp->getDefaultValue();
+                if (! juce::approximatelyEqual (v, rp->getValue()))
+                    rp->setValueNotifyingHost (v);
+            }
+    phaseReset = true;
+    currentSlot = index;
+    return true;
+}
+
+void ContrapunktProcessor::clearSlot (int index)
+{
+    const juce::ScopedLock sl (slotLock);
+    if (index < 0 || index >= kBanks * kSlots) return;
+    slots[(size_t) index] = {};
+    if (currentSlot == index) currentSlot = -1;
+}
+
+bool ContrapunktProcessor::isSlotUsed (int index) const
+{
+    const juce::ScopedLock sl (slotLock);
+    return index >= 0 && index < kBanks * kSlots && slots[(size_t) index].isValid();
+}
+
 juce::AudioProcessor::BusesProperties ContrapunktProcessor::makeBuses()
 {
    #if CONTRAPUNKT_MIDI_FX
@@ -79,6 +265,24 @@ APVTS::ParameterLayout ContrapunktProcessor::createLayout()
         layout.add (std::make_unique<AudioParameterInt>    (ParameterID { phId (i, "ch"), 1 }, n + "MIDI Channel", 1, 16, i + 1));
         layout.add (std::make_unique<AudioParameterFloat>  (ParameterID { phId (i, "pan"), 1 }, n + "Pan", -1.f, 1.f, defPan[i]));
     }
+
+    for (int l = 0; l < cp::kNumLfos; ++l)
+    {
+        const String id = "lfo" + String (l + 1) + "_", n = "LFO " + String (l + 1) + " ";
+        layout.add (std::make_unique<AudioParameterBool>   (ParameterID { id + "sync", 1 }, n + "Sync", true));
+        layout.add (std::make_unique<AudioParameterFloat>  (ParameterID { id + "rate", 1 }, n + "Rate (Hz)",
+                                                            NormalisableRange<float> (0.02f, 20.f, 0.f, 0.3f), 0.5f));
+        layout.add (std::make_unique<AudioParameterChoice> (ParameterID { id + "div", 1 }, n + "Rate (synced)", lfoDivisionNames(), 4 - l % 2));
+        layout.add (std::make_unique<AudioParameterChoice> (ParameterID { id + "shape", 1 }, n + "Shape", lfoShapeNames(), l == 3 ? 5 : l));
+        layout.add (std::make_unique<AudioParameterFloat>  (ParameterID { id + "offset", 1 }, n + "Offset", -1.f, 1.f, 0.f));
+        layout.add (std::make_unique<AudioParameterFloat>  (ParameterID { id + "phase", 1 }, n + "Phase", 0.f, 1.f, 0.f));
+    }
+    const char* targets[] = { "Rate", "Transpose", "Velocity", "Pan" };
+    for (int l = 0; l < cp::kNumLfos; ++l)
+        for (int h = 0; h < cp::kNumPlayheads; ++h)
+            for (int t = 0; t < cp::kNumTargets; ++t)
+                layout.add (std::make_unique<AudioParameterFloat> (ParameterID { matrixId (l, h, t), 1 },
+                    "LFO " + String (l + 1) + " > P" + String (h + 1) + " " + targets[t], -1.f, 1.f, 0.f));
     return layout;
 }
 
@@ -275,18 +479,7 @@ void ContrapunktProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
 
     audioPattern.lengthSteps = (int) get ("length");
 
-    std::array<cp::PlayheadSettings, cp::kNumPlayheads> heads;
-    for (int i = 0; i < cp::kNumPlayheads; ++i)
-    {
-        auto& h = heads[(size_t) i];
-        h.on        = get (phId (i, "on")) > 0.5f;
-        h.rate      = rateValue ((int) get (phId (i, "rate")));
-        h.direction = (int) get (phId (i, "dir"));
-        h.transpose = (int) get (phId (i, "tr"));
-        h.velScale  = get (phId (i, "vel"));
-        h.channel   = (int) get (phId (i, "ch"));
-        synth.setPan (i, get (phId (i, "pan")));
-    }
+    const auto setup = readModSetup();
 
     cp::Scale scale;
     scale.root = (int) get ("root");
@@ -349,6 +542,9 @@ void ContrapunktProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
             synthEvents[(size_t) numSynthEvents++] = e;
     };
 
+    if (phaseReset.exchange (false))
+        engine.resetPhase();
+
     if (! shouldRun)
     {
         if (running.exchange (false))
@@ -357,17 +553,48 @@ void ContrapunktProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
     }
     else
     {
+        if (! running.load())
+        {
+            internalPpq = 0.0;
+            freeSeconds = 0.0;
+            engine.resetPhase();
+        }
         if (! useHostPosition)
         {
-            if (! running.load()) internalPpq = 0.0;
             ppq = internalPpq;
             internalPpq += numSamples * (bpm / 60.0) / getSampleRate();
         }
         running = true;
 
         const int semis = (int) get ("master") + (keyFollow ? keyTranspose.load() : 0);
-        engine.process (ppq, bpm, numSamples, audioPattern, heads, scale, semis,
-                        [&] (const cp::SeqEvent& e) { emitEvent (e, out, toSynth); });
+        const double beatsPerSample = bpm / 60.0 / getSampleRate();
+
+        // LFOs are updated every few samples
+        constexpr int chunk = 64;
+        for (int done = 0; done < numSamples; done += chunk)
+        {
+            const int n = juce::jmin (chunk, numSamples - done);
+            const double at = ppq + done * beatsPerSample;
+            const auto mod = cp::modulate (setup, at, freeSeconds);
+
+            for (int l = 0; l < cp::kNumLfos; ++l) liveLfo[(size_t) l] = mod.lfo[(size_t) l];
+            for (int h = 0; h < cp::kNumPlayheads; ++h)
+            {
+                liveRate[(size_t) h] = (float) mod.heads[(size_t) h].rateMod;
+                liveTr[(size_t) h]   = mod.heads[(size_t) h].transpose;
+                liveVel[(size_t) h]  = mod.heads[(size_t) h].velScale;
+                livePan[(size_t) h]  = mod.pan[(size_t) h];
+            }
+
+            engine.process (at, bpm, n, audioPattern, mod.heads, scale, semis, [&] (const cp::SeqEvent& e)
+            {
+                auto ev = e;
+                ev.sampleOffset += done;
+                ev.pan = mod.pan[(size_t) e.playhead];
+                emitEvent (ev, out, toSynth);
+            });
+            freeSeconds += n / getSampleRate();
+        }
     }
 
     if (externalPanic.exchange (false))
@@ -433,20 +660,18 @@ void ContrapunktProcessor::getStateInformation (juce::MemoryBlock& dest)
     auto state = apvts.copyState();
     state.removeChild (state.getChildWithName ("PATTERN"), nullptr);
 
-    juce::ValueTree pt ("PATTERN");
-    const auto p = getPattern();
-    pt.setProperty ("length", p.lengthSteps, nullptr);
-    for (int i = 0; i < p.count; ++i)
+    state.appendChild (patternToTree (getPattern()), nullptr);
+
+    state.removeChild (state.getChildWithName ("SLOTS"), nullptr);
+    juce::ValueTree st ("SLOTS");
     {
-        const auto& n = p.notes[(size_t) i];
-        juce::ValueTree nt ("NOTE");
-        nt.setProperty ("s", n.start, nullptr);
-        nt.setProperty ("l", n.length, nullptr);
-        nt.setProperty ("p", n.pitch, nullptr);
-        nt.setProperty ("v", n.velocity, nullptr);
-        pt.appendChild (nt, nullptr);
+        const juce::ScopedLock sl (slotLock);
+        for (const auto& slot : slots)
+            if (slot.isValid()) st.appendChild (slot.createCopy(), nullptr);
+        st.setProperty ("current", currentSlot, nullptr);
+        st.setProperty ("bank", currentBank, nullptr);
     }
-    state.appendChild (pt, nullptr);
+    state.appendChild (st, nullptr);
     state.setProperty ("midiOutId", midiOutId, nullptr);
     state.setProperty ("midiOutName", midiOutName, nullptr);
 
@@ -463,17 +688,24 @@ void ContrapunktProcessor::setStateInformation (const void* data, int size)
 
     auto pt = state.getChildWithName ("PATTERN");
     state.removeChild (pt, nullptr);
+    auto st = state.getChildWithName ("SLOTS");
+    state.removeChild (st, nullptr);
     apvts.replaceState (state);
     setMidiOutput (state.getProperty ("midiOutId").toString(), state.getProperty ("midiOutName").toString());
 
     if (pt.isValid())
+        setPattern (patternFromTree (pt), true);
+
     {
-        cp::Pattern p;
-        p.lengthSteps = pt.getProperty ("length", 32);
-        for (const auto& nt : pt)
-            p.add ({ (int) nt.getProperty ("s"), juce::jmax (1, (int) nt.getProperty ("l")),
-                     (int) nt.getProperty ("p"), (int) nt.getProperty ("v", 100) });
-        setPattern (p, true);
+        const juce::ScopedLock sl (slotLock);
+        for (auto& slot : slots) slot = {};
+        for (const auto& slot : st)
+        {
+            const int i = slot.getProperty ("index", -1);
+            if (i >= 0 && i < kBanks * kSlots) slots[(size_t) i] = slot.createCopy();
+        }
+        currentSlot = st.getProperty ("current", -1);
+        setBank (st.getProperty ("bank", 0));
     }
 }
 
@@ -494,18 +726,13 @@ juce::File ContrapunktProcessor::exportMidi (int only)
     cp::Pattern pat = getPattern();
     pat.lengthSteps = (int) get ("length");
 
-    std::array<cp::PlayheadSettings, cp::kNumPlayheads> heads;
+    auto setup = readModSetup();
+    auto& heads = setup.heads;
     std::array<int, cp::kNumPlayheads> rateIdx {};
     for (int i = 0; i < cp::kNumPlayheads; ++i)
     {
-        auto& h = heads[(size_t) i];
         rateIdx[(size_t) i] = (int) get (phId (i, "rate"));
-        h.on        = only < 0 ? get (phId (i, "on")) > 0.5f : (i == only);
-        h.rate      = rateValue (rateIdx[(size_t) i]);
-        h.direction = (int) get (phId (i, "dir"));
-        h.transpose = (int) get (phId (i, "tr"));
-        h.velScale  = get (phId (i, "vel"));
-        h.channel   = (int) get (phId (i, "ch"));
+        if (only >= 0) heads[(size_t) i].on = (i == only);
     }
 
     cp::Scale scale;
@@ -531,6 +758,17 @@ juce::File ContrapunktProcessor::exportMidi (int only)
             l = std::lcm (l, cyc);
             if (l > 64 * barTicks) { l = 16 * barTicks; break; }
         }
+        // synced LFOs that are in use should complete their cycle too
+        for (int f = 0; f < cp::kNumLfos; ++f)
+        {
+            bool used = false;
+            for (int h = 0; h < cp::kNumPlayheads; ++h)
+                for (int t = 0; t < cp::kNumTargets; ++t)
+                    used = used || (heads[(size_t) h].on && setup.amount[f][h][t] != 0.0f);
+            if (! used || ! setup.lfo[(size_t) f].sync) continue;
+            l = std::lcm (l, (int64_t) std::llround (setup.lfo[(size_t) f].beats * ppqTicks));
+            if (l > 64 * barTicks) { l = 16 * barTicks; break; }
+        }
         total = l;
     }
 
@@ -548,10 +786,13 @@ juce::File ContrapunktProcessor::exportMidi (int only)
         m.setTimeStamp (t);
         seqs[(size_t) e.playhead].addEvent (m);
     };
+    const double secondsPerBeat = 60.0 / getCurrentBpm();
     while (pos < total)
     {
-        const int block = (int) std::min<int64_t> (ppqTicks, total - pos);
-        engineOffline->process ((double) pos / ppqTicks, 60.0, block, pat, heads, scale, semis, collect);
+        const int block = (int) std::min<int64_t> (60, total - pos);
+        const double at = (double) pos / ppqTicks;
+        const auto mod = cp::modulate (setup, at, at * secondsPerBeat);
+        engineOffline->process (at, 60.0, block, pat, mod.heads, scale, semis, collect);
         pos += block;
     }
     pos = total;

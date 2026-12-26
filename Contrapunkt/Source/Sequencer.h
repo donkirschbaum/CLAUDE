@@ -55,6 +55,8 @@ struct PlayheadSettings
     int    transpose = 0;    // semitones or scale degrees (see Scale)
     float  velScale  = 1.0f;
     int    channel   = 1;    // 1..16
+    double rateMod   = 1.0;  // live multiplier from the LFOs
+    bool   rateModulated = false;
 };
 
 //==============================================================================
@@ -139,6 +141,7 @@ struct SeqEvent
     int   channel;
     int   pitch;
     float velocity; // 0..1, 0 = note off
+    float pan = 0.0f;
 };
 
 class SequencerEngine
@@ -150,6 +153,7 @@ public:
         numPending = 0;
         sampleClock = 0;
         haveLastEnd = false;
+        resetPhase();
     }
 
     // Emits note-offs for everything currently sounding (at sampleOffset 0).
@@ -160,7 +164,11 @@ public:
             emit (SeqEvent { 0, pending[i].playhead, pending[i].channel, pending[i].pitch, 0.0f });
         numPending = 0;
         haveLastEnd = false;
+        resetPhase();
     }
+
+    // drops the drift that rate modulation has accumulated
+    void resetPhase() { phaseOffset.fill (0.0); }
 
     /** Render one block.
         ppqStart: musical position in quarter notes at sample 0 of the block. */
@@ -181,7 +189,10 @@ public:
             if (std::abs (ppqStart - lastPpqEnd) <= tol)
                 ppqStart = lastPpqEnd;
             else
+            {
                 flushAt (0, emit);
+                resetPhase();
+            }
         }
 
         const double ppqEnd = ppqStart + numSamples / samplesPerBeat;
@@ -193,9 +204,14 @@ public:
         for (int h = 0; h < kNumPlayheads; ++h)
         {
             const auto& ph = heads[(size_t) h];
-            const double stepsPerBeat = kStepsPerBeat * ph.rate;
-            const double t0 = ppqStart * stepsPerBeat;
-            const double t1 = ppqEnd   * stepsPerBeat;
+            // position = absolute host position + what rate modulation has added so far,
+            // so a changing rate bends the playhead instead of making it jump
+            auto& drift = phaseOffset[(size_t) h];
+            if (! ph.rateModulated) drift = 0.0;
+            const double stepsPerBeat = kStepsPerBeat * ph.rate * ph.rateMod;
+            const double t0 = ppqStart * kStepsPerBeat * ph.rate + drift;
+            const double t1 = t0 + (ppqEnd - ppqStart) * stepsPerBeat;
+            if (ph.rateModulated) drift += (ppqEnd - ppqStart) * kStepsPerBeat * ph.rate * (ph.rateMod - 1.0);
             const bool   pp = ph.direction == PingPong || ph.direction == ReversePingPong;
             const double cycle = pp ? 2.0 * L : L;
 
@@ -242,8 +258,7 @@ public:
                     double k = std::floor ((t0 - eps - offs[o]) / cycle);
                     for (double t = offs[o] + k * cycle; t < t1 + eps; t += cycle)
                     {
-                        const double ppq = t / stepsPerBeat;
-                        const int64_t off = std::llround ((ppq - ppqStart) * samplesPerBeat);
+                        const int64_t off = std::llround ((t - t0) / stepsPerBeat * samplesPerBeat);
                         if (off < 0 || off >= numSamples) continue;
                         if (numOns < kMaxOns)
                             ons[numOns++] = { blockStart + off, h, ph.channel, pitch, vel, durSamples };
@@ -350,6 +365,7 @@ private:
     int numPending = 0;
 
     std::array<std::atomic<float>, kNumPlayheads> positions {};
+    std::array<double, kNumPlayheads> phaseOffset {};
 };
 
 } // namespace cp

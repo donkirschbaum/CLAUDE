@@ -48,6 +48,22 @@ Tempo
 Oktave
 - "Oct -/+" verschiebt die ganze Sequenz um eine Oktave, "View -/+" nur die Ansicht.
 
+LFOs (Reiter "LFO + Matrix")
+- 4 LFOs: "Sync" an = Rate als Notenwert (16 Takte bis 1/16), aus = frei in Hz.
+  Shape: Sinus, Dreieck, Säge auf/ab, Rechteck, Zufall. Offset verschiebt die Welle nach oben/unten,
+  Phase verschiebt den Startpunkt.
+- Matrix: Feld nach oben ziehen = positive, nach unten = negative Stärke, Doppelklick = 0.
+  Ziele je Playhead: Rate (max. ±2 Oktaven), Transpose (±12), Velocity, Pan (nur interner Synth).
+- Live sichtbar: farbige Noten in der Piano Roll, weiße Marken an den Playhead-Reglern.
+
+Speicherplätze (Leiste über der Piano Roll)
+- 8 Bänke (A–H) mit je 8 Slots. "Speichern" drücken, dann einen Slot anklicken.
+- Klick auf einen belegten Slot springt sofort dorthin. Rechtsklick: speichern / löschen.
+- Gespeichert werden Noten, Playheads, LFOs, Matrix, Skala und Länge. Tempo und Klang bleiben.
+- Die Slots werden mit dem DAW-Projekt gespeichert. Änderungen an einem Slot erneut speichern!
+
+"Rnd" in jedem Playhead würfelt Rate, Richtung, Transpose, Velocity und Pan.
+
 Bedienung
 - Piano Roll: Klick = Note, ziehen = verschieben, rechter Rand = Länge,
   Doppelklick/Rechtsklick = löschen, Mausrad auf Note = Velocity.

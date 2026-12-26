@@ -1,6 +1,6 @@
 // Quick sanity test for the sequencer engine (no JUCE needed):
 //   g++ -std=c++17 -O2 -I../Source EngineTest.cpp -o enginetest && ./enginetest
-#include "Sequencer.h"
+#include "Modulation.h"
 #include <cstdio>
 #include <vector>
 #include <map>
@@ -75,6 +75,33 @@ int main()
         for (int i = 0; i < 500; ++i) e.process (i * 441 / spb, 97, 441, pat, heads, Scale {}, 0, f);
         e.allNotesOff (f);
         for (auto& [k, v] : bal) CHECK (v == 0);
+    }
+
+    // LFO shapes and matrix
+    {
+        LfoSettings l; l.beats = 4; l.shape = Sine;
+        CHECK (std::abs (lfoValue (l, 0, 1.0, 0) - 1.0) < 1e-9);
+        l.offset = -0.5; CHECK (std::abs (lfoValue (l, 0, 1.0, 0) - 0.5) < 1e-9);
+        ModSetup m; m.lfo[0].shape = Square; m.lfo[0].beats = 2;
+        m.amount[0][0][ModTranspose] = 0.5f; m.amount[0][1][ModRate] = 0.5f;
+        auto a = modulate (m, 0.0, 0.0), b = modulate (m, 1.0, 0.0);
+        CHECK (a.heads[0].transpose == 6); CHECK (b.heads[0].transpose == -6);
+        CHECK (std::abs (a.heads[1].rateMod - 2.0) < 1e-9); CHECK (std::abs (b.heads[1].rateMod - 0.5) < 1e-9);
+        CHECK (a.heads[2].rateMod == 1.0 && ! a.heads[2].rateModulated);
+    }
+
+    // constant double rate through modulation = twice as many notes, no jumps or hanging notes
+    {
+        SequencerEngine e; e.prepare (48000);
+        std::array<PlayheadSettings, kNumPlayheads> h2;
+        for (auto& h : h2) h.on = false;
+        h2[0].on = true; h2[0].rateMod = 2.0; h2[0].rateModulated = true;
+        int ons = 0, offs = 0;
+        auto f = [&] (const SeqEvent& ev) { (ev.velocity > 0 ? ons : offs)++; };
+        const double spb = 24000;
+        for (int i = 0; i < 1500; ++i) e.process (i * 128 / spb, 120, 128, pat, h2, Scale {}, 0, f); // 8 beats
+        e.allNotesOff (f);
+        CHECK (ons == 16); CHECK (offs == ons);
     }
 
     std::printf (fails ? "%d FAILURES\n" : "All engine tests passed\n", fails);

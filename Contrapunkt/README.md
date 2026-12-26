@@ -27,6 +27,9 @@ Selbst bauen (Xcode + CMake): `cmake -B build -G Xcode && cmake --build build --
 - **Playheads**: Rate 1/4x … 4x, Richtung Forward / Reverse / Ping-Pong / Reverse Ping-Pong, Transpose, Velocity-Faktor, MIDI-Kanal, Pan (Synth).
 - **MIDI -> DAW**: Feld in die DAW ziehen → eine MIDI-Spur pro Playhead (Typ-1-MIDI-Datei). Die „MIDI“-Felder je Playhead liefern einzelne Clips. „Export“ = Länge (Auto = bis alle Playheads wieder synchron sind).
 - **Setup**: MIDI-Ausgang wählen – intern, IAC-Treiber (oder ein anderes MIDI-Gerät) oder virtueller Port „Contrapunkt Out“.
+- **4 LFOs + Matrix**: Sync/Hz, Shape, Offset, Phase; bipolare Zuweisung auf Rate, Transpose, Velocity und Pan jedes Playheads.
+- **8 × 8 Slots**: Pattern und Sequencer-Einstellungen speichern und direkt anspringen.
+- **Rnd** je Playhead.
 - **Host Sync**: an = Tempo/Position von der DAW, aus = eigenes Tempo.
 - **Oct −/+** transponiert die ganze Sequenz, **View −/+** (oder Mausrad) verschiebt nur die Ansicht.
 - **MIDI keys transpose**: eingehende MIDI-Noten transponieren alles relativ zu C4.

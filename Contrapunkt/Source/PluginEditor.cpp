@@ -136,6 +136,42 @@ void PianoRoll::paint (juce::Graphics& g)
         }
     }
 
+    // what each playhead actually plays, including transpose/velocity modulation
+    {
+        cp::Scale s2 = sc;
+        s2.diatonicShift = (int) proc.apvts.getRawParameterValue ("tmode")->load() == 1;
+        const int semis = proc.getSemitoneOffset();
+        for (int h = 0; h < cp::kNumPlayheads; ++h)
+        {
+            if (proc.apvts.getRawParameterValue ("ph" + juce::String (h + 1) + "_on")->load() < 0.5f) continue;
+            const int tr = proc.getModTranspose (h);
+            const float vel = proc.getModVelocity (h);
+            const float pos = proc.getPlayheadPosition (h);
+            for (int i = 0; i < pattern.count; ++i)
+            {
+                const auto& n = pattern.notes[(size_t) i];
+                if (n.start >= length) continue;
+                const int pitch = s2.apply (n.pitch, tr, semis);
+                if (pitch < lowNote || pitch >= lowNote + numRows) continue;
+                const float y = area.getY() + (lowNote + numRows - 1 - pitch) * rh;
+                juce::Rectangle<float> r (area.getX() + n.start * sw + 1, y + 1,
+                                          juce::jmin (n.length, length - n.start) * sw - 2, rh - 2);
+                const bool sounding = proc.isRunning() && pos >= (float) n.start && pos < (float) (n.start + n.length);
+                const float a = juce::jlimit (0.15f, 1.0f, 0.25f + 0.6f * vel * n.velocity / 127.0f);
+                if (sounding)
+                {
+                    g.setColour (headColours[h].withAlpha (juce::jmin (1.0f, a + 0.2f)));
+                    g.fillRoundedRectangle (r, 3.0f);
+                }
+                else if (tr != 0 || semis != 0)
+                {
+                    g.setColour (headColours[h].withAlpha (a * 0.8f));
+                    g.drawRoundedRectangle (r.reduced ((float) h * 0.6f), 3.0f, 1.1f);
+                }
+            }
+        }
+    }
+
     // inactive region beyond loop length
     if (length < cp::kMaxSteps)
     {
@@ -343,9 +379,12 @@ void MidiDragButton::mouseUp (const juce::MouseEvent& e)
 // PlayheadStrip
 //==============================================================================
 PlayheadStrip::PlayheadStrip (ContrapunktProcessor& p, int i)
-    : index (i), colour (headColours[i]), dragOut (p, i, "MIDI", headColours[i])
+    : proc (p), index (i), colour (headColours[i]), dragOut (p, i, "MIDI", headColours[i])
 {
     addAndMakeVisible (dragOut);
+    random.setTooltip ("Rate, Richtung, Transpose, Velocity und Pan dieses Playheads wuerfeln");
+    random.onClick = [this] { proc.randomizePlayhead (index); };
+    addAndMakeVisible (random);
     auto id = [i] (const char* n) { return "ph" + juce::String (i + 1) + "_" + n; };
     auto& s = p.apvts;
 
@@ -400,6 +439,8 @@ void PlayheadStrip::resized()
     auto r = getLocalBounds().reduced (8).withTrimmedTop (4);
     auto head = r.removeFromTop (24);
     dragOut.setBounds (head.removeFromRight (74));
+    head.removeFromRight (4);
+    random.setBounds (head.removeFromRight (44));
     onButton.setBounds (head);
     r.removeFromTop (4);
     auto row = [&r] (juce::Label& l, juce::Component& c)
@@ -415,6 +456,276 @@ void PlayheadStrip::resized()
     row (lVel, velocity);
     row (lCh, channel);
     row (lPan, pan);
+}
+
+// ticks show where the LFOs currently push each value
+void PlayheadStrip::paintOverChildren (juce::Graphics& g)
+{
+    if (! proc.isRunning()) return;
+    auto mark = [&] (juce::Slider& s, double v)
+    {
+        if (std::abs (v - s.getValue()) < 0.005) return;
+        const float x = (float) s.getX() + s.getPositionOfValue (juce::jlimit (s.getMinimum(), s.getMaximum(), v));
+        g.setColour (juce::Colours::white);
+        g.fillRoundedRectangle (x - 1.5f, (float) s.getY() + 3.0f, 3.0f, (float) s.getHeight() - 6.0f, 1.5f);
+    };
+    mark (transpose, proc.getModTranspose (index));
+    mark (velocity, proc.getModVelocity (index));
+    mark (pan, proc.getModPan (index));
+    const float r = proc.getModRate (index);
+    if (std::abs (r - 1.0f) > 0.005f)
+    {
+        g.setColour (juce::Colours::white);
+        g.setFont (juce::FontOptions (11.0f));
+        g.drawText (juce::String (r, 2) + "x", rate.getBounds().withTrimmedRight (26), juce::Justification::centredRight);
+    }
+}
+
+//==============================================================================
+// Matrix + LFOs
+//==============================================================================
+void MatrixCell::paint (juce::Graphics& g)
+{
+    auto r = getLocalBounds().toFloat().reduced (1.0f);
+    g.setColour (bg);
+    g.fillRoundedRectangle (r, 3.0f);
+    const float v = (float) getValue(), mid = r.getCentreY(), h = std::abs (v) * r.getHeight() * 0.5f;
+    g.setColour (colour.withAlpha (0.75f));
+    g.fillRect (r.getX(), v >= 0 ? mid - h : mid, r.getWidth(), h);
+    g.setColour (juce::Colour (0xff4a505c));
+    g.drawHorizontalLine ((int) mid, r.getX(), r.getRight());
+    if (std::abs (v) > 0.001f)
+    {
+        g.setColour (juce::Colours::white);
+        g.setFont (juce::FontOptions (10.0f));
+        g.drawText ((v > 0 ? "+" : "") + juce::String (juce::roundToInt (v * 100.0f)), getLocalBounds(), juce::Justification::centred);
+    }
+}
+
+LfoPanel::LfoPanel (ContrapunktProcessor& p) : proc (p)
+{
+    auto& s = proc.apvts;
+    for (int l = 0; l < cp::kNumLfos; ++l)
+    {
+        auto& row = rows[(size_t) l];
+        const juce::String id = "lfo" + juce::String (l + 1) + "_";
+        row.sync.setClickingTogglesState (true);
+        row.sync.setColour (juce::TextButton::buttonOnColourId, headColours[1].darker (0.45f));
+        row.sync.setTooltip ("An: Rate als Notenwert zum Tempo. Aus: freie Rate in Hz.");
+        row.syncAtt = std::make_unique<BA> (s, id + "sync", row.sync);
+        row.div.addItemList (ContrapunktProcessor::lfoDivisionNames(), 1);
+        row.shape.addItemList (ContrapunktProcessor::lfoShapeNames(), 1);
+        row.divAtt = std::make_unique<CA> (s, id + "div", row.div);
+        row.shapeAtt = std::make_unique<CA> (s, id + "shape", row.shape);
+        for (auto* sl : { &row.hz, &row.offset, &row.phase })
+        {
+            sl->setSliderStyle (juce::Slider::LinearHorizontal);
+            sl->setTextBoxStyle (juce::Slider::TextBoxRight, false, 40, 16);
+            addAndMakeVisible (*sl);
+        }
+        row.hzAtt = std::make_unique<SA> (s, id + "rate", row.hz);
+        row.offAtt = std::make_unique<SA> (s, id + "offset", row.offset);
+        row.phaseAtt = std::make_unique<SA> (s, id + "phase", row.phase);
+        for (auto* sl : { &row.hz, &row.offset, &row.phase }) { sl->setNumDecimalPlacesToDisplay (2); sl->updateText(); }
+        addAndMakeVisible (row.sync);
+        addAndMakeVisible (row.div);
+        addChildComponent (row.hz);
+        addAndMakeVisible (row.shape);
+
+        static const char* targets[] = { "Rate", "Transpose", "Velocity", "Pan" };
+        for (int h = 0; h < cp::kNumPlayheads; ++h)
+            for (int t = 0; t < cp::kNumTargets; ++t)
+            {
+                auto& c = cells[l][h][t];
+                c.colour = headColours[h];
+                c.setTooltip ("LFO " + juce::String (l + 1) + " > Playhead " + juce::String (h + 1) + " " + targets[t]
+                              + "  (ziehen: +/-, Doppelklick: 0)");
+                addAndMakeVisible (c);
+                cellAtts.push_back (std::make_unique<SA> (s, ContrapunktProcessor::matrixId (l, h, t), c));
+                c.setDoubleClickReturnValue (true, 0.0);
+            }
+    }
+    refresh();
+}
+
+void LfoPanel::refresh()
+{
+    for (int l = 0; l < cp::kNumLfos; ++l)
+    {
+        auto& row = rows[(size_t) l];
+        const bool sync = proc.apvts.getRawParameterValue ("lfo" + juce::String (l + 1) + "_sync")->load() > 0.5f;
+        row.div.setVisible (sync);
+        row.hz.setVisible (! sync);
+    }
+    for (auto& row : rows) repaint (row.meter);
+}
+
+void LfoPanel::resized()
+{
+    auto r = getLocalBounds().reduced (8, 4);
+    r.removeFromTop (34);
+    const int rowH = r.getHeight() / cp::kNumLfos;
+    const int matrixW = juce::jlimit (448, 640, r.getWidth() - 560);
+    auto matrix = r.removeFromRight (matrixW);
+    const int groupW = matrix.getWidth() / cp::kNumPlayheads;
+    const int cw = (groupW - 8) / cp::kNumTargets;
+    const int slider = juce::jmax (80, (r.getWidth() - 44 - 58 - 104 - 20 - 14) / 3);
+
+    for (int l = 0; l < cp::kNumLfos; ++l)
+    {
+        auto line = r.removeFromTop (rowH);
+        auto& row = rows[(size_t) l];
+        row.name = line.removeFromLeft (44);
+        line = line.reduced (0, juce::jmax (2, (rowH - 26) / 2));
+        row.sync.setBounds (line.removeFromLeft (54));
+        line.removeFromLeft (4);
+        auto rateArea = line.removeFromLeft (slider);
+        row.div.setBounds (rateArea);
+        row.hz.setBounds (rateArea);
+        line.removeFromLeft (4);
+        row.shape.setBounds (line.removeFromLeft (104));
+        row.meter = line.removeFromLeft (20).reduced (6, 0);
+        row.offset.setBounds (line.removeFromLeft (slider));
+        line.removeFromLeft (6);
+        row.phase.setBounds (line.removeFromLeft (slider));
+
+        for (int h = 0; h < cp::kNumPlayheads; ++h)
+            for (int t = 0; t < cp::kNumTargets; ++t)
+                cells[l][h][t].setBounds (matrix.getX() + h * groupW + 4 + t * cw, matrix.getY() + l * rowH + 1, cw - 2, rowH - 3);
+    }
+}
+
+void LfoPanel::paint (juce::Graphics& g)
+{
+    g.setColour (panel);
+    g.fillRoundedRectangle (getLocalBounds().toFloat().reduced (1.0f), 6.0f);
+
+    g.setFont (juce::FontOptions (12.0f));
+    g.setColour (dimText);
+    const auto& first = rows[0];
+    auto head = [&] (const juce::Component& c, const char* t) { g.drawText (t, c.getX(), 20, c.getWidth(), 16, juce::Justification::centredLeft); };
+    head (first.div, "Rate");
+    head (first.shape, "Shape");
+    head (first.offset, "Offset");
+    head (first.phase, "Phase");
+
+    static const char* shortNames[] = { "Rate", "Tr", "Vel", "Pan" };
+    for (int h = 0; h < cp::kNumPlayheads; ++h)
+    {
+        const auto a = cells[0][h][0].getBounds(), b = cells[0][h][cp::kNumTargets - 1].getBounds();
+        g.setColour (headColours[h]);
+        g.drawText ("Playhead " + juce::String (h + 1), a.getX(), 6, b.getRight() - a.getX(), 14, juce::Justification::centred);
+        g.setColour (dimText);
+        g.setFont (juce::FontOptions (10.0f));
+        for (int t = 0; t < cp::kNumTargets; ++t)
+            g.drawText (shortNames[t], cells[0][h][t].getX(), 22, cells[0][h][t].getWidth(), 14, juce::Justification::centred);
+        g.setFont (juce::FontOptions (12.0f));
+    }
+
+    for (int l = 0; l < cp::kNumLfos; ++l)
+    {
+        const auto& row = rows[(size_t) l];
+        g.setColour (cpui::text);
+        g.drawText ("LFO " + juce::String (l + 1), row.name, juce::Justification::centredLeft);
+        g.setColour (bg);
+        g.fillRect (row.meter);
+        const float v = proc.isRunning() ? proc.getLfoValue (l) : 0.0f;
+        const float mid = (float) row.meter.getCentreY(), hh = std::abs (v) * (float) row.meter.getHeight() * 0.5f;
+        g.setColour (headColours[1]);
+        g.fillRect ((float) row.meter.getX(), v >= 0 ? mid - hh : mid, (float) row.meter.getWidth(), juce::jmax (1.0f, hh));
+    }
+}
+
+//==============================================================================
+// SlotBar
+//==============================================================================
+SlotBar::SlotBar (ContrapunktProcessor& p) : proc (p)
+{
+    for (int b = 0; b < ContrapunktProcessor::kBanks; ++b)
+    {
+        banks[b].setButtonText (juce::String::charToString ((juce::juce_wchar) ('A' + b)));
+        banks[b].setColour (juce::TextButton::buttonOnColourId, headColours[1].darker (0.45f));
+        banks[b].onClick = [this, b] { proc.setBank (b); refresh(); };
+        addAndMakeVisible (banks[b]);
+    }
+    for (int i = 0; i < ContrapunktProcessor::kSlots; ++i)
+    {
+        slotButtons[i].setButtonText (juce::String (i + 1));
+        slotButtons[i].setTooltip ("Klick: zu diesem Slot springen (leerer Slot: speichern mit \"Speichern\"). Rechtsklick: Menue.");
+        slotButtons[i].onClick = [this, i] { slotClicked (i); };
+        slotButtons[i].onMenu = [this, i] { showMenu (i); };
+        addAndMakeVisible (slotButtons[i]);
+    }
+    save.setClickingTogglesState (true);
+    save.setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xffc0392b));
+    save.setTooltip ("Aktivieren, dann einen Slot anklicken");
+    addAndMakeVisible (save);
+    refresh();
+}
+
+void SlotBar::slotClicked (int slot)
+{
+    const int index = proc.getBank() * ContrapunktProcessor::kSlots + slot;
+    if (save.getToggleState())
+    {
+        proc.saveSlot (index);
+        save.setToggleState (false, juce::dontSendNotification);
+    }
+    else
+        proc.loadSlot (index);
+    refresh();
+}
+
+void SlotBar::showMenu (int slot)
+{
+    const int index = proc.getBank() * ContrapunktProcessor::kSlots + slot;
+    juce::PopupMenu m;
+    m.addItem (1, "Hier speichern");
+    m.addItem (2, "Slot loeschen", proc.isSlotUsed (index));
+    juce::Component::SafePointer<SlotBar> safe (this);
+    m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (slotButtons[slot]).withParentComponent (getParentComponent()),
+                     [safe, index] (int choice)
+                     {
+                         if (safe == nullptr) return;
+                         if (choice == 1) safe->proc.saveSlot (index);
+                         if (choice == 2) safe->proc.clearSlot (index);
+                         safe->refresh();
+                     });
+}
+
+void SlotBar::refresh()
+{
+    const int bank = proc.getBank();
+    for (int b = 0; b < ContrapunktProcessor::kBanks; ++b)
+        banks[b].setToggleState (b == bank, juce::dontSendNotification);
+    for (int i = 0; i < ContrapunktProcessor::kSlots; ++i)
+    {
+        const int index = bank * ContrapunktProcessor::kSlots + i;
+        const bool used = proc.isSlotUsed (index), current = proc.getCurrentSlot() == index;
+        auto& b = slotButtons[i];
+        b.setColour (juce::TextButton::buttonColourId, current ? headColours[0] : used ? juce::Colour (0xff4a5366) : panel);
+        b.setColour (juce::TextButton::textColourOffId, current ? juce::Colours::black : used ? juce::Colours::white : dimText);
+    }
+}
+
+void SlotBar::paint (juce::Graphics& g)
+{
+    g.setColour (dimText);
+    g.setFont (juce::FontOptions (12.0f));
+    g.drawText ("Bank", bankLabel, juce::Justification::centredLeft);
+    g.drawText ("Slot", slotLabel, juce::Justification::centredLeft);
+}
+
+void SlotBar::resized()
+{
+    auto r = getLocalBounds();
+    bankLabel = r.removeFromLeft (40);
+    for (auto& b : banks) b.setBounds (r.removeFromLeft (30).reduced (2, 2));
+    r.removeFromLeft (16);
+    slotLabel = r.removeFromLeft (32);
+    for (auto& b : slotButtons) b.setBounds (r.removeFromLeft (44).reduced (2, 2));
+    r.removeFromLeft (10);
+    save.setBounds (r.removeFromLeft (96).reduced (2, 2));
 }
 
 //==============================================================================
@@ -522,7 +833,7 @@ void SettingsPage::resized()
 // Editor
 //==============================================================================
 ContrapunktEditor::ContrapunktEditor (ContrapunktProcessor& p)
-    : AudioProcessorEditor (&p), proc (p), roll (p), settings (p)
+    : AudioProcessorEditor (&p), proc (p), roll (p), slotBar (p), lfoPanel (p), settings (p)
 {
     lnf.setColourScheme ({ bg, panel, panelHi, juce::Colour (0xff5a6070), text, juce::Colour (0xff3fd0c9),
                            juce::Colours::white, panelHi, text });
@@ -561,7 +872,7 @@ ContrapunktEditor::ContrapunktEditor (ContrapunktProcessor& p)
     setupSlider (volume, "Volume", "volume");
     setupSlider (bright, "Tone", "bright");
     setupSlider (release, "Release", "release");
-    for (auto* s2 : { &volume.slider, &bright.slider, &release.slider }) { s2->setNumDecimalPlacesToDisplay (2); s2->updateText(); }
+    for (auto* s2 : { &volume.slider, &bright.slider, &release.slider }) { s2->textFromValueFunction = [] (double v) { return juce::String (v, 2); }; s2->updateText(); }
    #endif
 
     addAndMakeVisible (roll);
@@ -591,6 +902,17 @@ ContrapunktEditor::ContrapunktEditor (ContrapunktProcessor& p)
         addAndMakeVisible (*strips[i]);
     }
 
+    addAndMakeVisible (slotBar);
+    addChildComponent (lfoPanel);
+    tabHeads.onClick = [this] { showPage (false); };
+    tabLfo.onClick   = [this] { showPage (true); };
+    for (auto* b : { &tabHeads, &tabLfo })
+    {
+        b->setColour (juce::TextButton::buttonOnColourId, headColours[0].darker (0.45f));
+        addAndMakeVisible (*b);
+    }
+    tabHeads.setToggleState (true, juce::dontSendNotification);
+
     setupBtn.setTooltip ("Einstellungen: MIDI-Ausgang (intern / IAC-Treiber)");
     setupBtn.setColour (juce::TextButton::buttonOnColourId, headColours[1].darker (0.45f));
     setupBtn.onClick = [this] { settings.refresh(); settings.setVisible (true); settings.toFront (true); };
@@ -599,9 +921,9 @@ ContrapunktEditor::ContrapunktEditor (ContrapunktProcessor& p)
     settings.onClose = [this] { settings.setVisible (false); };
 
     setResizable (true, true);
-    setResizeLimits (980, 620, 2000, 1400);
-    setSize (1100, 720);
-    startTimerHz (5);
+    setResizeLimits (1100, 680, 2200, 1500);
+    setSize (1200, 780);
+    startTimerHz (25);
 }
 
 void ContrapunktEditor::timerCallback()
@@ -613,6 +935,20 @@ void ContrapunktEditor::timerCallback()
     bpm.label.setText (hostTempo ? "Host" : "Tempo", juce::dontSendNotification);
     tempoReadout = hostTempo ? juce::String (proc.getCurrentBpm(), 1) + " BPM (DAW)" : juce::String();
     repaint (getLocalBounds().removeFromTop (44));
+
+    slotBar.refresh();
+    if (showLfo) lfoPanel.refresh();
+    else for (auto& s : strips) s->repaint();
+}
+
+void ContrapunktEditor::showPage (bool lfo)
+{
+    showLfo = lfo;
+    tabHeads.setToggleState (! lfo, juce::dontSendNotification);
+    tabLfo.setToggleState (lfo, juce::dontSendNotification);
+    for (auto& s : strips) s->setVisible (! lfo);
+    lfoPanel.setVisible (lfo);
+    lfoPanel.refresh();
 }
 
 ContrapunktEditor::~ContrapunktEditor() { setLookAndFeel (nullptr); }
@@ -701,13 +1037,21 @@ void ContrapunktEditor::resized()
 
     r.removeFromTop (6);
 
-    // --- bottom strips
-    auto bottom = r.removeFromBottom (210);
+    // --- bottom: playheads or LFO page
+    auto bottom = r.removeFromBottom (214);
+    lfoPanel.setBounds (bottom.reduced (4, 0));
     const int w = bottom.getWidth() / cp::kNumPlayheads;
     for (int i = 0; i < cp::kNumPlayheads; ++i)
         strips[i]->setBounds (bottom.removeFromLeft (w).reduced (4, 0));
 
-    r.removeFromBottom (24);
+    auto tabs = r.removeFromBottom (28).withTrimmedTop (2);
+    tabs.removeFromLeft (4);
+    tabHeads.setBounds (tabs.removeFromLeft (110).reduced (1, 1));
+    tabLfo.setBounds (tabs.removeFromLeft (120).reduced (1, 1));
+    r.removeFromBottom (20);
+
+    slotBar.setBounds (r.removeFromTop (30).withTrimmedLeft (4));
+    r.removeFromTop (2);
 
     // --- tool buttons + roll
     auto tools = r.removeFromTop (28);

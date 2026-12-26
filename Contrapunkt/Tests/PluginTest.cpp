@@ -96,6 +96,56 @@ int main (int argc, char** argv)
         juce::FileOutputStream sos (sf); spng.writeImageToStream (simg, sos);
     }
 
+    // slots, matrix, random, state
+    {
+        auto set = [&] (const juce::String& id, float v) { auto* q = proc.apvts.getParameter (id); q->setValueNotifyingHost (q->convertTo0to1 (v)); };
+        auto val = [&] (const juce::String& id) { return proc.apvts.getRawParameterValue (id)->load(); };
+        const auto patA = proc.getPattern();
+        set (ContrapunktProcessor::matrixId (0, 0, 1), 0.5f);
+        proc.saveSlot (0);
+        cp::Pattern patB; patB.lengthSteps = 16; patB.add ({ 0, 2, 48, 100 }); proc.setPattern (patB, true);
+        set (ContrapunktProcessor::matrixId (0, 0, 1), -0.25f);
+        for (int i = 0; i < 4; ++i) proc.randomizePlayhead (i);
+        proc.saveSlot (63);
+        const float rateB = val ("ph1_rate");
+        const bool okA = proc.loadSlot (0) && proc.getPattern().count == patA.count && (int) val ("length") == patA.lengthSteps
+                      && std::abs (val (ContrapunktProcessor::matrixId (0, 0, 1)) - 0.5f) < 1e-3f;
+        juce::MemoryBlock st; proc.getStateInformation (st);
+        ContrapunktProcessor p4; p4.setStateInformation (st.getData(), (int) st.getSize());
+        const bool okB = p4.isSlotUsed (0) && p4.isSlotUsed (63) && ! p4.isSlotUsed (1) && p4.loadSlot (63)
+                      && p4.getPattern().count == 1 && p4.apvts.getRawParameterValue ("ph1_rate")->load() == rateB;
+        std::cout << "slots: recall=" << okA << " persisted=" << okB << std::endl;
+        if (! okA || ! okB) return 1;
+
+        // some modulation for the screenshots
+        set (ContrapunktProcessor::matrixId (1, 1, 0), 0.3f);
+        set (ContrapunktProcessor::matrixId (2, 2, 2), -0.6f);
+        set (ContrapunktProcessor::matrixId (3, 0, 3), 0.8f);
+        // release notes still held from the previous section before counting
+        { juce::AudioBuffer<float> b (2, bs); juce::MidiBuffer m; proc.processBlock (b, m); }
+        proc.apvts.getParameter ("play")->setValueNotifyingHost (1.0f);
+        int on = 0, off = 0;
+        for (int i = 0; i < 1500; ++i) { juce::AudioBuffer<float> b (2, bs); juce::MidiBuffer m; proc.processBlock (b, m); for (const auto e : m) { on += e.getMessage().isNoteOn(); off += e.getMessage().isNoteOff(); } }
+        proc.apvts.getParameter ("play")->setValueNotifyingHost (0.0f);
+        { juce::AudioBuffer<float> b (2, bs); juce::MidiBuffer m; proc.processBlock (b, m); for (const auto e : m) off += e.getMessage().isNoteOff(); }
+        std::cout << "modulated run: ons=" << on << " offs=" << off << std::endl;
+        if (on != off || on == 0) return 1;
+        auto fm = proc.exportMidi (-1);
+        std::cout << "modulated export: " << fm.getFileName() << " " << fm.getSize() << " bytes" << std::endl;
+        proc.apvts.getParameter ("play")->setValueNotifyingHost (1.0f);
+        for (int i = 0; i < 130; ++i) { juce::AudioBuffer<float> b (2, bs); juce::MidiBuffer m; proc.processBlock (b, m); }
+        std::unique_ptr<juce::AudioProcessorEditor> e3 (proc.createEditor());
+        for (int page = 0; page < 2; ++page)
+        {
+            for (auto* c : e3->getChildren())
+                if (auto* tb = dynamic_cast<juce::TextButton*> (c))
+                    if (tb->getButtonText() == (page ? "LFO + Matrix" : "Playheads")) tb->onClick();
+            auto im = e3->createComponentSnapshot (e3->getLocalBounds(), true, 1.0f);
+            juce::PNGImageFormat pf2; auto f3 = outDir.getChildFile (page ? "ui_lfo.png" : "ui_heads.png"); f3.deleteFile();
+            juce::FileOutputStream o (f3); pf2.writeImageToStream (im, o);
+        }
+    }
+
     // screenshot while "running"
     proc.apvts.getParameter ("play")->setValueNotifyingHost (1.0f);
     for (int i = 0; i < 200; ++i) { juce::AudioBuffer<float> b (2, bs); juce::MidiBuffer m; proc.processBlock (b, m); }
