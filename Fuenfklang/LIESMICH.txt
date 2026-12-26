@@ -1,0 +1,20 @@
+Fuenfklang - Stereo-Resonator (AU + VST3), macOS 11 oder neuer
+
+INSTALLATION (Terminal oeffnen)
+  1. Zip entpacken
+  2. "bash " tippen (mit Leerzeichen), install.command ins Terminal ziehen, Enter
+  3. DAW neu starten (Hersteller: donkirschbaum)
+
+Die Plugins sind nur ad-hoc signiert (ohne Apple-Entwicklerkonto). Das Skript
+entfernt deshalb die Download-Sperre von macOS fuer diese beiden Dateien.
+
+REGLER
+  Gain        Eingangsverstaerkung bis +24 dB mit Saettigung
+  Cutoff/Reso Tiefpass vor den Resonatoren
+  Shift       Grundton von Resonator 1
+  Pitch 1-4   Resonatoren 2-5 in Halbtoenen ueber/unter dem Grundton
+  Decay       Ausklingzeit      Damping  Hoehendaempfung
+  Spread      Stereo-Verstimmung
+  Env>Pitch   Huellkurve verschiebt die Tonhoehe (Attack/Release)
+  Comp, Mix, Low/Mid/High, Output
+  Doppelklick auf einen Regler = Standardwert

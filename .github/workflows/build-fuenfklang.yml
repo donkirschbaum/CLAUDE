@@ -1,0 +1,55 @@
+name: Build Fuenfklang macOS (AU + VST3)
+on:
+  push:
+    paths:
+      - 'Fuenfklang/**'
+      - '.github/workflows/build-fuenfklang.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: Fuenfklang
+    steps:
+      - uses: actions/checkout@v4
+      - name: DSP-Test
+        run: clang++ -std=c++17 -O2 tests/dsp_test.cpp -o /tmp/dsp_test && /tmp/dsp_test
+      - name: Build
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --config Release -j4
+      - name: Signieren und pruefen
+        run: |
+          A=build/Fuenfklang_artefacts/Release
+          mkdir -p dist
+          cp -R "$A/AU/Fuenfklang.component" "$A/VST3/Fuenfklang.vst3" dist/
+          cp LIESMICH.txt install.command dist/
+          chmod +x dist/install.command
+          for b in dist/Fuenfklang.component dist/Fuenfklang.vst3; do
+            codesign --force --deep -s - "$b"
+            codesign --verify --deep --strict "$b"
+            lipo -info "$b/Contents/MacOS/Fuenfklang"
+          done
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R dist/Fuenfklang.component ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 5
+          auval -v aufx Fkl5 Dkir
+      - name: pluginval (VST3)
+        run: |
+          curl -sSL -o pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          unzip -q pv.zip
+          ./pluginval.app/Contents/MacOS/pluginval --strictness-level 5 --skip-gui-tests --validate dist/Fuenfklang.vst3
+      - name: Release "fuenfklang-latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ditto -c -k --keepParent dist Fuenfklang-macOS.zip
+          gh release delete fuenfklang-latest --yes --cleanup-tag || true
+          gh release create fuenfklang-latest Fuenfklang-macOS.zip --latest=false --target "$GITHUB_SHA" \
+            --title "Fuenfklang - neuester Build" \
+            --notes "Stereo-Resonator, AU + VST3, Universal (Apple Silicon und Intel), ab macOS 11. Anleitung: LIESMICH.txt im Zip."
