@@ -179,7 +179,7 @@ void HeadPanel::select (int h)
     struct D { const char* id; const char* name; bool menu; };
     static const D defs[] = {
         { "rate", "Rate", true }, { "dir", "Richtung", true }, { "curve", "Zeitkurve", true }, { "cycle", "Kurvenzyklus", true },
-        { "amount", "Kurvenst\xc3\xa4rke", false }, { "start", "Loop-Start", false }, { "len", "Loop-L\xc3\xa4nge", false }, { "offset", "Versatz", false },
+        { "amount", "Kurvenst\xc3\xa4rke", false }, { "start", "Loop-Start", false }, { "len", "Loop-L\xc3\xa4nge", false }, { "offset", "Lese-Versatz", false }, { "delay", "Offset-Timer", false },
         { "tr", "Transpose", false }, { "ch", "MIDI-Kanal", false },
         { "vel", "Velocity", false }, { "comp", "Kompression", false }, { "gate", "Gate", false },
         { "echo", "Echos", false }, { "etime", "Echozeit", false }, { "edecay", "Echoabfall", false }, { "epitch", "Echo-Ton", false } };
@@ -195,15 +195,15 @@ void HeadPanel::select (int h)
 
 void HeadPanel::resized()
 {
-    if (controls.size() < 17) return;
+    if (controls.size() < 18) return;
     auto r = getLocalBounds().reduced (8);
     auto first = r.removeFromTop (48);
     curveArea = first.removeFromRight (240);
     for (int i = 0; i < 4; ++i) controls[(size_t) i]->setBounds (first.removeFromLeft (first.getWidth() / (4 - i)));
     r.removeFromTop (6);
     auto a = r.removeFromTop (r.getHeight() / 2);
-    for (int i = 4; i < 10; ++i) controls[(size_t) i]->setBounds (a.removeFromLeft (a.getWidth() / (10 - i)));
-    for (int i = 10; i < 17; ++i) controls[(size_t) i]->setBounds (r.removeFromLeft (r.getWidth() / (17 - i)));
+    for (int i = 4; i < 11; ++i) controls[(size_t) i]->setBounds (a.removeFromLeft (a.getWidth() / (11 - i)));
+    for (int i = 11; i < 18; ++i) controls[(size_t) i]->setBounds (r.removeFromLeft (r.getWidth() / (18 - i)));
 }
 
 void HeadPanel::paint (juce::Graphics& g)
@@ -468,6 +468,26 @@ AgogikEditor::AgogikEditor (AgogikProcessor& p) : AudioProcessorEditor (&p), pro
     tabHeads.onClick = [this] { showAutomation (false); };
     tabAuto.onClick = [this] { showAutomation (true); };
 
+    // random generator: every setting is optional ("Zufall"), and is saved with the project
+    const juce::String any = ": Zufall";
+    rndCount.addItem (u8 ("T\xc3\xb6ne") + any, 1);
+    for (int n = 1; n <= 32; ++n) rndCount.addItem (juce::String (n) + (n == 1 ? u8 (" Ton") : u8 (" T\xc3\xb6ne")), n + 1);
+    rndRange.addItem ("Range" + any, 1);
+    for (auto& [semis, name] : { std::pair<int, const char*> { 5, "Range: Quarte" }, { 7, "Range: Quinte" }, { 12, "Range: 1 Oktave" },
+                                 { 19, "Range: 1,5 Oktaven" }, { 24, "Range: 2 Oktaven" }, { 36, "Range: 3 Oktaven" } })
+        rndRange.addItem (name, semis + 1);
+    rndLong.addItem (u8 ("Lange T\xc3\xb6ne") + any, 1);
+    rndLong.addItem (u8 ("Lange T\xc3\xb6ne: ja"), 2);
+    rndLong.addItem (u8 ("Lange T\xc3\xb6ne: nein"), 3);
+    for (auto& [box, key] : { std::pair<juce::ComboBox*, const char*> { &rndCount, "rndCount" }, { &rndRange, "rndRange" }, { &rndLong, "rndLong" } })
+    {
+        box->setSelectedId ((int) proc.apvts.state.getProperty (key, 0) + 1, juce::dontSendNotification);
+        box->onChange = [this, b = box, k = key] { proc.apvts.state.setProperty (k, b->getSelectedId() - 1, nullptr); };
+        addAndMakeVisible (*box);
+    }
+    dice.onClick = [this] { randomise(); };
+    addAndMakeVisible (dice);
+
     for (int i = 0; i < AgogikProcessor::kSlots; ++i)
     {
         auto& b = slotButtons[(size_t) i];
@@ -511,6 +531,25 @@ AgogikEditor::AgogikEditor (AgogikProcessor& p) : AudioProcessorEditor (&p), pro
 }
 
 AgogikEditor::~AgogikEditor() { setLookAndFeel (nullptr); }
+
+// replaces the notes; the length follows the longest loop of the active playheads
+void AgogikEditor::randomise()
+{
+    int length = 0;
+    for (int h = 0; h < ag::kHeads; ++h)
+    {
+        const auto hd = proc.readHead (h);
+        if (hd.on) length = juce::jmax (length, hd.loopStart + hd.loopLength);
+    }
+    ag::Scale sc;
+    sc.root = (int) proc.param ("root");
+    sc.type = (int) proc.param ("scale");
+    auto m = proc.getModel();
+    m.pattern = ag::randomPattern ({ rndCount.getSelectedId() - 1, rndRange.getSelectedId() - 1, rndLong.getSelectedId() - 1 },
+                                   length > 0 ? length : 32, sc, (uint32_t) random.nextInt());
+    proc.setModel (m);
+    roll.repaint();
+}
 
 void AgogikEditor::showSettings (bool s)
 {
@@ -585,7 +624,12 @@ void AgogikEditor::resized()
     down.setBounds (row.removeFromRight (90).reduced (2));
     r.removeFromTop (6);
 
-    roll.setBounds (r.removeFromTop (330));
+    auto rnd = r.removeFromTop (30);
+    dice.setBounds (rnd.removeFromLeft (150).reduced (2));
+    for (auto* box : { &rndCount, &rndRange, &rndLong }) box->setBounds (rnd.removeFromLeft (190).reduced (3, 2));
+    r.removeFromTop (6);
+
+    roll.setBounds (r.removeFromTop (294));
     r.removeFromTop (8);
     auto tabs = r.removeFromTop (26);
     tabHeads.setBounds (tabs.removeFromLeft (110));

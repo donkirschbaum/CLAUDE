@@ -4,6 +4,8 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <random>
+#include <vector>
 
 namespace ag
 {
@@ -34,7 +36,8 @@ struct Head
     double rate = 1.0;
     int    direction = Forward;
     int    loopStart = 0, loopLength = 32;   // steps
-    double offset = 0.0;                     // steps
+    double offset = 0.0;                     // steps: where in the loop reading begins
+    double delay = 0.0;                      // steps: the playhead waits this long before it enters
     int    transpose = 0;
     float  velScale = 1.0f, velComp = 0.0f;  // comp: -1 expand .. +1 squash
     float  gate = 0.95f;
@@ -108,6 +111,63 @@ struct Scale
         return p;
     }
 };
+
+//==============================================================================
+/** Settings of the random generator; 0 means "leave it to chance". */
+struct RandomOptions
+{
+    int count = 0;       // number of notes
+    int range = 0;       // semitones between the lowest and highest possible note
+    int longNotes = 0;   // 1 = yes, 2 = no
+};
+
+inline Pattern randomPattern (const RandomOptions& o, int length, const Scale& scale, uint32_t seed)
+{
+    std::mt19937 rng (seed);
+    auto pick = [&rng] (int lo, int hi) { return std::uniform_int_distribution<int> (lo, hi) (rng); };
+
+    length = std::clamp (length, 1, kMaxSteps);
+    const int count = std::clamp (o.count > 0 ? o.count : pick (std::max (3, length / 8), std::max (3, length / 2)), 1, length);
+    static const int autoRanges[] = { 7, 12, 19, 24 };
+    const int range = o.range > 0 ? o.range : autoRanges[pick (0, 3)];
+    const bool longer = o.longNotes == 1 || (o.longNotes == 0 && pick (0, 1) == 1);
+
+    // lay the notes out as consecutive slots, so they fill the loop without overlapping
+    std::vector<int> gap ((size_t) count, 1), order ((size_t) count);
+    std::vector<bool> isLong ((size_t) count, false);
+    for (int i = 0; i < count; ++i) order[(size_t) i] = i;
+    std::shuffle (order.begin(), order.end(), rng);
+    int slack = length - count;
+    if (longer)
+        for (int i = 0; i < std::max (1, count / 4); ++i)
+        {
+            const size_t n = (size_t) order[(size_t) i];
+            isLong[n] = true;
+            const int extra = std::min (3, slack);
+            gap[n] += extra;
+            slack -= extra;
+        }
+    while (slack > 0) { ++gap[(size_t) pick (0, count - 1)]; --slack; }
+
+    // scale notes inside the range, centred around middle C
+    const int low = 60 + scale.root - (scale.root > 6 ? 12 : 0) - (range >= 12 ? 12 * (range / 24) : 0);
+    std::vector<int> pitches;
+    for (int p = low; p <= low + range; ++p)
+        if (scale.contains (p)) pitches.push_back (p);
+
+    Pattern out;
+    int start = 0;
+    for (int i = 0; i < count; ++i)
+    {
+        const int g = gap[(size_t) i];
+        int len = std::min (g, pick (1, 2));
+        if (longer && isLong[(size_t) i])   // overlaps the next note if the loop is too full
+            len = std::min (std::max (4, std::min (g, 8)), length - start);
+        out.add ({ start, std::max (1, len), pitches[(size_t) pick (0, (int) pitches.size() - 1)], pick (78, 112) });
+        start += g;
+    }
+    return out;
+}
 
 //==============================================================================
 /** Shape of one time cycle: x and the result are 0..1. */
@@ -223,6 +283,7 @@ private:
         const double t0 = (double) i / kTicksPerBeat * 4.0;           // master time in 16ths
         const double t1 = (double) (i + 1) / kTicksPerBeat * 4.0;
 
+        if (t0 < hd.delay - 1e-9) return;
         float tr = 0, vel = 0, gate = 0, bend = 0;
         for (const auto& l : s.lanes)
             if (l.target != LaneOff && (l.head < 0 || l.head == h))
@@ -235,8 +296,8 @@ private:
             }
 
         const double amount = std::clamp ((double) hd.amount + bend, 0.0, 1.0);
-        const double a = warp (t0 * hd.rate + hd.offset, hd.curve, amount, hd.cycle);
-        double b = warp (t1 * hd.rate + hd.offset, hd.curve, amount, hd.cycle);
+        const double a = warp ((t0 - hd.delay) * hd.rate + hd.offset, hd.curve, amount, hd.cycle);
+        double b = warp ((t1 - hd.delay) * hd.rate + hd.offset, hd.curve, amount, hd.cycle);
         double from = a;
         // a stutter jumps: do not play everything in between, just continue at the target
         if (std::abs (b - a) > 0.4) b = a + hd.rate * (t1 - t0);

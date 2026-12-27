@@ -43,6 +43,7 @@ APVTS::ParameterLayout AgogikProcessor::createLayout()
         i (id ("start"), n + "Start", 0, ag::kMaxSteps - 1, 0);
         i (id ("len"), n + juce::String::fromUTF8 ("Länge"), 1, ag::kMaxSteps, 32);
         f (id ("offset"), n + "Versatz", 0, 64, 0);
+        i (id ("delay"), n + "Offset-Timer", 0, ag::kMaxSteps, 0);
         i (id ("tr"), n + "Transpose", -24, 24, trDefault[h]);
         f (id ("vel"), n + "Velocity", 0, 1.5f, 1);
         f (id ("comp"), n + "Kompression", -1, 1, 0);
@@ -70,6 +71,7 @@ ag::Head AgogikProcessor::readHead (int h) const
     d.loopStart = (int) get ("start");
     d.loopLength = juce::jmin ((int) get ("len"), ag::kMaxSteps - d.loopStart);
     d.offset = get ("offset");
+    d.delay = get ("delay");
     d.transpose = (int) get ("tr");
     d.velScale = get ("vel");
     d.velComp = get ("comp");
@@ -295,8 +297,8 @@ void AgogikProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
             double bend = 0;
             for (const auto& l : setup.lanes)
                 if (l.target == ag::LaneBend && (l.head < 0 || l.head == h)) bend += l.valueAt (ppq * 4);
-            const double w = ag::warp (ppq * 4 * hd.rate + hd.offset, hd.curve, juce::jlimit (0.0, 1.0, hd.amount + bend), hd.cycle);
-            positions[(size_t) h] = hd.on ? (float) ag::positionFor (w, hd) : -1.0f;
+            const double w = ag::warp ((ppq * 4 - hd.delay) * hd.rate + hd.offset, hd.curve, juce::jlimit (0.0, 1.0, hd.amount + bend), hd.cycle);
+            positions[(size_t) h] = hd.on && ppq * 4 >= hd.delay ? (float) ag::positionFor (w, hd) : -1.0f;
         }
     }
 

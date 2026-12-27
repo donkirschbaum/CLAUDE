@@ -71,6 +71,33 @@ int main()
         }
     h.curve = Linear; h.direction = Forward;
 
+    // offset timer: silent while waiting, then the same notes, shifted
+    h.delay = 12;
+    auto late = run (p, s, 512, 7.0);
+    CHECK (ons (late) == 3 && late[0].t == 12 * 6000 && late[0].e.pitch == 60);
+    h.delay = 0;
+
+    // random generator keeps to its settings
+    Scale minor; minor.type = 2;
+    for (uint32_t seed = 1; seed < 400; ++seed)
+    {
+        const int count = 1 + (int) (seed % 32), range = seed % 2 ? 12 : 24, longMode = 1 + (int) (seed % 2);
+        const Pattern r = randomPattern ({ count, range, longMode }, 32, minor, seed);
+        CHECK (r.count == count);
+        int lo = 127, hi = 0, longest = 0;
+        for (int i = 0; i < r.count; ++i)
+        {
+            const Note& n = r.notes[(size_t) i];
+            lo = std::min (lo, n.pitch); hi = std::max (hi, n.pitch); longest = std::max (longest, n.length);
+            CHECK (minor.contains (n.pitch) && n.start >= 0 && n.start + n.length <= 32);
+        }
+        CHECK (hi - lo <= range);
+        if (longMode == 2) CHECK (longest <= 2);
+        if (longMode == 1 && count <= 20) CHECK (longest >= 4);
+        const Pattern any = randomPattern ({}, 32, minor, seed);
+        CHECK (any.count >= 3 && any.count <= 16);
+    }
+
     s.lanes[0].target = LaneTranspose; s.lanes[0].v.fill (1.0f);
     CHECK (run (p, s, 512, 4.0)[0].e.pitch == 72);
     s.lanes[0].target = LaneOff;

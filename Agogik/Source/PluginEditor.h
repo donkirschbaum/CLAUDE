@@ -109,6 +109,7 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
     void showSettings (bool);
+    void randomise();
 private:
     void timerCallback() override;
     void selectHead (int);
@@ -119,6 +120,9 @@ private:
     juce::TextButton play { "Play" }, host { "Host Sync" }, synth { "Synth" }, setup { "Einstellungen" },
                      up { "Ansicht +" }, down { "Ansicht -" }, clear { "Leeren" }, tabHeads { "Playheads" }, tabAuto { "Automation" }, store { "Speichern" };
     std::vector<std::unique_ptr<Control>> top;
+    juce::TextButton dice { juce::String::fromUTF8 ("Zufalls-Sequenz") };
+    juce::ComboBox rndCount, rndRange, rndLong;
+    juce::Random random;
     std::array<juce::TextButton, AgogikProcessor::kSlots> slotButtons;
     std::array<juce::TextButton, ag::kHeads> headSelect;
     std::array<juce::ToggleButton, ag::kHeads> headOn;
