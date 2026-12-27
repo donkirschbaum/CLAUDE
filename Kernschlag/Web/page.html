@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KERNSCHLAG 8</title>
+<style>
+:root{--bg:#14080d;--pa:#22101a;--li:#3d2030;--tx:#f6e9df;--dim:#a98c92;--ac:#ff4f6d;--a2:#ffc24b;--a3:#5ee6b0}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
+body{background:var(--bg);color:var(--tx);font:11px/1.3 "Avenir Next",system-ui,sans-serif;overflow:auto}
+#app{width:1280px;margin:0 auto;padding:8px;display:flex;flex-direction:column;gap:7px}
+.row{display:flex;gap:6px;align-items:center}.pa{background:var(--pa);border:1px solid var(--li);border-radius:10px;padding:7px 9px}
+h1{font-size:19px;letter-spacing:.22em;font-weight:800;color:var(--ac);margin-right:6px}h1 b{color:var(--a2)}
+h2{font-size:10px;letter-spacing:.16em;color:var(--dim);text-transform:uppercase;font-weight:700}
+button,select{font:inherit;color:var(--tx);background:#31172480;border:1px solid var(--li);border-radius:5px;padding:4px 8px;cursor:pointer}
+select{background:#311724}button:hover{border-color:var(--a2)}button.on{background:var(--ac);border-color:var(--ac);color:#1c0710;font-weight:700}
+button.die{padding:0;width:16px;height:16px;font-size:11px;line-height:14px;border-radius:4px;color:var(--a2);flex:none}
+button.die.big{width:auto;height:24px;padding:0 9px;font-size:11px;line-height:22px;font-weight:700}
+button.die:active{background:var(--a2);color:#000}
+.sp{flex:1}
+.knob{width:60px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.knob .d{width:36px;height:36px;border-radius:50%;cursor:ns-resize;touch-action:none;position:relative;background:conic-gradient(from 225deg,var(--ac) calc(var(--v)*270deg),var(--li) 0 270deg,transparent 0)}
+.knob .d:after{content:"";position:absolute;inset:5px;border-radius:50%;background:#1b0b12}
+.knob .d i{position:absolute;left:17px;top:6px;width:2px;height:10px;background:var(--tx);z-index:1;transform-origin:1px 12px;transform:rotate(calc(var(--v)*270deg - 135deg))}
+.knob .l{display:flex;gap:2px;align-items:center;white-space:nowrap;font-size:9px;color:var(--dim)}
+.knob .n{font-size:9px;font-variant-numeric:tabular-nums}
+.knob .n .die{width:13px;height:13px;line-height:11px;font-size:9px;margin-left:3px}
+.knobs{display:flex;flex-wrap:wrap;gap:4px 0;margin-top:4px}
+#tracks{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.tr{background:var(--pa);border:1px solid var(--li);border-radius:8px;padding:5px;cursor:pointer;display:flex;flex-direction:column;gap:3px}
+.tr.sel{border-color:var(--a2);box-shadow:0 0 0 1px var(--a2)}
+.tr select{width:100%;padding:1px 3px}.tr button{padding:1px 6px}
+.meter{height:4px;background:#000;border-radius:2px;overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--a3)}
+.gr{display:grid;grid-template-columns:118px repeat(16,minmax(0,1fr)) 150px;gap:3px;align-items:center;margin-top:3px}
+.st{height:22px;border-radius:4px;background:#33192690;border:1px solid var(--li);cursor:pointer;position:relative;padding:0}
+.st.q{background:#4a2336}.st.on{background:var(--ac)}.st.on.lk:after{content:"";position:absolute;right:2px;top:2px;width:4px;height:4px;border-radius:2px;background:#fff}
+.st.now{outline:2px solid var(--a3)}.st.out{opacity:.18}.st.cur{border-color:#fff}
+.lane{display:grid;grid-template-columns:118px repeat(16,minmax(0,1fr)) 150px;gap:3px;margin-top:3px;align-items:end}
+.bar{height:38px;background:#190a11;border-radius:3px;position:relative;cursor:ns-resize;touch-action:none;overflow:hidden}
+.bar i{position:absolute;left:0;right:0;bottom:0;background:var(--a2);opacity:.8}.bar span{position:relative;display:block;text-align:center;font-size:9px;top:12px;pointer-events:none;mix-blend-mode:difference}
+#xy{width:150px;height:96px;background:linear-gradient(135deg,#190a11,#47192c);border:1px solid var(--li);border-radius:8px;position:relative;touch-action:none;cursor:crosshair}
+#xy i{position:absolute;width:12px;height:12px;border-radius:6px;background:var(--a2);margin:-6px}
+#msg{color:var(--a3);min-width:90px}
+</style></head><body><div id="app"></div>
+<script>/*PARAMS*/</script>
+<script>const WASM='/*WASM*/';</script>
+<script>/*APP*/</script>
+</body></html>

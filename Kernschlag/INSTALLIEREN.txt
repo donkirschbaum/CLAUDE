@@ -1,0 +1,13 @@
+KERNSCHLAG 8 - Installation (macOS 11 oder neuer, Apple Silicon und Intel)
+
+BROWSER-VERSION
+  KERNSCHLAG-Browser.html doppelklicken (Chrome, Safari oder Firefox). Dann "Start".
+
+PLUGIN (AU + VST3 + Standalone-App)
+  1. ZIP entpacken.
+  2. Rechtsklick auf Install.command > "Öffnen".
+     Falls macOS blockiert: Systemeinstellungen > Datenschutz & Sicherheit > "Dennoch öffnen".
+  3. DAW neu starten und Plug-Ins neu scannen.
+     Das Plugin steht unter donkirschbaum > KERNSCHLAG (Instrument).
+
+Die Builds sind nur ad-hoc signiert (nicht von Apple notarisiert), daher die Sicherheitsabfrage.

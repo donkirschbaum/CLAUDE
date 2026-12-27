@@ -46,3 +46,4 @@ GPL v3.0 – siehe `LICENSE`. Werksdaten aus der Shruthi-1-Firmware von Émilie 
 - [`Glutkasten/`](Glutkasten/) – **GLUTKASTEN**, Groovebox mit 9 Drum-, 2 Synth- und 1 Slice-Spur, 200 Sound- und 200 Sequencer-Presets (AU/VST3 und Web-Version, Release `glutkasten-latest`)
 - [`Schwarm/`](Schwarm/) – **Schwarm**, Granular-Synthesizer mit 4 Layern, FM, eigenen Samples, 2 LFOs und 12 Presets (AU/VST3, Release `schwarm-latest`)
 - [`Scherben/`](Scherben/) – **Scherben**, Granular-Effekt mit Tonfeld, zwei Effektplätzen, Freeze, 4 LFOs und 16 Presets (AU/VST3-Effekt, Release `scherben-latest`)
+- [`Kernschlag/`](Kernschlag/) – **KERNSCHLAG 8**, 8-Spur-Drummachine mit Sequencer, Locks, Morph und vielen Würfeln (AU/VST3 und Web-Version, Release `kernschlag-latest`)
