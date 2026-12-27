@@ -1,0 +1,46 @@
+Scherben – Installation auf dem Mac
+===================================
+
+1. ZIP entpacken.
+2. Rechtsklick auf "Install.command" > Öffnen > Öffnen.
+   Das Skript kopiert Scherben.vst3 und Scherben.component (AU) nach
+   ~/Library/Audio/Plug-Ins/, die Standalone-App nach Programme und entfernt
+   die macOS-Sperre (das Plugin ist nicht bei Apple notarisiert).
+   Blockiert macOS das Skript: Systemeinstellungen > Datenschutz & Sicherheit >
+   "Dennoch öffnen".
+3. DAW neu starten und Plug-Ins neu scannen.
+   Scherben ist ein AUDIO-EFFEKT: Er kommt auf eine Spur mit Signal.
+   Allein erzeugt er keinen Ton.
+   Die Standalone-App startet stumm (Schutz vor Rückkopplung); Eingang über
+   "Options" wählen und am besten Kopfhörer benutzen.
+
+
+Bedienung
+---------
+Preset / Zufall     16 Presets; Zufall würfelt Korn, Töne und Effekte neu
+FREEZE              hält den Puffer fest, die Körner spielen daraus weiter
+Mix / dB            Trocken/Nass und Ausgangspegel (oben rechts)
+
+KORN
+Größe / Rate        Länge der Körner und Körner pro Sekunde, frei oder zum Tempo
+Offset / Spray      wie weit zurück gelesen wird und wie stark das streut
+Jitter              Zufall im Rhythmus
+Stereo / Reverse    Panorama-Streuung, Anteil rückwärts
+Form / Neigung      Hüllkurve: 0 fast rechteckig, 0.5 weich, 1 spitz; Lage der Spitze
+Feedback            Ausgang der Körner zurück in den Puffer
+
+TONFELD
+Drei Ecken A, B, C mit je -12 bis +12 Halbtönen. Je näher der Punkt an einer
+Ecke liegt, desto öfter bekommt ein Korn deren Ton.
+Stimmung "Raster" rundet auf Halbtöne, "Frei" erlaubt Mikrotöne.
+Akkord              legt zusätzlich zufällige Akkordtöne darüber
+
+EFFEKTKETTE         zwei Plätze: Filter, Drive, Delay, EQ, Chorus, Phaser,
+                    Crusher, Hall; seriell oder parallel.
+                    FX-Anteil = wie viele Körner durch die Kette laufen.
+DELAY + HALL        feste Effekte am Ende
+LFO 1-4             je zwei Ziele mit eigener Tiefe; LFOs können auch das Tempo
+                    anderer LFOs steuern
+
+Doppelklick auf einen Regler setzt den Standardwert. Das Fenster lässt sich an
+der rechten unteren Ecke vergrößern und verkleinern.
