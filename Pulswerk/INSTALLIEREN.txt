@@ -1,0 +1,29 @@
+Pulswerk – Installation auf dem Mac
+===================================
+
+1. ZIP entpacken.
+2. Rechtsklick auf "Install.command" > Öffnen > Öffnen.
+   Das Skript kopiert Pulswerk.vst3 und Pulswerk.component (AU) nach
+   ~/Library/Audio/Plug-Ins/, die Standalone-App nach Programme und entfernt
+   die macOS-Sperre (das Plugin ist nicht bei Apple notarisiert).
+   Blockiert macOS das Skript: Systemeinstellungen > Datenschutz & Sicherheit >
+   "Dennoch öffnen".
+3. DAW neu starten und Plug-Ins neu scannen.
+   Pulswerk ist ein AUDIO-EFFEKT: Er kommt auf eine Spur mit Signal.
+
+Bedienung
+---------
+Stufen links      8 Effekte, Signal läuft von oben nach unten.
+                  Punkt = an/aus, "Früher/Später" ändert die Reihenfolge.
+Step-Editor       ziehen = malen, Rechtsklick oder Alt = löschen.
+                  Darüber die Form des Schritts wählen.
+Ebene A / B       zwei Muster je Effekt mit eigener Länge, Rate und Tiefe
+                  (Ebene B wirkt erst, wenn ihre Tiefe nicht 0 ist).
+Basis             Grundwert, auf den die Muster addiert werden.
+Glitch            ein Schritt mit Wert löst den Effekt aus (Slice nach Ebene A).
+
+Bibliothek
+----------
+160 Werks-Presets in 8 Kategorien, Suche, Favoriten (Stern anklicken).
+Speichern: Name eingeben (optional Ordner) > Speichern.
+Eigene Presets liegen in ~/Library/Audio/Presets/donkirschbaum/Pulswerk/
