@@ -1,0 +1,34 @@
+Schwarm – Installation auf dem Mac
+==================================
+
+1. ZIP entpacken.
+2. Rechtsklick auf "Install.command" > Öffnen > Öffnen.
+   Das Skript kopiert Schwarm.vst3 und Schwarm.component (AU) nach
+   ~/Library/Audio/Plug-Ins/, die Standalone-App nach Programme und entfernt
+   die macOS-Sperre (das Plugin ist nicht bei Apple notarisiert).
+   Blockiert macOS das Skript: Systemeinstellungen > Datenschutz & Sicherheit >
+   "Dennoch öffnen".
+3. DAW neu starten und Plug-Ins neu scannen.
+   Schwarm findest du unter donkirschbaum > Schwarm (Instrument).
+
+
+Bedienung
+---------
+Preset / Random     12 Klänge; Random würfelt neu, eigene Samples bleiben
+LAYER 1-4           Layer wählen, "On" schaltet ihn ein
+Engine              Granular (Sample) oder Oscillator (Sinus, Dreieck, Säge, Rechteck)
+Source              6 eingebaute Klänge oder "Own file"
+Load sample         WAV, AIFF, FLAC, MP3 laden (oder auf die Wellenform ziehen), max. 30 s.
+                    Das Sample wird mit dem Projekt gespeichert.
+Wellenform          Klick/Ziehen setzt die Position, Punkte zeigen die Körner
+
+Position / Scan     Lesestelle und wie schnell sie wandert (0 = eingefroren)
+Size / Density      Länge der Körner und Körner pro Sekunde
+Spray / Detune      Zufall bei Position und Tonhöhe
+Shape               0 perkussiv, 0.5 weich, 1 fast rechteckig
+Reverse / Width     Anteil rückwärts, Stereobreite
+FM Routing          wählt, welche Layer andere modulieren ("2>1": Layer 2 moduliert 1).
+                    Modulator-Layer sind selbst nicht hörbar; ihre Stärke regelt
+                    "FM Amt" beim Träger (dem modulierten Layer).
+LFO 1 / LFO 2       Ziel, Tiefe und Layer. Das Modrad addiert Tiefe zu LFO 1.
+MIDI                Anschlagstärke, Pitchbend (±2), Modrad, Sustain-Pedal
