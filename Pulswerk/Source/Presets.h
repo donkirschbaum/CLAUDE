@@ -50,7 +50,7 @@ inline PresetData makePreset (int index)
     std::memset (d.v, 0, sizeof (d.v));
     std::memset (d.s, 0, sizeof (d.s));
     const int cat = index / kPerCategory, n = index % kPerCategory;
-    Rng r ((uint32_t) (index + 101));
+    Rng r ((uint32_t) (index + 101 + (index == 159 ? 1000 : 0)));   // "Vollgas": anderer Startwert, der erste war zu leise
     r.next(); r.next();
 
     auto set = [&] (int lane, int id, float x) { d.p[(size_t) laneParam (lane, id)] = x; };
