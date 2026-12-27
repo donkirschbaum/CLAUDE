@@ -4,6 +4,38 @@ using namespace agui;
 static juce::String u8 (const char* s) { return juce::String::fromUTF8 (s); }
 
 //==============================================================================
+Segments::Segments (const juce::StringArray& names)
+{
+    for (int i = 0; i < names.size(); ++i)
+    {
+        auto* b = buttons.add (new juce::TextButton (names[i]));
+        b->setConnectedEdges ((i > 0 ? juce::Button::ConnectedOnLeft : 0) | (i < names.size() - 1 ? juce::Button::ConnectedOnRight : 0));
+        b->onClick = [this, i] { setIndex (i); if (onChange) onChange (i); };
+        addAndMakeVisible (b);
+    }
+    setIndex (0);
+}
+
+void Segments::setIndex (int i)
+{
+    index = juce::jlimit (0, buttons.size() - 1, i);
+    for (int b = 0; b < buttons.size(); ++b) buttons[b]->setToggleState (b == index, juce::dontSendNotification);
+}
+
+void Segments::resized()
+{
+    auto r = getLocalBounds();
+    for (int i = 0; i < buttons.size(); ++i) buttons[i]->setBounds (r.removeFromLeft (r.getWidth() / (buttons.size() - i)));
+}
+
+void Roll::showPitches (int lowest, int highest)
+{
+    rows = juce::jmax (30, highest - lowest + 3);
+    low = juce::jlimit (0, 127 - rows, lowest - (rows - 1 - (highest - lowest)) / 2);
+    repaint();
+}
+
+//==============================================================================
 Roll::Roll (AgogikProcessor& p) : proc (p) {}
 
 void Roll::paint (juce::Graphics& g)
@@ -16,9 +48,9 @@ void Roll::paint (juce::Graphics& g)
     sc.degrees = proc.param ("tmode") > 0.5f;
     g.fillAll (card);
 
-    for (int r = 0; r < kRows; ++r)
+    for (int r = 0; r < rows; ++r)
     {
-        const int pitch = low + kRows - 1 - r;
+        const int pitch = low + rows - 1 - r;
         const float y = r * rh;
         if (! sc.contains (pitch)) { g.setColour (faint.withAlpha (0.45f)); g.fillRect ((float) kKeys, y, (float) getWidth(), rh); }
         g.setColour (juce::MidiMessage::isMidiNoteBlack (pitch) ? ink : juce::Colours::white);
@@ -39,7 +71,7 @@ void Roll::paint (juce::Graphics& g)
     }
 
     auto rect = [&] (const ag::Note& n, int pitch) {
-        return juce::Rectangle<float> (kKeys + n.start * sw + 1, (low + kRows - 1 - pitch) * rh + 1, n.length * sw - 2, rh - 2); };
+        return juce::Rectangle<float> (kKeys + n.start * sw + 1, (low + rows - 1 - pitch) * rh + 1, n.length * sw - 2, rh - 2); };
 
     for (int i = 0; i < m.pattern.count; ++i)
     {
@@ -47,6 +79,13 @@ void Roll::paint (juce::Graphics& g)
         g.setColour (ink.withAlpha (0.35f + 0.65f * n.velocity / 127.0f));
         g.fillRoundedRectangle (rect (n, n.pitch), 3.0f);
     }
+
+    // behind the end of the sequence
+    const float end = kKeys + proc.param ("seqlen") * sw;
+    g.setColour (paper.withAlpha (0.75f));
+    g.fillRect (end, 0.0f, getWidth() - end, (float) getHeight());
+    g.setColour (ink);
+    g.fillRect (end - 1.0f, 0.0f, 2.0f, (float) getHeight());
 
     for (int h = 0; h < ag::kHeads; ++h)
     {
@@ -157,6 +196,8 @@ Control::Control (AgogikProcessor& p, const juce::String& id, const juce::String
         addAndMakeVisible (slider);
         sa = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (p.apvts, id, slider);
         slider.textFromValueFunction = [] (double v) { return std::abs (v - std::round (v)) < 0.001 ? juce::String ((int) std::round (v)) : juce::String (v, 2); };
+        if (id.endsWith ("llen"))
+            slider.textFromValueFunction = [] (double v) { return v < 0.5 ? juce::String ("Auto") : juce::String ((int) v); };
         slider.updateText();
     }
 }
@@ -179,7 +220,7 @@ void HeadPanel::select (int h)
     struct D { const char* id; const char* name; bool menu; };
     static const D defs[] = {
         { "rate", "Rate", true }, { "dir", "Richtung", true }, { "curve", "Zeitkurve", true }, { "cycle", "Kurvenzyklus", true },
-        { "amount", "Kurvenst\xc3\xa4rke", false }, { "start", "Loop-Start", false }, { "len", "Loop-L\xc3\xa4nge", false }, { "offset", "Lese-Versatz", false }, { "delay", "Offset-Timer", false },
+        { "amount", "Kurvenst\xc3\xa4rke", false }, { "start", "Loop-Start", false }, { "llen", "Loop-L\xc3\xa4nge", false }, { "offset", "Lese-Versatz", false }, { "delay", "Offset-Timer", false },
         { "tr", "Transpose", false }, { "ch", "MIDI-Kanal", false },
         { "vel", "Velocity", false }, { "comp", "Kompression", false }, { "gate", "Gate", false },
         { "echo", "Echos", false }, { "etime", "Echozeit", false }, { "edecay", "Echoabfall", false }, { "epitch", "Echo-Ton", false } };
@@ -426,7 +467,10 @@ void SettingsPage::resized()
 }
 
 //==============================================================================
-AgogikEditor::AgogikEditor (AgogikProcessor& p) : AudioProcessorEditor (&p), proc (p), roll (p), panel (p), settings (p)
+AgogikEditor::AgogikEditor (AgogikProcessor& p) : AudioProcessorEditor (&p), proc (p),
+      rndNotes ({ "Zufall", "Wenig", "Mittel", "Viele", "Sehr viele" }),
+      rndSpan ({ "Zufall", "Eng", "Mittel", "Weit", "Sehr weit" }),
+      rndLong ({ "Zufall", "Ja", "Nein" }), roll (p), panel (p), settings (p)
 {
     lnf.setColourScheme ({ paper, card, card, soft, ink, ink, juce::Colours::white, ink, ink });
     lnf.setColour (juce::TextButton::buttonColourId, card);
@@ -468,23 +512,44 @@ AgogikEditor::AgogikEditor (AgogikProcessor& p) : AudioProcessorEditor (&p), pro
     tabHeads.onClick = [this] { showAutomation (false); };
     tabAuto.onClick = [this] { showAutomation (true); };
 
-    // random generator: every setting is optional ("Zufall"), and is saved with the project
-    const juce::String any = ": Zufall";
-    rndCount.addItem (u8 ("T\xc3\xb6ne") + any, 1);
-    for (int n = 1; n <= 32; ++n) rndCount.addItem (juce::String (n) + (n == 1 ? u8 (" Ton") : u8 (" T\xc3\xb6ne")), n + 1);
-    rndRange.addItem ("Range" + any, 1);
-    for (auto& [semis, name] : { std::pair<int, const char*> { 5, "Range: Quarte" }, { 7, "Range: Quinte" }, { 12, "Range: 1 Oktave" },
-                                 { 19, "Range: 1,5 Oktaven" }, { 24, "Range: 2 Oktaven" }, { 36, "Range: 3 Oktaven" } })
-        rndRange.addItem (name, semis + 1);
-    rndLong.addItem (u8 ("Lange T\xc3\xb6ne") + any, 1);
-    rndLong.addItem (u8 ("Lange T\xc3\xb6ne: ja"), 2);
-    rndLong.addItem (u8 ("Lange T\xc3\xb6ne: nein"), 3);
-    for (auto& [box, key] : { std::pair<juce::ComboBox*, const char*> { &rndCount, "rndCount" }, { &rndRange, "rndRange" }, { &rndLong, "rndLong" } })
+    // random generator: "Zufall" leaves a setting open; choices are saved with the project
+    for (auto& [seg, key] : { std::pair<Segments*, const char*> { &rndNotes, "rndNotes" }, { &rndSpan, "rndSpan" }, { &rndLong, "rndLong" } })
     {
-        box->setSelectedId ((int) proc.apvts.state.getProperty (key, 0) + 1, juce::dontSendNotification);
-        box->onChange = [this, b = box, k = key] { proc.apvts.state.setProperty (k, b->getSelectedId() - 1, nullptr); };
-        addAndMakeVisible (*box);
+        seg->setIndex ((int) proc.apvts.state.getProperty (key, 0));
+        seg->onChange = [this, k = key] (int i) { proc.apvts.state.setProperty (k, i, nullptr); };
+        addAndMakeVisible (*seg);
     }
+    for (auto& [l, text] : { std::pair<juce::Label*, const char*> { &lLength, "Sequenzl\xc3\xa4nge" }, { &lNotes, "T\xc3\xb6ne" },
+                             { &lSpan, "Range" }, { &lLong, "Lange T\xc3\xb6ne" } })
+    {
+        l->setText (u8 (text), juce::dontSendNotification);
+        l->setFont (juce::FontOptions (13.0f));
+        addAndMakeVisible (*l);
+    }
+    const int presets[] = { 8, 16, 32, 48, 64 };
+    for (size_t i = 0; i < lengthPresets.size(); ++i)
+    {
+        const int steps = presets[i];
+        lengthPresets[i].setButtonText (juce::String (steps));
+        lengthPresets[i].onClick = [this, steps]
+        {
+            auto* param = proc.apvts.getParameter ("seqlen");
+            param->setValueNotifyingHost (param->convertTo0to1 ((float) steps));
+        };
+        addAndMakeVisible (lengthPresets[i]);
+    }
+    lengthSlider.setSliderStyle (juce::Slider::LinearHorizontal);
+    lengthSlider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 170, 22);
+    addAndMakeVisible (lengthSlider);
+    lengthAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (proc.apvts, "seqlen", lengthSlider);
+    lengthSlider.textFromValueFunction = [] (double v)
+    {
+        const int n = juce::roundToInt (v);
+        const auto bars = n % 16 == 0 ? juce::String (n / 16) : juce::String (n / 16.0, 2).trimCharactersAtEnd ("0").replaceCharacter ('.', ',');
+        return juce::String (n) + " Steps = " + bars + (n == 16 ? " Takt" : " Takte");
+    };
+    lengthSlider.updateText();
+    updateRandomLabels();
     dice.onClick = [this] { randomise(); };
     addAndMakeVisible (dice);
 
@@ -524,7 +589,7 @@ AgogikEditor::AgogikEditor (AgogikProcessor& p) : AudioProcessorEditor (&p), pro
     settings.onClose = [this] { showSettings (false); };
 
     sendLookAndFeelChange();
-    setSize (1100, 780);
+    setSize (1100, 812);
     selectHead (0);
     showAutomation (false);
     startTimerHz (30);
@@ -532,23 +597,38 @@ AgogikEditor::AgogikEditor (AgogikProcessor& p) : AudioProcessorEditor (&p), pro
 
 AgogikEditor::~AgogikEditor() { setLookAndFeel (nullptr); }
 
-// replaces the notes; the length follows the longest loop of the active playheads
+// the buttons show what each level means for the current sequence length
+void AgogikEditor::updateRandomLabels()
+{
+    labelledLength = (int) proc.param ("seqlen");
+    const char* notes[] = { "Wenig", "Mittel", "Viele", "Sehr viele" };
+    const char* spans[] = { "Eng", "Mittel", "Weit", "Sehr weit" };
+    for (int i = 1; i <= 4; ++i)
+    {
+        const auto n = ag::noteBounds (i, labelledLength);
+        const auto s = ag::spanBounds (i);
+        rndNotes.setText (i, juce::String (notes[i - 1]) + " " + juce::String (n.first) + "-" + juce::String (n.second));
+        rndSpan.setText (i, juce::String (spans[i - 1]) + " " + juce::String (s.first) + "-" + juce::String (s.second));
+    }
+}
+
+// replaces the notes over the whole sequence length
 void AgogikEditor::randomise()
 {
-    int length = 0;
-    for (int h = 0; h < ag::kHeads; ++h)
-    {
-        const auto hd = proc.readHead (h);
-        if (hd.on) length = juce::jmax (length, hd.loopStart + hd.loopLength);
-    }
     ag::Scale sc;
     sc.root = (int) proc.param ("root");
     sc.type = (int) proc.param ("scale");
     auto m = proc.getModel();
-    m.pattern = ag::randomPattern ({ rndCount.getSelectedId() - 1, rndRange.getSelectedId() - 1, rndLong.getSelectedId() - 1 },
-                                   length > 0 ? length : 32, sc, (uint32_t) random.nextInt());
+    m.pattern = ag::randomPattern ({ rndNotes.getIndex(), rndSpan.getIndex(), rndLong.getIndex() },
+                                   (int) proc.param ("seqlen"), sc, (uint32_t) random.nextInt());
     proc.setModel (m);
-    roll.repaint();
+    int lo = 127, hi = 0;
+    for (int i = 0; i < m.pattern.count; ++i)
+    {
+        lo = juce::jmin (lo, m.pattern.notes[(size_t) i].pitch);
+        hi = juce::jmax (hi, m.pattern.notes[(size_t) i].pitch);
+    }
+    roll.showPitches (lo, hi);
 }
 
 void AgogikEditor::showSettings (bool s)
@@ -587,6 +667,7 @@ void AgogikEditor::timerCallback()
         b.setColour (juce::TextButton::buttonColourId, proc.isSlotUsed (i) ? faint : card);
         b.setToggleState (proc.getCurrentSlot() == i, juce::dontSendNotification);
     }
+    if ((int) proc.param ("seqlen") != labelledLength) updateRandomLabels();
     roll.repaint();
     panel.repaint();
 }
@@ -624,12 +705,27 @@ void AgogikEditor::resized()
     down.setBounds (row.removeFromRight (90).reduced (2));
     r.removeFromTop (6);
 
-    auto rnd = r.removeFromTop (30);
+    auto len = r.removeFromTop (28);
+    lLength.setBounds (len.removeFromLeft (110));
+    for (auto& b : lengthPresets) b.setBounds (len.removeFromLeft (46).reduced (2));
+    len.removeFromLeft (12);
+    lengthSlider.setBounds (len.removeFromLeft (520));
+    r.removeFromTop (4);
+
+    auto rnd = r.removeFromTop (60);
     dice.setBounds (rnd.removeFromLeft (150).reduced (2));
-    for (auto* box : { &rndCount, &rndRange, &rndLong }) box->setBounds (rnd.removeFromLeft (190).reduced (3, 2));
+    rnd.removeFromLeft (12);
+    auto first = rnd.removeFromTop (30).reduced (0, 2), second = rnd.reduced (0, 2);
+    lNotes.setBounds (first.removeFromLeft (52));
+    rndNotes.setBounds (first.removeFromLeft (540));
+    first.removeFromLeft (14);
+    lLong.setBounds (first.removeFromLeft (92));
+    rndLong.setBounds (first.removeFromLeft (180));
+    lSpan.setBounds (second.removeFromLeft (52));
+    rndSpan.setBounds (second.removeFromLeft (540));
     r.removeFromTop (6);
 
-    roll.setBounds (r.removeFromTop (294));
+    roll.setBounds (r.removeFromTop (264));
     r.removeFromTop (8);
     auto tabs = r.removeFromTop (26);
     tabHeads.setBounds (tabs.removeFromLeft (110));

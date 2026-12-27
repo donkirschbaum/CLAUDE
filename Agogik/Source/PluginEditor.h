@@ -10,6 +10,21 @@ namespace agui
                                     juce::Colour (0xff7a4fa3), juce::Colour (0xffb83b72), juce::Colour (0xff4a5bbf), juce::Colour (0xff8a5a3b) };
 }
 
+/** A row of buttons of which exactly one is active. */
+class Segments : public juce::Component
+{
+public:
+    Segments (const juce::StringArray& names);
+    void resized() override;
+    void setIndex (int);
+    int getIndex() const { return index; }
+    void setText (int i, const juce::String& t) { buttons[i]->setButtonText (t); }
+    std::function<void (int)> onChange;
+private:
+    juce::OwnedArray<juce::TextButton> buttons;
+    int index = 0;
+};
+
 class Roll : public juce::Component
 {
 public:
@@ -19,13 +34,15 @@ public:
     void mouseDrag (const juce::MouseEvent&) override;
     void mouseUp (const juce::MouseEvent&) override { dragIndex = -1; }
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
-    void shiftView (int semis) { low = juce::jlimit (0, 127 - kRows, low + semis); repaint(); }
+    void shiftView (int semis) { low = juce::jlimit (0, 127 - rows, low + semis); repaint(); }
+    void showPitches (int lowest, int highest);
 private:
-    static constexpr int kRows = 30, kKeys = 40;
+    static constexpr int kKeys = 40;
+    int rows = 30;
     float stepW() const { return (float) (getWidth() - kKeys) / ag::kMaxSteps; }
-    float rowH() const { return (float) getHeight() / kRows; }
+    float rowH() const { return (float) getHeight() / rows; }
     int stepAt (float x) const { return juce::jlimit (0, ag::kMaxSteps - 1, (int) ((x - kKeys) / stepW())); }
-    int pitchAt (float y) const { return juce::jlimit (low, low + kRows - 1, low + kRows - 1 - (int) (y / rowH())); }
+    int pitchAt (float y) const { return juce::jlimit (low, low + rows - 1, low + rows - 1 - (int) (y / rowH())); }
     AgogikProcessor& proc;
     int low = 48, dragIndex = -1, grab = 0, lastLength = 2;
     bool resizing = false;
@@ -121,7 +138,13 @@ private:
                      up { "Ansicht +" }, down { "Ansicht -" }, clear { "Leeren" }, tabHeads { "Playheads" }, tabAuto { "Automation" }, store { "Speichern" };
     std::vector<std::unique_ptr<Control>> top;
     juce::TextButton dice { juce::String::fromUTF8 ("Zufalls-Sequenz") };
-    juce::ComboBox rndCount, rndRange, rndLong;
+    Segments rndNotes, rndSpan, rndLong;
+    juce::Label lLength, lNotes, lSpan, lLong;
+    std::array<juce::TextButton, 5> lengthPresets;
+    juce::Slider lengthSlider;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> lengthAttachment;
+    int labelledLength = 0;
+    void updateRandomLabels();
     juce::Random random;
     std::array<juce::TextButton, AgogikProcessor::kSlots> slotButtons;
     std::array<juce::TextButton, ag::kHeads> headSelect;

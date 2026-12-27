@@ -42,6 +42,12 @@ int main (int argc, char** argv)
     check (ons > 10 && offs >= ons, "host MIDI notes, all released");
     check (peak > 0.01f && peak < 1.5f, "built-in synth audible");
 
+    check (proc.readHead (0).loopLength == 32, "playheads follow sequence length");
+    set ("seqlen", 24);
+    check (proc.readHead (0).loopLength == 24, "sequence length changes loop");
+    set (AgogikProcessor::headId (1, "llen"), 7);
+    check (proc.readHead (1).loopLength == 7, "own loop length wins");
+
     proc.saveSlot (0);
     set (AgogikProcessor::headId (0, "tr"), 5);
     auto m = proc.getModel(); m.lanes[1].target = ag::LaneGate; m.lanes[1].v[3] = 0.5f; proc.setModel (m);
@@ -83,6 +89,7 @@ int main (int argc, char** argv)
     if (argc > 1)
     {
         const juce::File dir (juce::String::fromUTF8 (argv[1]));
+        set ("seqlen", 32); set (AgogikProcessor::headId (1, "llen"), 0);
         set ("play", 1); run (130, 0);
         std::unique_ptr<juce::AudioProcessorEditor> ed (proc.createEditor());
         auto shot = [&] (const char* name)

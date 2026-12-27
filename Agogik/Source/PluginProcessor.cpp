@@ -25,6 +25,7 @@ APVTS::ParameterLayout AgogikProcessor::createLayout()
     b ("play", "Play", false);
     b ("hostsync", "Host Sync", true);
     f ("bpm", "Tempo", 30, 240, 100);
+    i ("seqlen", juce::String::fromUTF8 ("Sequenzlänge"), 1, ag::kMaxSteps, 32);
     c ("root", "Grundton", { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" }, 0);
     c ("scale", "Skala", scales, 2);
     c ("tmode", "Transpose in", { juce::String::fromUTF8 ("Halbtönen"), "Skalenstufen" }, 1);
@@ -41,7 +42,7 @@ APVTS::ParameterLayout AgogikProcessor::createLayout()
         c (id ("rate"), n + "Rate", rateNames(), rateDefault[h]);
         c (id ("dir"), n + "Richtung", { juce::String::fromUTF8 ("Vorwärts"), juce::String::fromUTF8 ("Rückwärts"), "Ping-Pong" }, 0);
         i (id ("start"), n + "Start", 0, ag::kMaxSteps - 1, 0);
-        i (id ("len"), n + juce::String::fromUTF8 ("Länge"), 1, ag::kMaxSteps, 32);
+        i (id ("llen"), n + "Loop", 0, ag::kMaxSteps, 0);
         f (id ("offset"), n + "Versatz", 0, 64, 0);
         i (id ("delay"), n + "Offset-Timer", 0, ag::kMaxSteps, 0);
         i (id ("tr"), n + "Transpose", -24, 24, trDefault[h]);
@@ -69,7 +70,8 @@ ag::Head AgogikProcessor::readHead (int h) const
     d.rate = kRates[juce::jlimit (0, 10, (int) get ("rate"))];
     d.direction = (int) get ("dir");
     d.loopStart = (int) get ("start");
-    d.loopLength = juce::jmin ((int) get ("len"), ag::kMaxSteps - d.loopStart);
+    const int own = (int) get ("llen"), whole = juce::jmax (1, (int) param ("seqlen") - d.loopStart);
+    d.loopLength = juce::jmin (own > 0 ? own : whole, ag::kMaxSteps - d.loopStart);
     d.offset = get ("offset");
     d.delay = get ("delay");
     d.transpose = (int) get ("tr");

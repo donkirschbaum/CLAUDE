@@ -113,13 +113,29 @@ struct Scale
 };
 
 //==============================================================================
-/** Settings of the random generator; 0 means "leave it to chance". */
+/** Settings of the random generator: levels 1..4 (few .. very many / narrow .. very wide), 0 = chance. */
 struct RandomOptions
 {
-    int count = 0;       // number of notes
-    int range = 0;       // semitones between the lowest and highest possible note
+    int density = 0;
+    int span = 0;
     int longNotes = 0;   // 1 = yes, 2 = no
 };
+
+/** How many notes a density level means for a sequence of this length. */
+inline std::pair<int, int> noteBounds (int level, int length)
+{
+    static const int sixteenths[4][2] = { { 2, 3 }, { 4, 6 }, { 8, 10 }, { 12, 16 } };
+    const auto& f = sixteenths[std::clamp (level, 1, 4) - 1];
+    const int lo = std::clamp ((length * f[0] + 8) / 16, 1, length);
+    return { lo, std::clamp ((length * f[1] + 8) / 16, lo, length) };
+}
+
+/** Semitones between lowest and highest possible note for a span level. */
+inline std::pair<int, int> spanBounds (int level)
+{
+    static const std::pair<int, int> b[4] = { { 5, 7 }, { 12, 14 }, { 19, 24 }, { 29, 36 } };
+    return b[std::clamp (level, 1, 4) - 1];
+}
 
 inline Pattern randomPattern (const RandomOptions& o, int length, const Scale& scale, uint32_t seed)
 {
@@ -127,9 +143,10 @@ inline Pattern randomPattern (const RandomOptions& o, int length, const Scale& s
     auto pick = [&rng] (int lo, int hi) { return std::uniform_int_distribution<int> (lo, hi) (rng); };
 
     length = std::clamp (length, 1, kMaxSteps);
-    const int count = std::clamp (o.count > 0 ? o.count : pick (std::max (3, length / 8), std::max (3, length / 2)), 1, length);
-    static const int autoRanges[] = { 7, 12, 19, 24 };
-    const int range = o.range > 0 ? o.range : autoRanges[pick (0, 3)];
+    const auto notes = noteBounds (o.density > 0 ? o.density : pick (1, 3), length);
+    const int count = pick (notes.first, notes.second);
+    const auto span = spanBounds (o.span > 0 ? o.span : pick (1, 3));
+    const int range = pick (span.first, span.second);
     const bool longer = o.longNotes == 1 || (o.longNotes == 0 && pick (0, 1) == 1);
 
     // lay the notes out as consecutive slots, so they fill the loop without overlapping
@@ -150,7 +167,7 @@ inline Pattern randomPattern (const RandomOptions& o, int length, const Scale& s
     while (slack > 0) { ++gap[(size_t) pick (0, count - 1)]; --slack; }
 
     // scale notes inside the range, centred around middle C
-    const int low = 60 + scale.root - (scale.root > 6 ? 12 : 0) - (range >= 12 ? 12 * (range / 24) : 0);
+    const int low = 60 + scale.root - (scale.root > 6 ? 12 : 0) - std::max (0, range - 12) / 2;
     std::vector<int> pitches;
     for (int p = low; p <= low + range; ++p)
         if (scale.contains (p)) pitches.push_back (p);
