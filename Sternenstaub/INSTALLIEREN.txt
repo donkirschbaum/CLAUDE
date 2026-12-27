@@ -1,0 +1,38 @@
+Sternenstaub – Installation auf dem Mac
+=======================================
+
+1. ZIP entpacken.
+2. Rechtsklick auf "Install.command" > Öffnen > Öffnen.
+   Das Skript kopiert Sternenstaub.vst3 und Sternenstaub.component (AU) nach
+   ~/Library/Audio/Plug-Ins/, die Standalone-App nach Programme und entfernt
+   die macOS-Sperre (das Plugin ist nicht bei Apple notarisiert).
+   Blockiert macOS das Skript: Systemeinstellungen > Datenschutz & Sicherheit >
+   "Dennoch öffnen".
+3. DAW neu starten und Plug-Ins neu scannen.
+   Sternenstaub ist ein AUDIO-EFFEKT: Er kommt auf eine Spur mit Signal.
+   Die Standalone-App startet stumm (Schutz vor Rückkopplung); Eingang über
+   "Options" wählen und am besten Kopfhörer benutzen.
+
+
+Bedienung
+---------
+Modus (8 Tasten)
+  Korn        klassische Körner
+  Mosaik      Körner in Oktaven, Quinten und Terzen (Bewegung = mehr Töne)
+  Gleiten     jedes Korn biegt seine Tonhöhe (Bewegung = Weite)
+  Traum       lange, überwiegend rückwärts laufende Körner
+  Echo-Halo   jedes Korn bekommt drei leisere Nachbilder
+  Gezeiten    Lautstärkewellen (Bewegung = Tempo der Wellen)
+  Sterne      festes Ankermuster im 16er-Raster, dazwischen hohe Funken
+  Umlauf      Körner kreisen im Panorama
+
+XY-Feld     waagrecht Lesepunkt, senkrecht Dichte; wirkt beim Anfassen,
+            mit HOLD bleibt die Position stehen
+TAKT-SYNC   Körner starten im Songraster (Regler "Raster")
+EINFRIEREN  hält den Puffer fest
+Spreizung   Anteil der Körner, die um Quinten oder Oktaven versetzt sind
+Zauber      Chorus, Phaser, Ringmod, Tremolo, Vokal, Kammfilter, Telefon
+
+"Speichern unter" legt eigene Presets unter
+~/Library/Application Support/Sternenstaub/Presets ab.
+Doppelklick auf einen Regler setzt den Standardwert.
