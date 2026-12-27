@@ -17,6 +17,11 @@ int main() {
   p.engine->step (0, 0, 0)[ks::S_on] = 1;
   Head head; p.setPlayHead (&head);
   CHECK (run (p, midi, &head) > 0.05f);                            // Host-Transport
+  p.setValue (ks::G_host, 0.0f); p.setValue (ks::G_bpm, 90.0f);    // Host aus: eigenes Tempo
+  run (p, midi, &head);
+  CHECK (std::abs (p.engine->P[ks::G_bpm] - 90.0f) < 0.01f);
+  p.setValue (ks::G_host, 1.0f); run (p, midi, &head);
+  CHECK (std::abs (p.engine->P[ks::G_bpm] - 120.0f) < 0.01f);
   p.setPlayHead (nullptr);
   p.setValue (ks::NG + ks::T_pitch, 0.77f);
   p.engine->steps[123] = 0.5f;

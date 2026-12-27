@@ -2,7 +2,7 @@
 #pragma once
 namespace ks {
 struct ParamInfo { const char* key; const char* name; float lo, hi, def; int isInt; };
-enum { G_bpm, G_swing, G_master, G_mdrive, G_comp, G_djf, G_dtime, G_dfb, G_dtone, G_dlvl, G_rsize, G_rdamp, G_rlvl, G_morph, G_pdec, G_fill, G_pattern, G_chain, NG };
+enum { G_bpm, G_swing, G_master, G_mdrive, G_comp, G_djf, G_dtime, G_dfb, G_dtone, G_dlvl, G_rsize, G_rdamp, G_rlvl, G_morph, G_pdec, G_fill, G_pattern, G_chain, G_host, NG };
 static const ParamInfo GINFO[NG] = {
   {"bpm", "Tempo", 40.0f, 220.0f, 124.0f, 1},
   {"swing", "Swing", 0.0f, 1.0f, 0.0f, 0},
@@ -22,6 +22,7 @@ static const ParamInfo GINFO[NG] = {
   {"fill", "Fill", 0.0f, 1.0f, 0.0f, 1},
   {"pattern", "Pattern", 0.0f, 7.0f, 0.0f, 1},
   {"chain", "Kette", 0.0f, 255.0f, 0.0f, 1},
+  {"host", "Host-Sync", 0.0f, 1.0f, 1.0f, 1},
 };
 enum { T_type, T_mode, T_pitch, T_decay, T_tone, T_shape, T_fm, T_noise, T_sweep, T_swt, T_atk, T_cut, T_res, T_ftype, T_drive, T_crush, T_level, T_pan, T_sdly, T_srev, T_lrate, T_ldep, T_ldest, T_len, T_pmode, T_mute, T_solo, NT };
 static const ParamInfo TINFO[NT] = {

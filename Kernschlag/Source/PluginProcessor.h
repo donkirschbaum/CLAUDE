@@ -33,6 +33,7 @@ public:
   juce::SpinLock sampleLock;
   std::atomic<bool> manualPlay { false }, initialised { false };
   std::atomic<int> stateVersion { 0 };
+  std::atomic<float> hostBpm { 0.0f };
 
 private:
   static BusesProperties buses();

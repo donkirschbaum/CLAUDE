@@ -4,13 +4,14 @@ const gi=k=>GLOBAL.findIndex(p=>p[0]===k), ti=k=>TRACK.findIndex(p=>p[0]===k);
 const F={on:0,vel:1,prob:2,micro:3,ratch:4,cond:5,lpit:6,ldec:7,ltone:8};
 const stepDef=f=>f===1?.8:(f===2||f===4)?1:f>=6?-1:0;
 const PLUGIN=!!(window.__JUCE__&&window.__JUCE__.backend);
+const EMBED=window.self!==window.top; // eingebettete Vorschau: Downloads sind dort gesperrt
 const P=new Float32Array(NP),B=new Float32Array(NTRK*NT),S=new Float32Array(NS);
 for(let i=0;i<NG;i++)P[i]=GLOBAL[i][4];
 for(let t=0;t<NTRK;t++)for(let i=0;i<NT;i++)P[NG+t*NT+i]=B[t*NT+i]=TRACK[i][4];
 for(let i=0;i<NS;i++)S[i]=stepDef(i%NSF);
 const sent={P:P.slice(),B:B.slice(),S:S.slice()};
 const samples=Array(8).fill(null);
-let sel=0,page=0,cur=0,lane='vel',playing=false,now={step:Array(8).fill(-1),meter:Array(8).fill(0),pat:0},undo=[],clip=null;
+let sel=0,page=0,lane='vel',playing=false,now={step:Array(8).fill(-1),meter:Array(8).fill(0),pat:0},undo=[],clip=null;
 
 const G=k=>P[gi(k)], setG=(k,v)=>{P[gi(k)]=v};
 const T=(t,k)=>P[NG+t*NT+ti(k)], setT=(t,k,v)=>{P[NG+t*NT+ti(k)]=v};
@@ -19,35 +20,54 @@ const pat=()=>G('pattern')|0;
 const st=(t,s,f)=>S[sidx(pat(),t,s,f)], setSt=(t,s,f,v)=>{S[sidx(pat(),t,s,f)]=v};
 
 /* ---------- Audio / Brücke ---------- */
-let ctx=null,node=null,audioBusy=null;
-const WORKLET=`
-class KS extends AudioWorkletProcessor{
- constructor(o){super();const m=new WebAssembly.Module(o.processorOptions.wasm);
-  const imp={};for(const d of WebAssembly.Module.imports(m)){(imp[d.module]=imp[d.module]||{})[d.name]=()=>0}
-  this.x=new WebAssembly.Instance(m,imp).exports;if(this.x._initialize)this.x._initialize();this.x.init(sampleRate);this.n=0;
-  this.port.onmessage=e=>this.msg(e.data)}
- f(p,n){return new Float32Array(this.x.memory.buffer,p,n)}
- msg(m){const x=this.x;
-  if(m.t==='d'){const a=this.f(x[m.a](),m.len);for(let i=0;i<m.d.length;i+=2)a[m.d[i]]=m.d[i+1]}
-  else if(m.t==='smp'){this.f(x.smp(m.tr),m.pcm.length).set(m.pcm);x.smpset(m.tr,m.pcm.length,m.rate)}
-  else if(m.t==='trig')x.trig(m.tr,m.v)
-  else if(m.t==='play')m.on?x.start():x.stop()}
- process(_,out){const x=this.x;x.run();out[0][0].set(this.f(x.bl(),128));(out[0][1]||out[0][0]).set(this.f(x.br(),128));
-  if(++this.n%12===0){const i=this.f(x.inf(),18);this.port.postMessage({step:Array.from(i.slice(0,8)),meter:Array.from(i.slice(8,16)),pat:i[16]})}
-  return true}}
-registerProcessor('ks',KS);`;
+let ctx=null,node=null,audioBusy=null,hostBpm=0;
 const wasmBytes=()=>Uint8Array.from(atob(WASM),c=>c.charCodeAt(0)).buffer;
+// Klangkern-Anbindung; läuft im AudioWorklet oder (Ersatzweg) direkt auf der Seite
+function makeCore(bytes,rate){
+  const m=new WebAssembly.Module(bytes),imp={};
+  for(const d of WebAssembly.Module.imports(m))(imp[d.module]=imp[d.module]||{})[d.name]=()=>0;
+  const x=new WebAssembly.Instance(m,imp).exports;if(x._initialize)x._initialize();x.init(rate);
+  const f=(p,n)=>new Float32Array(x.memory.buffer,p,n);
+  return{
+    msg(m){if(m.t==='d'){const a=f(x[m.a](),m.len);for(let i=0;i<m.d.length;i+=2)a[m.d[i]]=m.d[i+1]}
+      else if(m.t==='smp'){f(x.smp(m.tr),m.pcm.length).set(m.pcm);x.smpset(m.tr,m.pcm.length,m.rate)}
+      else if(m.t==='trig')x.trig(m.tr,m.v)
+      else if(m.t==='play'){m.on?x.start():x.stop()}},
+    block(){x.run();return[f(x.bl(),128),f(x.br(),128)]},
+    info(){const i=f(x.inf(),18);return{step:Array.from(i.slice(0,8)),meter:Array.from(i.slice(8,16)),pat:i[16]}}
+  };
+}
+const WORKLET=`${makeCore.toString()}
+class KS extends AudioWorkletProcessor{
+ constructor(o){super();this.n=0;this.c=makeCore(o.processorOptions.wasm,sampleRate);this.port.onmessage=e=>this.c.msg(e.data)}
+ process(_,out){const[l,r]=this.c.block();out[0][0].set(l);(out[0][1]||out[0][0]).set(r);if(++this.n%12===0)this.port.postMessage(this.c.info());return true}}
+registerProcessor('ks',KS);`;
+async function viaWorklet(){
+  if(!ctx.audioWorklet)throw Error('kein AudioWorklet');
+  try{await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET],{type:'text/javascript'})))}
+  catch(e){await ctx.audioWorklet.addModule('data:text/javascript;charset=utf-8,'+encodeURIComponent(WORKLET))}
+  const n=new AudioWorkletNode(ctx,'ks',{outputChannelCount:[2],processorOptions:{wasm:wasmBytes()}});
+  await new Promise((ok,no)=>{const t=setTimeout(()=>{n.disconnect();no(Error('Worklet antwortet nicht'))},900);
+    n.port.onmessage=e=>{clearTimeout(t);now=e.data;n.port.onmessage=e=>{now=e.data};ok()};n.connect(ctx.destination)});
+  return n;
+}
+function viaScript(){
+  const core=makeCore(wasmBytes(),ctx.sampleRate),n=ctx.createScriptProcessor(1024,1,2);
+  n.onaudioprocess=e=>{const L=e.outputBuffer.getChannelData(0),R=e.outputBuffer.getChannelData(1);
+    for(let i=0;i<L.length;i+=128){const[l,r]=core.block();L.set(l,i);R.set(r,i)}now=core.info()};
+  n.connect(ctx.destination);n.port={postMessage:m=>core.msg(m)};return n;
+}
 function audio(){
   if(PLUGIN)return Promise.resolve();
+  if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return Promise.reject(Error('Dieser Browser kann kein Web Audio'));
+    ctx=new AC({latencyHint:'interactive'});
+    try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){} // iPhone: auch bei Stummschalter
+    const s=ctx.createBufferSource();s.buffer=ctx.createBuffer(1,1,22050);s.connect(ctx.destination);s.start(0)}
+  if(ctx.state!=='running')ctx.resume();
   if(!audioBusy)audioBusy=(async()=>{
-    ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
-    try{await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET],{type:'text/javascript'})))}
-    catch(e){await ctx.audioWorklet.addModule('data:text/javascript;charset=utf-8,'+encodeURIComponent(WORKLET))}
-    node=new AudioWorkletNode(ctx,'ks',{outputChannelCount:[2],processorOptions:{wasm:wasmBytes()}});
-    node.port.onmessage=e=>{now=e.data};node.connect(ctx.destination);
+    try{node=await viaWorklet()}catch(e){console.warn('Ersatzweg:',e.message);node=viaScript()}
     sent.P.fill(NaN);sent.B.fill(NaN);sent.S.fill(NaN);flush();samples.forEach((s,t)=>s&&sendSample(t));
-  })();
-  if(ctx&&ctx.state==='suspended')ctx.resume();
+  })().catch(e=>{audioBusy=null;throw e});
   return audioBusy;
 }
 function toEngine(m){ if(PLUGIN)window.__JUCE__.backend.emitEvent('ui',m); else if(node)node.port.postMessage(m); }
@@ -67,8 +87,12 @@ async function loadSample(t,file){
   for(let ch=0;ch<buf.numberOfChannels;ch++){const d=buf.getChannelData(ch);for(let i=0;i<n;i++)pcm[i]+=d[i]/buf.numberOfChannels}
   samples[t]={pcm,rate:buf.sampleRate,name:file.name};push();setT(t,'type',15);await audio();sendSample(t);changed();say('Sample geladen');
 }
-async function hit(t){await audio();flush();toEngine({t:'trig',tr:t,v:.9})}
-async function togglePlay(){await audio();flush();playing=!playing;toEngine({t:'play',on:playing});render()}
+async function hit(t){try{await audio();flush();toEngine({t:'trig',tr:t,v:.9})}catch(e){say('Kein Ton: '+e.message)}}
+async function togglePlay(){
+  playing=!playing;render();
+  try{await audio();flush();toEngine({t:'play',on:playing});if(ctx&&ctx.state!=='running')say('Audio blockiert – bitte nochmal auf Start tippen')}
+  catch(e){playing=false;render();say('Kein Ton: '+e.message)}
+}
 
 /* ---------- Undo, Speichern ---------- */
 function push(){undo.push([P.slice(),B.slice(),S.slice()]);if(undo.length>60)undo.shift()}
@@ -85,7 +109,7 @@ function applyProject(o){
 }
 function autosave(){if(!PLUGIN)try{localStorage.setItem('kernschlag',JSON.stringify(project(false)))}catch(e){}}
 function download(name,data,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-function say(m){const e=document.getElementById('msg');if(e){e.textContent=m;clearTimeout(say.t);say.t=setTimeout(()=>e.textContent='',2500)}}
+function say(m){say.text=m;const e=document.getElementById('msg');if(e)e.textContent=m;clearTimeout(say.t);say.t=setTimeout(()=>{say.text='';const e=document.getElementById('msg');if(e)e.textContent=''},5000)}
 
 /* ---------- WAV- und MIDI-Export (Browser) ---------- */
 async function exportWav(){
@@ -136,10 +160,7 @@ const rndKit=()=>{for(let t=0;t<8;t++){setT(t,'type',pick(KIT[t]));rndT(t,SOUND.
 const rndGlobals=keys=>keys.forEach(k=>setG(k,RT[k]()));
 const rndB=()=>{B.set(P.subarray(NG));for(let t=0;t<8;t++)for(const k of ['pitch','decay','tone','shape','fm','noise','sweep','cut','res','drive','sdly','srev'])if(R()<.6)B[t*NT+ti(k)]=RT[k]()};
 const act=fn=>{push();fn();changed()};
-function rndChain(){const from=pat(),mask=1|(R()<.5?2:0)|(R()<.5?4:0)|(R()<.6?8:0)|2;const size=NTRK*NSTEP*NSF;
-  for(let p=0;p<NPAT;p++){if(!(mask>>p&1)||p===from)continue;const o=p*size;let used=false;for(let i=o;i<o+size;i+=NSF)if(S[i]>.5){used=true;break}
-    if(used)continue;S.copyWithin(o,from*size,(from+1)*size);for(let n=0;n<24;n++){const i=o+((ri(1,7)*NSTEP)+ri(0,15))*NSF;S[i]=1-S[i]}}
-  setG('chain',mask)}
+function rndAll(){rndKit();for(let t=0;t<8;t++)rndPattern(t);rndGlobals(['swing','mdrive','comp','dtime','dfb','dtone','dlvl','rsize','rdamp','rlvl']);if(!(PLUGIN&&G('host')))rndGlobals(['bpm']);setG('djf',.5);setG('pdec',.5);setG('morph',0);rndB()}
 
 /* ---------- Werks-Grooves ---------- */
 // x = Schlag, o = leise; Spuren: Kick, Snare/Clap, HH zu, HH offen, Perc1, Perc2, Ton, FX
@@ -164,98 +185,109 @@ function groove(name){const[g,sw,types,rows]=GROOVES[name];setG('chain',0);setG(
 const app=document.getElementById('app');
 function el(tag,a={},...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(a))k.startsWith('on')?e[k]=v:e.setAttribute(k,v);e.append(...kids.filter(x=>x!==null));return e}
 const btn=(txt,fn,cls='',title='')=>el('button',{class:cls,title,onclick:ev=>{ev.stopPropagation();fn(ev)}},txt);
-const die=(fn,title,label)=>btn(label?'⚄ '+label:'⚄',()=>act(fn),'die'+(label?' big':''),title);
+const die=(fn,title,label='⚄ Random',cls='die')=>btn(label,()=>act(fn),cls,title);
 let dragging=false;
 function drag(e,onstart,onmove){e.onpointerdown=ev=>{ev.preventDefault();e.setPointerCapture(ev.pointerId);dragging=true;onstart(ev);
   e.onpointermove=m=>onmove(m,ev);e.onpointerup=e.onpointercancel=()=>{e.onpointermove=null;dragging=false;changed()}}}
-const fmt={type:v=>TYPES[v],mode:v=>'ABCD'[v],ftype:v=>['Tiefpass','Bandpass','Hochpass'][v],ldest:v=>['Tonhöhe','Farbe','FM','Cutoff','Pegel'][v],pmode:v=>['Vorwärts','Rückwärts','Pendel','Zufall'][v],len:v=>v,dtime:v=>v+'/16',bpm:v=>v};
-function knob(info,get,set,rnd){
-  const[key,name,lo,hi,def,int]=info,d=el('div',{class:'d',title:name+' – ziehen, Doppelklick = Standard'},el('i')),n=el('span',{}),
-   k=el('div',{class:'knob'},d,el('div',{class:'l'},name),el('div',{class:'n'},n,die(rnd||(()=>set(RT[key]())),name+' würfeln')));
-  const show=()=>{const v=get();d.style.setProperty('--v',(v-lo)/(hi-lo));n.textContent=fmt[key]?fmt[key](int?Math.round(v):v):Math.round(v*100)};
+const fmt={len:v=>v,dtime:v=>v+'/16'};
+function knob(info,get,set){
+  const[key,name,lo,hi,def,int]=info,d=el('div',{class:'d',title:name+' – ziehen, Doppelklick = Standard'},el('i')),n=el('div',{class:'n'}),k=el('div',{class:'knob'},d,el('div',{class:'l'},name),n);
+  const show=()=>{const v=get();d.style.setProperty('--v',(v-lo)/(hi-lo));n.textContent=fmt[key]?fmt[key](Math.round(v)):Math.round(v*100)};
   let v0;drag(d,()=>{push();v0=get()},(m,s)=>{let v=v0+(s.clientY-m.clientY)/(m.shiftKey?800:160)*(hi-lo);v=Math.min(hi,Math.max(lo,v));set(int?Math.round(v):v);show();flush()});
   d.ondblclick=()=>act(()=>set(def));show();return k}
 const gk=k=>knob(GLOBAL[gi(k)],()=>G(k),v=>setG(k,v));
 const tk=k=>knob(TRACK[ti(k)],()=>T(sel,k),v=>setT(sel,k,v));
-let stepEls=[],meterEls=[];
-function panel(title,dieFn,...kids){return el('div',{class:'pa'},el('div',{class:'row'},el('h2',{},title),die(dieFn,title+' würfeln')),el('div',{class:'knobs'},...kids))}
-function select(opts,val,fn){const s=el('select',{onchange:e=>fn(+e.target.value),onclick:e=>e.stopPropagation()},...opts.map((o,i)=>el('option',{value:i},o)));s.value=val;return s}
+function select(label,opts,val,fn){const s=el('select',{onchange:e=>fn(+e.target.value)},...opts.map((o,i)=>el('option',{value:i},o)));s.value=val;return el('label',{},el('span',{},label),s)}
+const tsel=(label,key,opts)=>select(label,opts,T(sel,key),v=>act(()=>setT(sel,key,v)));
+const group=(name,...kids)=>el('div',{class:'group'},el('h3',{},name),el('div',{class:'knobs'},...kids));
 
-function render(){
-  stepEls=[];meterEls=[];const P_=pat();
-  const gsel=select(['Werks-Groove …',...Object.keys(GROOVES)],0,i=>i&&act(()=>groove(Object.keys(GROOVES)[i-1])));
-  const top=el('div',{class:'pa row'},el('h1',{},'KERN',el('b',{},'SCHLAG'),' 8'),
-    PLUGIN?el('span',{},'Start/Stopp und Tempo auch über die DAW'):null,
-    btn(playing?'■ Stopp':'▶ Start',togglePlay,playing?'on':''),
-    gsel,die(()=>groove(pick(Object.keys(GROOVES))),'Zufälliger Werks-Groove'),
-    btn('FILL',()=>{setG('fill',G('fill')?0:1);changed()},G('fill')?'on':''),btn('↶ Undo',doUndo),el('span',{id:'msg'}),el('span',{class:'sp'}),
-    die(()=>{rndKit();for(let t=0;t<8;t++)rndPattern(t);rndGlobals(['bpm','swing'])},'Neues Kit und neue Patterns','ALLES'),
-    die(rndKit,'Alle Klänge neu','KIT'),die(()=>{for(let t=0;t<8;t++)rndPattern(t)},'Alle Spuren neu','BEAT'),
-    die(()=>{for(let i=0;i<6;i++){const t=ri(0,7);const k=pick(SOUND);setT(t,k,RT[k]());const s=ri(0,15);setSt(t,s,0,R()<.5?1:0)}},'Kleine Variation','MUTATE'));
-  const pats=el('div',{class:'pa row'},el('h2',{},'Pattern'),...[...Array(8).keys()].map(i=>btn(String(i+1),()=>{setG('pattern',i);changed()},i===P_?'on':'')),
-    el('h2',{},'Kette'),...[...Array(8).keys()].map(i=>btn(String(i+1),()=>{setG('chain',G('chain')^(1<<i));changed()},(G('chain')>>i&1)?'on':'','Pattern in Kette')),
-    die(rndChain,'Kette würfeln (leere Pattern werden mit Variationen gefüllt)'),
+let tab='klang',chainMode=false,stepEls=[],meterEls=[],bpmEl=null;
+const hostOn=()=>PLUGIN&&G('host')>.5&&hostBpm>0;
+const bpmText=()=>String(Math.round(hostOn()?hostBpm:G('bpm')));
+function setBpm(v){setG('bpm',Math.min(220,Math.max(40,Math.round(v))));if(PLUGIN&&G('host'))setG('host',0)}
+function tempo(){
+  bpmEl=el('div',{class:'bpm',title:'Ziehen zum Ändern, Doppelklick zum Eintippen'},bpmText());
+  let v0;drag(bpmEl,()=>{push();v0=+bpmText()},(m,s)=>{const d=Math.round((s.clientY-m.clientY)/4);if(d){setBpm(v0+d);bpmEl.textContent=bpmText();flush()}});
+  bpmEl.ondblclick=()=>{const v=parseFloat(prompt('Tempo (BPM)',bpmText()));if(v)act(()=>setBpm(v))};
+  return el('div',{class:'tempo'},el('span',{class:'cap'},'BPM'),btn('−',()=>act(()=>setBpm(+bpmText()-1))),bpmEl,btn('+',()=>act(()=>setBpm(+bpmText()+1))),
+    btn('HOST',()=>{if(!PLUGIN)return say('HOST wirkt nur im Plugin in der DAW');act(()=>setG('host',G('host')?0:1))},PLUGIN&&G('host')?'on':PLUGIN?'':'off','Tempo und Position von der DAW übernehmen'));
+}
+
+function sequencer(){
+  const P_=pat(),chain=G('chain')|0;
+  const head=el('div',{class:'bar1'},el('h2',{},'Sequencer'),
+    el('div',{class:'seg'},...[...Array(8).keys()].map(i=>btn(String(i+1),()=>{if(chainMode)act(()=>setG('chain',chain^(1<<i)));else{setG('pattern',i);changed()}},
+      (chainMode?(chain>>i&1):i===P_)?'on':''))),
+    btn('Kette',()=>{chainMode=!chainMode;render()},chainMode?'on':chain?'mark':'','Ein: die Nummern legen die Pattern-Kette fest'),
+    el('div',{class:'seg'},...[0,1,2,3].map(i=>btn(`${i*16+1}–${i*16+16}`,()=>{page=i;render()},i===page?'on':''))),
+    btn('Fill',()=>{setG('fill',G('fill')?0:1);changed()},G('fill')?'on':''),
     btn('Kopieren',()=>{clip=S.slice(sidx(P_,0,0,0),sidx(P_+1,0,0,0));say('Pattern kopiert')}),btn('Einfügen',()=>clip&&act(()=>S.set(clip,sidx(pat(),0,0,0)))),
-    btn('Leeren',()=>act(()=>{for(let t=0;t<8;t++)for(let s=0;s<64;s++)for(let f=0;f<9;f++)setSt(t,s,f,stepDef(f))})),el('span',{class:'sp'}),
-    PLUGIN?null:btn('Speichern',()=>download('kernschlag-projekt.json',JSON.stringify(project(true)),'application/json')),
-    PLUGIN?null:btn('Laden',()=>{const i=el('input',{type:'file',accept:'.json'});i.onchange=async()=>{try{push();applyProject(JSON.parse(await i.files[0].text()));changed()}catch(e){say(e.message)}};i.click()}),
-    PLUGIN?null:btn('WAV',exportWav),PLUGIN?null:btn('MIDI',exportMidi));
-  const tracks=el('div',{id:'tracks'},...[...Array(8).keys()].map(t=>{const m=el('i');meterEls.push(m);
-    return el('div',{class:'tr'+(t===sel?' sel':''),onclick:()=>{sel=t;render()}},
-      el('div',{class:'row'},el('b',{},'T'+(t+1)),el('span',{class:'sp'}),btn('▶',()=>hit(t),'','Anspielen'),die(()=>{setT(t,'type',RT.type());rndT(t,SOUND)},'Klang würfeln')),
-      el('div',{class:'row'},select(TYPES,T(t,'type'),v=>act(()=>setT(t,'type',v))),die(()=>setT(t,'type',RT.type()),'Instrument würfeln')),
-      el('div',{class:'row'},btn('M',()=>act(()=>setT(t,'mute',T(t,'mute')?0:1)),T(t,'mute')?'on':'','Mute'),btn('S',()=>act(()=>setT(t,'solo',T(t,'solo')?0:1)),T(t,'solo')?'on':'','Solo'),el('span',{class:'sp'}),die(()=>rndPattern(t),'Pattern der Spur würfeln')),
-      el('div',{class:'meter'},m))}));
-
-  const pages=el('div',{class:'row'},el('h2',{},'Sequencer'),...[0,1,2,3].map(i=>btn(`${i*16+1}–${i*16+16}`,()=>{page=i;cur=i*16+cur%16;render()},i===page?'on':'')),
-    die(()=>{const t=ri(0,7);rndPattern(t)},'Eine zufällige Spur neu'),el('span',{class:'sp'}),el('span',{},'Klick: Step an/aus · Rechtsklick: Step für Locks wählen'));
-  const grid=el('div',{class:'pa'},pages,...[...Array(8).keys()].map(t=>{const row=[];
-    const cells=[...Array(16).keys()].map(i=>{const s=page*16+i,on=st(t,s,0)>.5;
-      const b=el('button',{class:'st'+(i%4?'':' q')+(on?' on':'')+(st(t,s,6)>=0||st(t,s,7)>=0||st(t,s,8)>=0?' lk':'')+(s>=T(t,'len')?' out':'')+(t===sel&&s===cur?' cur':'')});
+    btn('Leeren',()=>act(()=>{for(let t=0;t<8;t++)for(let s=0;s<64;s++)for(let f=0;f<9;f++)setSt(t,s,f,stepDef(f))})),
+    el('span',{class:'sp'}),die(()=>{for(let t=0;t<8;t++)rndPattern(t)},'Neuer Beat auf allen Spuren'));
+  const rows=[...Array(8).keys()].map(t=>{const m=el('i');meterEls.push(m);const row=[];
+    const cells=[...Array(16).keys()].map(i=>{const s=page*16+i,on=st(t,s,0)>.5,
+      b=el('button',{class:'st'+(i%4?'':' q')+(on?' on':'')+(st(t,s,6)>=0||st(t,s,7)>=0||st(t,s,8)>=0?' lk':'')+(s>=T(t,'len')?' out':'')});
       if(on)b.style.opacity=(.4+.6*st(t,s,1))*(s>=T(t,'len')?.25:1);
-      b.onclick=()=>{sel=t;cur=s;act(()=>setSt(t,s,0,on?0:1))};b.oncontextmenu=e=>{e.preventDefault();sel=t;cur=s;render()};row[s]=b;return b});
+      b.onclick=()=>{sel=t;act(()=>setSt(t,s,0,on?0:1))};row[s]=b;return b});
     stepEls.push(row);
-    return el('div',{class:'gr'},el('div',{class:'row'},btn(`T${t+1} ${TYPES[T(t,'type')]}`,()=>{sel=t;render()},t===sel?'on':'')),...cells,
-      el('div',{class:'row'},die(()=>rndPattern(t),'Rhythmus würfeln'),die(()=>euclid(t),'Euklid würfeln'),die(()=>rndLane(t,'vel'),'Anschlag würfeln'),die(()=>rndLane(t,'prob'),'Wahrscheinlichkeit würfeln'),die(()=>rndLane(t,'ratch'),'Ratchets würfeln'),
-        btn('«',()=>act(()=>rotate(t,1)),'','Nach links'),btn('✕',()=>act(()=>{for(let s=0;s<64;s++)setSt(t,s,0,0)}),'','Spur leeren')))}));
+    return el('div',{class:'gr'+(t===sel?' sel':'')},
+      el('button',{class:'name',title:'Spur wählen und anspielen',onclick:()=>{sel=t;hit(t);render()}},el('span',{},`${t+1} ${TYPES[T(t,'type')]}`),el('span',{class:'meter'},m)),
+      btn('M',()=>act(()=>setT(t,'mute',T(t,'mute')?0:1)),'ms'+(T(t,'mute')?' on':''),'Mute'),btn('S',()=>act(()=>setT(t,'solo',T(t,'solo')?0:1)),'ms'+(T(t,'solo')?' on':''),'Solo'),
+      el('div',{class:'cells'},...cells))});
+  return el('section',{class:'pa'},head,...rows);
+}
 
-  const LN={vel:['Anschlag',0,1],prob:['Chance',0,1],micro:['Timing',-1,1],ratch:['Ratchet',1,4],cond:['Bedingung',0,6],lpit:['Lock Tonhöhe',-1,1],ldec:['Lock Länge',-1,1],ltone:['Lock Farbe',-1,1]};
-  const[,lo,hi]=LN[lane],COND=['immer','Fill','¬Fill','1:2','2:2','1:4','4:4'];
-  const laneEl=el('div',{class:'pa'},el('div',{class:'row'},el('h2',{},`Step-Werte Spur ${sel+1}`),...Object.entries(LN).map(([k,v])=>el('span',{class:'row'},btn(v[0],()=>{lane=k;render()},lane===k?'on':''),die(()=>rndLane(sel,k),v[0]+' würfeln')))),
-    el('div',{class:'lane'},el('div',{class:'row'},btn('Zurücksetzen',()=>act(()=>{for(let s=0;s<64;s++)setSt(sel,s,F[lane],stepDef(F[lane]))}))),
-     ...[...Array(16).keys()].map(i=>{const s=page*16+i,fill=el('i'),txt=el('span'),b=el('div',{class:'bar'},fill,txt);
+const LN={vel:['Anschlag',0,1],prob:['Chance',0,1],micro:['Timing',-1,1],ratch:['Ratchet',1,4],cond:['Bedingung',0,6],lpit:['Tonhöhe',-1,1],ldec:['Länge',-1,1],ltone:['Farbe',-1,1]};
+const COND=['immer','Fill','¬Fill','1:2','2:2','1:4','4:4'];
+function stepLane(){
+  const[,lo,hi]=LN[lane];
+  return el('div',{},el('div',{class:'bar1'},el('div',{class:'seg'},...Object.entries(LN).map(([k,v])=>btn(v[0],()=>{lane=k;render()},lane===k?'on':''))),
+      btn('Zurücksetzen',()=>act(()=>{for(let s=0;s<64;s++)setSt(sel,s,F[lane],stepDef(F[lane]))}))),
+    el('div',{class:'lane'},...[...Array(16).keys()].map(i=>{const s=page*16+i,fill=el('i'),txt=el('span'),b=el('div',{class:'vbar'},fill,txt);
       const show=()=>{const v=st(sel,s,F[lane]);fill.style.height=((v-lo)/(hi-lo)*100)+'%';
         txt.textContent=lane==='cond'?COND[v|0]:lane==='ratch'?'×'+v:lane==='micro'?Math.round(v*49):v<0?'–':Math.round(v*100)};
       const set=ev=>{const r=b.getBoundingClientRect();let v=lo+Math.min(1,Math.max(0,(r.bottom-ev.clientY)/r.height))*(hi-lo);
         if(lane==='ratch'||lane==='cond')v=Math.round(v);if(lo===-1&&lane!=='micro'&&v<-.05)v=-1;else if(lane[0]==='l')v=Math.max(0,v);if(lane==='micro'&&Math.abs(v)<.06)v=0;setSt(sel,s,F[lane],v);show();flush()};
-      drag(b,ev=>{push();cur=s;set(ev)},set);show();return b}),
-     el('div',{class:'row'},die(()=>rndLane(sel,lane),'Diese Reihe würfeln'))));
-
-  const file=el('input',{type:'file',accept:'audio/*',style:'display:none',onchange:e=>e.target.files[0]&&loadSample(sel,e.target.files[0]).catch(()=>say('Datei nicht lesbar'))});
-  const sound=el('div',{class:'row',style:'align-items:stretch'},
-    panel(`Spur ${sel+1}: Oszillator`,()=>rndT(sel,['mode','pitch','tone','shape','fm','noise']),...['mode','pitch','tone','shape','fm','noise'].map(tk)),
-    panel('Hüllkurve',()=>rndT(sel,['atk','decay','sweep','swt']),...['atk','decay','sweep','swt'].map(tk)),
-    panel('Filter + Insert',()=>rndT(sel,['ftype','cut','res','drive','crush']),...['ftype','cut','res','drive','crush'].map(tk)),
-    panel('LFO',()=>rndT(sel,['lrate','ldep','ldest']),...['lrate','ldep','ldest'].map(tk)));
-  const sound2=el('div',{class:'row',style:'align-items:stretch'},
-    panel('Mix + Sends',()=>rndT(sel,['level','pan','sdly','srev']),...['level','pan','sdly','srev'].map(tk)),
-    panel('Spur-Lauf',()=>rndT(sel,['len','pmode']),...['len','pmode'].map(tk)),
-    el('div',{class:'pa'},el('h2',{},'Sample'),el('div',{style:'width:150px;margin:5px 0;overflow:hidden;white-space:nowrap'},samples[sel]?samples[sel].name:'keines'),el('div',{class:'row'},btn('Audio laden …',()=>file.click()),die(()=>{setT(sel,'type',15);rndT(sel,['mode','pitch','tone','decay'])},'Sample-Wiedergabe würfeln')),file),
-    panel('Delay',()=>rndGlobals(['dtime','dfb','dtone','dlvl']),...['dtime','dfb','dtone','dlvl'].map(gk)),
-    panel('Hall',()=>rndGlobals(['rsize','rdamp','rlvl']),...['rsize','rdamp','rlvl'].map(gk)));
-  const dot=el('i'),xy=el('div',{id:'xy',title:'X: DJ-Filter · Y: Ausklang aller Spuren'},dot);
-  const place=()=>{dot.style.left=G('djf')*100+'%';dot.style.top=(1-G('pdec'))*100+'%'};place();
-  const setXY=ev=>{const r=xy.getBoundingClientRect(),c=v=>Math.min(1,Math.max(0,v));setG('djf',c((ev.clientX-r.left)/r.width));setG('pdec',c(1-(ev.clientY-r.top)/r.height));place();flush()};
-  drag(xy,ev=>{push();setXY(ev)},setXY);
-  const master=el('div',{class:'row',style:'align-items:stretch'},
-    panel('Tempo',()=>rndGlobals(['bpm','swing']),...['bpm','swing'].map(gk)),
-    panel('Master',()=>rndGlobals(['mdrive','comp']),...['master','mdrive','comp','djf'].map(gk)),
-    el('div',{class:'pa'},el('div',{class:'row'},el('h2',{},'XY-Pad'),die(()=>rndGlobals(['djf','pdec']),'XY würfeln')),xy),
-    el('div',{class:'pa',style:'flex:1'},el('div',{class:'row'},el('h2',{},'Morph A → B'),die(rndB,'Szene B würfeln')),el('div',{class:'knobs'},gk('morph'),
-      el('div',{style:'margin-left:12px;display:flex;flex-direction:column;gap:5px'},btn('Klang jetzt als B merken',()=>act(()=>B.set(P.subarray(NG)))),btn('B nach A übernehmen',()=>act(()=>{P.set(B,NG);setG('morph',0)})),die(()=>{rndB();setG('morph',ru(.3,1))},'Szene B würfeln und hinfahren','MORPH-WÜRFEL')))));
-  const y=window.scrollY;app.replaceChildren(top,pats,tracks,grid,laneEl,sound,sound2,master);window.scrollTo(0,y);
+      drag(b,ev=>{push();set(ev)},set);show();return b})));
 }
-function rotate(t,d){const n=T(t,'len')|0,o=sidx(pat(),t,0,0),c=S.slice(o,o+n*NSF);for(let s=0;s<n;s++)S.set(c.subarray(((s+d)%n)*NSF,((s+d)%n+1)*NSF),o+s*NSF)}
+function soundTab(){
+  const file=el('input',{type:'file',accept:'audio/*',style:'display:none',onchange:e=>e.target.files[0]&&loadSample(sel,e.target.files[0]).catch(()=>say('Datei nicht lesbar'))});
+  return el('div',{},el('div',{class:'bar1'},
+      tsel('Instrument','type',TYPES),tsel('Variante','mode',['A','B','C','D']),tsel('Filter','ftype',['Tiefpass','Bandpass','Hochpass']),
+      tsel('LFO-Ziel','ldest',['Tonhöhe','Farbe','FM','Cutoff','Pegel']),tsel('Laufrichtung','pmode',['Vorwärts','Rückwärts','Pendel','Zufall']),
+      btn(samples[sel]?'Sample: '+samples[sel].name:'Sample laden …',()=>file.click(),'wide'),file),
+    el('div',{class:'groups'},
+      group('Klang',...['pitch','tone','shape','fm','noise'].map(tk)),group('Hüllkurve',...['atk','decay','sweep','swt'].map(tk)),
+      group('Filter',...['cut','res','drive','crush'].map(tk)),group('LFO + Länge',...['lrate','ldep','len'].map(tk)),
+      group('Mix',...['level','pan','sdly','srev'].map(tk))));
+}
+function fxTab(){
+  return el('div',{class:'groups'},group('Delay',...['dtime','dfb','dtone','dlvl'].map(gk)),group('Hall',...['rsize','rdamp','rlvl'].map(gk)),group('Summe',...['mdrive','comp','djf','pdec'].map(gk)));
+}
+function masterTab(){
+  return el('div',{class:'groups'},group('Master',...['master','swing'].map(gk)),
+    group('Morph A → B',gk('morph'),el('div',{class:'stack'},btn('Klang als B merken',()=>act(()=>B.set(P.subarray(NG)))),btn('B nach A übernehmen',()=>act(()=>{P.set(B,NG);setG('morph',0)})))),
+    PLUGIN||EMBED?null:group('Datei',el('div',{class:'stack two'},btn('Speichern',()=>download('kernschlag-projekt.json',JSON.stringify(project(true)),'application/json')),
+      btn('Laden',()=>{const i=el('input',{type:'file',accept:'.json'});i.onchange=async()=>{try{push();applyProject(JSON.parse(await i.files[0].text()));changed()}catch(e){say(e.message)}};i.click()}),
+      btn('WAV',()=>exportWav().catch(e=>say(e.message))),btn('MIDI',exportMidi))));
+}
+const TABS={
+  klang:['Klang',soundTab,()=>{setT(sel,'type',T(sel,'type')===15?15:RT.type());rndT(sel,SOUND);setT(sel,'atk',0);setT(sel,'cut',1);setT(sel,'ftype',0);rndT(sel,['sdly','srev'])}],
+  step:['Step-Werte',stepLane,()=>rndLane(sel,lane)],
+  fx:['Effekte',fxTab,()=>rndGlobals(['dtime','dfb','dtone','dlvl','rsize','rdamp','rlvl','mdrive','comp'])],
+  master:['Master + Morph',masterTab,()=>{rndB();setG('morph',ru(.3,1))}]};
+
+function render(){
+  stepEls=[];meterEls=[];
+  const top=el('header',{class:'pa'},el('h1',{},'KERN',el('b',{},'SCHLAG')),
+    btn(playing?'■ Stopp':'▶ Start',togglePlay,'play'+(playing?' on':'')),tempo(),
+    select('Groove',['wählen …',...Object.keys(GROOVES)],0,i=>i&&act(()=>groove(Object.keys(GROOVES)[i-1]))),
+    el('span',{class:'sp'}),el('span',{id:'msg'},say.text||''),btn('↶ Undo',doUndo),die(rndAll,'Alles neu: Klänge, Beat und Effekte','⚄ MASTER RANDOM','die master'));
+  const[,body,rnd]=TABS[tab];
+  const editor=el('section',{class:'pa editor'},el('div',{class:'bar1'},el('div',{class:'seg tabs'},...Object.entries(TABS).map(([k,v])=>btn(v[0],()=>{tab=k;render()},tab===k?'on':''))),
+      tab==='klang'||tab==='step'?el('b',{class:'who'},`Spur ${sel+1} · ${TYPES[T(sel,'type')]}`):null,el('span',{class:'sp'}),die(rnd,TABS[tab][0]+' würfeln')),body());
+  const y=window.scrollY;app.replaceChildren(top,sequencer(),editor);window.scrollTo(0,y);
+}
 function tick(){for(let t=0;t<stepEls.length;t++){stepEls[t].forEach((b,s)=>b&&b.classList.toggle('now',s===now.step[t]));meterEls[t].style.width=Math.min(100,now.meter[t]*220)+'%'}requestAnimationFrame(tick)}
 window.onkeydown=e=>{if(e.target.tagName==='SELECT')return;if(e.code==='Space'){e.preventDefault();togglePlay()}
   else if(/^Digit[1-8]$/.test(e.code))hit(+e.code.slice(5)-1);else if((e.metaKey||e.ctrlKey)&&e.key==='z'){e.preventDefault();doUndo()}};
@@ -263,15 +295,13 @@ window.onkeydown=e=>{if(e.target.tagName==='SELECT')return;if(e.code==='Space'){
 /* ---------- Start ---------- */
 groove('Techno');
 if(PLUGIN){
-  const fit=()=>{document.body.style.zoom=Math.min(1,innerWidth/1296,innerHeight/900)};window.onresize=fit;fit();
   window.__JUCE__.backend.addEventListener('native',m=>{
     if(m.t==='state'){P.set(m.p);B.set(m.b);S.set(m.s);sent.P.set(P);sent.B.set(B);sent.S.set(S);m.names.forEach((n,t)=>{samples[t]=n?{name:n}:null});render()}
     else if(m.t==='p'){for(let i=0;i<m.d.length;i+=2){P[m.d[i]]=sent.P[m.d[i]]=m.d[i+1]}if(!dragging)render()}
-    else if(m.t==='inf'){now=m;if(playing!==!!m.play){playing=!!m.play;if(!dragging)render()}}});
+    else if(m.t==='inf'){now=m;hostBpm=m.hostBpm||0;if(bpmEl&&!dragging)bpmEl.textContent=bpmText();if(playing!==!!m.play){playing=!!m.play;if(!dragging)render()}}});
   sent.P.set(P);sent.B.set(B);sent.S.set(S);
   window.__JUCE__.backend.emitEvent('ui',{t:'ready',p:Array.from(P),b:Array.from(B),s:Array.from(S)});
 }else{
   try{const s=localStorage.getItem('kernschlag');if(s)applyProject(JSON.parse(s))}catch(e){}
-  const fit=()=>{document.body.style.zoom=Math.min(1,innerWidth/1296)};window.onresize=fit;fit();
 }
 render();requestAnimationFrame(tick);

@@ -17,8 +17,8 @@ KernschlagEditor::KernschlagEditor (KernschlagProcessor& p) : AudioProcessorEdit
   addAndMakeVisible (*web);
   web->goToURL (WebBrowserComponent::getResourceProviderRoot());
   setResizable (true, true);
-  setResizeLimits (900, 620, 1900, 1300);
-  setSize (1296, 900);
+  setResizeLimits (900, 600, 2400, 1600);
+  setSize (1200, 800);
   startTimerHz (30);
 }
 
@@ -99,5 +99,6 @@ void KernschlagEditor::timerCallback() {
   o->setProperty ("step", step);
   o->setProperty ("meter", meter);
   o->setProperty ("play", proc.engine->playing);
+  o->setProperty ("hostBpm", proc.hostBpm.load());
   web->emitEventIfBrowserIsVisible ("native", var (o));
 }

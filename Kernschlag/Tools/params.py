@@ -10,7 +10,7 @@ GLOBAL = [
  ("dtime","Delay-Zeit",1,16,3,1),("dfb","Delay-Feedback",0,.92,.4,0),("dtone","Delay-Farbe",0,1,.5,0),("dlvl","Delay-Pegel",0,1,.7,0),
  ("rsize","Hall-Größe",0,1,.5,0),("rdamp","Hall-Dämpfung",0,1,.4,0),("rlvl","Hall-Pegel",0,1,.6,0),
  ("morph","Morph A-B",0,1,0,0),("pdec","Pad Länge",0,1,.5,0),
- ("fill","Fill",0,1,0,1),("pattern","Pattern",0,7,0,1),("chain","Kette",0,255,0,1),
+ ("fill","Fill",0,1,0,1),("pattern","Pattern",0,7,0,1),("chain","Kette",0,255,0,1),("host","Host-Sync",0,1,1,1),
 ]
 TRACK = [
  ("type","Instrument",0,15,0,1),("mode","Variante",0,3,0,1),

@@ -60,15 +60,19 @@ void KernschlagProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer& 
   if (! lock.isLocked()) return;
   for (int i = 0; i < ks::NP; ++i) e.P[i] = raw[(size_t) i]->load();
 
+  const bool sync = e.P[ks::G_host] > 0.5f;   // Host: Tempo und Position von der DAW
   bool hostPlaying = false;
   double ppq = 0.0;
   if (auto* ph = getPlayHead())
     if (auto info = ph->getPosition()) {
-      if (auto bpm = info->getBpm()) e.P[ks::G_bpm] = (float) jlimit (20.0, 400.0, *bpm);
+      if (auto bpm = info->getBpm()) {
+        hostBpm = (float) *bpm;
+        if (sync) e.P[ks::G_bpm] = (float) jlimit (20.0, 400.0, *bpm);
+      }
       if (auto q = info->getPpqPosition()) { ppq = *q; hostPlaying = info->getIsPlaying(); }
     }
   const bool play = hostPlaying || manualPlay.load();
-  if (hostPlaying) {
+  if (hostPlaying && sync) {
     const double target = ppq * 4.0;
     if (! e.playing) e.start (jmax (0.0, target));
     else if (std::abs (e.pos - target) > 0.05) e.seek (target);   // Sprung oder Loop
@@ -140,8 +144,11 @@ void KernschlagProcessor::getStateInformation (MemoryBlock& block) {
 
 void KernschlagProcessor::setStateInformation (const void* data, int size) {
   MemoryInputStream in (data, (size_t) size, false);
-  if (size < 8 || in.readInt() != 0x4b533801 || in.readInt() != ks::NP) return;
-  for (int i = 0; i < ks::NP; ++i) setValue (i, in.readFloat());
+  if (size < 8 || in.readInt() != 0x4b533801) return;
+  const int count = in.readInt();
+  if (count != ks::NP && count != ks::NP - 1) return;   // NP - 1: Stand aus Version 1.0 (ohne Host-Schalter)
+  for (int i = 0; i < ks::NP; ++i)
+    if (! (count < ks::NP && i == ks::G_host)) setValue (i, in.readFloat());
   in.read (engine->B, (int) sizeof (engine->B));
   in.read (engine->steps, (int) sizeof (engine->steps));
   for (int t = 0; t < ks::NTRK; ++t) {
