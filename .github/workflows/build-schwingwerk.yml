@@ -67,10 +67,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: ilammy/msvc-dev-cmd@v1
+
       - name: Engine test (MSVC)
         shell: cmd
         run: |
-          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
           cl /nologo /std:c++17 /O2 /fp:fast /EHsc /ISource Tests\EngineTest.cpp /Fe:engine-test.exe && engine-test.exe
 
       - name: WebView2 SDK
@@ -80,7 +81,7 @@ jobs:
           Install-Package Microsoft.Web.WebView2 -Scope CurrentUser -RequiredVersion 1.0.1901.177 -Source nugetRepository -Force
 
       - name: Configure (x64, static runtime)
-        run: cmake -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_MSVC_RUNTIME_LIBRARY="MultiThreaded$<$<CONFIG:Debug>:Debug>" -DSW_TESTS=ON
+        run: cmake -B build -A x64 -DCMAKE_MSVC_RUNTIME_LIBRARY="MultiThreaded$<$<CONFIG:Debug>:Debug>" -DSW_TESTS=ON
 
       - name: Build
         run: cmake --build build --config Release -j 4
