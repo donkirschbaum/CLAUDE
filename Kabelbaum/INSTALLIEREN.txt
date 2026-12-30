@@ -1,46 +1,45 @@
-KABELBAUM - Installation auf dem Mac
-====================================
+KABELBAUM - Installation on macOS
+=================================
 
-1. ZIP entpacken.
-2. Rechtsklick auf "Install.command" > Öffnen > Öffnen.
-   Das Skript kopiert KABELBAUM.vst3 und KABELBAUM.component (AU) nach
-   ~/Library/Audio/Plug-Ins/, die App nach Programme und entfernt die
-   macOS-Sperre (das Plugin ist nicht bei Apple notarisiert).
-   Blockiert macOS das Skript: Systemeinstellungen > Datenschutz & Sicherheit >
-   "Dennoch öffnen".
-3. In der DAW die Plug-Ins neu scannen. In Ableton Live:
-   Einstellungen > Plug-Ins > VST3 einschalten > Neu scannen.
-4. KABELBAUM auf eine MIDI-Spur ziehen (Hersteller: donkirschbaum).
+1. Unzip the download.
+2. Right-click "Install.command" > Open > Open.
+   The script copies KABELBAUM.vst3 and KABELBAUM.component (AU) to
+   ~/Library/Audio/Plug-Ins/, the app to Applications, and removes the macOS
+   quarantine flag (the plug-in is not notarized by Apple).
+   If macOS blocks it: System Settings > Privacy & Security > "Open Anyway".
+3. Rescan plug-ins in your DAW. In Ableton Live:
+   Settings > Plug-Ins > turn on VST3 > Rescan.
+4. Drag KABELBAUM onto a MIDI track (vendor: donkirschbaum).
 
-Im Browser: KABELBAUM-Web.html doppelt anklicken, "Ton einschalten".
+In the browser: double-click KABELBAUM-Web.html, then "Turn sound on".
 
-Bedienung
+No sound?
 ---------
-Zufall           neues Rack im gewählten Stil, fertig verkabelt (Taste R)
-Rhythmus         nur die Schrittmuster neu, Klang und Kabel bleiben
-Klang            Regler der Klangmodule verändern, Rhythmus und Kabel bleiben
-Kabel            zieht zusätzliche Modulationskabel
-Eigensinn        wie viele freie Kabel der Zufall zusätzlich zieht
-Kabel ziehen     von Buchse zu Buchse. Am Eingang greifen = Kabel abziehen.
-                 Mehrere Kabel pro Buchse sind erlaubt, sie werden addiert.
-Kabelfarben      rot/orange = Audio, blau/türkis/violett = Spannung, gelb = Puls
-Regler           ziehen; Shift = fein; Doppelklick = Grundwert;
-                 Rechtsklick = auf DAW-Regler legen
-Module           am Kopf ziehen; beim Überfahren erscheinen Würfeln und Entfernen
-Zoom             Strg/Cmd + Mausrad oder - / +
-Datei            Rack merken, leeres Rack, 8 Takte als WAV (Plugin: Musik/Kabelbaum)
-Tasten           Leertaste Start/Stopp, R Zufall, Cmd+Z zurück
+Browser          Click "Sound?" at the top. The bar next to it shows whether the rack
+                 is playing. Play the test tone, then try output B.
+In the DAW       KABELBAUM belongs on a MIDI track. Press Start in the window or
+                 start the DAW.
+Standalone app   Options > Audio/MIDI Settings: pick the right output, then Start.
 
-In der DAW
+Controls
+--------
+Random           new fully patched rack in the selected genre (key R)
+Rhythm           new step patterns, sound and cables stay
+Sound            changes the sound modules, rhythm and cables stay
+Cables           patches extra modulation cables
+Wildness         how many extra cables Random patches
+Patching         drag from jack to jack. Grab an input to unplug its cable.
+                 Several cables per jack are allowed, they add up.
+Cable colors     red/orange = audio, blue/teal/violet = voltage, yellow = pulse
+Knobs            drag; Shift = fine; double-click = default;
+                 right-click = assign to a DAW macro
+Modules          drag by the header; hover shows Dice and remove
+Zoom             Ctrl/Cmd + wheel, or - / +
+File             save rack, empty rack, 8 bars as WAV (plug-in: Music/Kabelbaum)
+Keys             space start/stop, R random, Cmd+Z undo
+
+In the DAW
 ----------
-Start und Tempo  kommen von der DAW. Steht sie, startet der Knopf im Fenster das Rack.
-MIDI             Noten transponieren Bass und Akkorde, 60 = Originaltonhöhe
-Automation       Regler 1 bis 32; 1 bis 8 sind in jedem Preset schon belegt
-
-Kein Ton?
----------
-Browser          "Ton einschalten" antippen. Am iPhone Lautstärke hochdrehen; bleibt es
-                 still, den Stummschalter lösen und die Datei in Safari öffnen.
-In der DAW       KABELBAUM gehört auf eine MIDI-Spur. Start im Fenster drücken
-                 oder die DAW starten.
-Standalone-App   Options > Audio/MIDI Settings: richtigen Ausgang wählen, dann Start.
+Start and tempo  follow the DAW. While it is stopped, Start plays the rack.
+MIDI             notes transpose bass and chords, 60 = original pitch
+Automation       macros 1 to 32; 1 to 8 are assigned in every preset

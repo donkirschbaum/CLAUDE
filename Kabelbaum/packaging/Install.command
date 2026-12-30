@@ -4,7 +4,7 @@ cd "$(dirname "$0")" || exit 1
 DEST="$HOME/Library/Audio/Plug-Ins"
 mkdir -p "$DEST/VST3" "$DEST/Components"
 
-echo "Installiere KABELBAUM ..."
+echo "Installing KABELBAUM ..."
 rm -rf "$DEST/VST3/KABELBAUM.vst3" "$DEST/Components/KABELBAUM.component"
 cp -R "KABELBAUM.vst3" "$DEST/VST3/"
 cp -R "KABELBAUM.component" "$DEST/Components/"
@@ -19,9 +19,9 @@ fi
 killall -9 AudioComponentRegistrar 2>/dev/null
 
 echo ""
-echo "Fertig!"
+echo "Done!"
 echo "  VST3: $DEST/VST3/KABELBAUM.vst3"
 echo "  AU:   $DEST/Components/KABELBAUM.component"
 echo ""
-echo "Ableton neu starten und Plug-Ins neu scannen lassen."
-echo "KABELBAUM findest du unter Plug-Ins > donkirschbaum > KABELBAUM (Instrument)."
+echo "Restart your DAW and rescan plug-ins."
+echo "Find KABELBAUM under Plug-Ins > donkirschbaum > KABELBAUM (Instrument)."

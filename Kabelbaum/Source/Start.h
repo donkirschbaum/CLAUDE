@@ -1,6 +1,6 @@
 // Automatisch erzeugt von Tools/start.js
 #pragma once
-namespace kb { static const char* const startInfo = R"({"style":"house","name":"Hinterhoflicht","cur":0})"; static const char* const startPatch =
+namespace kb { static const char* const startInfo = R"({"style":"house","name":"Backyard light","cur":0})"; static const char* const startPatch =
 "KB1 125\n"
 "m 1 0 0 0 0.2457\n"
 "m 2 2 1100 0 2 0 0 0 2 0 0 0 2 0 0 0 2 0 0 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 0 0 2 0 0 0 2 0 0 0 2 0 0 0 2 0 0 0 0 0 2 0 0 1 0 0 0 0 2 0 0 0 16 16 16 16 0.4643\n"

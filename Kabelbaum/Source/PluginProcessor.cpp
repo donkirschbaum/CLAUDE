@@ -4,9 +4,9 @@
 using namespace kb;
 using Lock = juce::SpinLock::ScopedLockType;
 
-KabelbaumProcessor::KabelbaumProcessor() : AudioProcessor (BusesProperties().withOutput ("Ausgang", juce::AudioChannelSet::stereo(), true)), engine (std::make_unique<Engine>())
+KabelbaumProcessor::KabelbaumProcessor() : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)), engine (std::make_unique<Engine>())
 {
-    for (int i = 0; i < NumSlots; ++i) { addParameter (slots[(size_t) i] = new juce::AudioParameterFloat (juce::ParameterID ("r" + juce::String (i + 1), 1), "Regler " + juce::String (i + 1), 0.f, 1.f, 0.f)); applied[(size_t) i] = 0.f; }
+    for (int i = 0; i < NumSlots; ++i) { addParameter (slots[(size_t) i] = new juce::AudioParameterFloat (juce::ParameterID ("r" + juce::String (i + 1), 1), "Macro " + juce::String (i + 1), 0.f, 1.f, 0.f)); applied[(size_t) i] = 0.f; }
     uiInfo = startInfo; loadPatch (startPatch, false); engine->c.bpm = engine->tempo;
 }
 bool KabelbaumProcessor::isBusesLayoutSupported (const BusesLayout& l) const { return l.getMainOutputChannelSet() == juce::AudioChannelSet::stereo(); }

@@ -33,16 +33,16 @@ void KabelbaumEditor::event (const juce::var& e)
     const auto t = e["t"].toString(); const int m = (int) e["m"], i = (int) e["p"]; const float v = (float) (double) e["v"];
     if (t == "set") { proc.setKnob (m, i, v); if (const int s = proc.slotOf (m, i); s >= 0) sent[(size_t) s] = proc.slots[(size_t) s]->get(); }
     else if (t == "grab") { if (held[0] >= 0) { proc.gesture (held[0], held[1], false); held[0] = -1; } if (v > .5f) { proc.gesture (m, i, true); held[0] = m; held[1] = i; } }
-    else if (t == "load") { if (held[0] >= 0) { proc.gesture (held[0], held[1], false); held[0] = -1; } if (proc.loadPatch (e["s"].toString(), (int) e["keep"] != 0)) { proc.uiInfo = e["i"].toString(); for (int k = 0; k < NumSlots; ++k) sent[(size_t) k] = proc.slots[(size_t) k]->get(); } else say ("Dieses Rack konnte nicht geladen werden."); }
+    else if (t == "load") { if (held[0] >= 0) { proc.gesture (held[0], held[1], false); held[0] = -1; } if (proc.loadPatch (e["s"].toString(), (int) e["keep"] != 0)) { proc.uiInfo = e["i"].toString(); for (int k = 0; k < NumSlots; ++k) sent[(size_t) k] = proc.slots[(size_t) k]->get(); } else say ("This rack could not be loaded."); }
     else if (t == "run") proc.play (v > .5f);
     else if (t == "bpm") proc.setTempo (v);
     else if (t == "note") proc.note ((int) e["n"], v);
-    else if (t == "user") { const auto f = userFile(); f.getParentDirectory().createDirectory(); if (! f.replaceWithText (juce::URL::removeEscapeChars (e["s"].toString()))) say ("Das Rack konnte nicht gesichert werden."); }
+    else if (t == "user") { const auto f = userFile(); f.getParentDirectory().createDirectory(); if (! f.replaceWithText (juce::URL::removeEscapeChars (e["s"].toString()))) say ("The rack could not be saved."); }
     else if (t == "wav")
     {
         auto d = juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("Kabelbaum"); d.createDirectory(); auto n = juce::File::createLegalFileName (juce::URL::removeEscapeChars (e["n"].toString())).trim(); if (n.isEmpty()) n = "Rack";
         const float bpm = (float) proc.engine->c.bpm; const auto f = d.getNonexistentChildFile (n + " " + juce::String (juce::roundToInt (bpm)) + " BPM", ".wav"); const auto s = e["s"].toString(); juce::Component::SafePointer<KabelbaumEditor> me (this);
-        juce::Thread::launch ([=] { const bool ok = KabelbaumProcessor::exportWav (s, bpm, f); juce::MessageManager::callAsync ([=] { if (ok) f.revealToUser(); if (me != nullptr) me->say (ok ? "Gesichert unter Musik / Kabelbaum: " + f.getFileName() : juce::String ("Die WAV-Datei konnte nicht gesichert werden.")); }); });
+        juce::Thread::launch ([=] { const bool ok = KabelbaumProcessor::exportWav (s, bpm, f); juce::MessageManager::callAsync ([=] { if (ok) f.revealToUser(); if (me != nullptr) me->say (ok ? "Saved to Music / Kabelbaum: " + f.getFileName() : juce::String ("The WAV file could not be saved.")); }); });
     }
     else if (t == "ready") { ready = true; sendAll(); }
 }

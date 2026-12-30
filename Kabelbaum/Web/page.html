@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KABELBAUM</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KABELBAUM</title>
 <style>
 @font-face{font-family:K;font-weight:700;src:url(data:font/woff2;base64,%%F1%%)}
 @font-face{font-family:B;font-weight:500;src:url(data:font/woff2;base64,%%F2%%)}
@@ -16,8 +16,9 @@ h1{font:700 25px/1 K,sans-serif;letter-spacing:.035em}
 .g{display:flex;gap:4px;align-items:center}
 #play{width:44px;padding:0;display:grid;place-items:center}#play svg{fill:currentColor}#play.on{background:var(--p);color:var(--ink);border-color:var(--p)}
 #bpm{width:58px;height:32px;background:#141a1d;border:1px solid var(--line);border-radius:3px;text-align:center;font-weight:600;font-size:16px}
-#styles button{border-radius:0;margin-left:-1px;color:var(--dim)}#styles button:first-child{border-radius:3px 0 0 3px;margin:0}#styles button:last-child{border-radius:0 3px 3px 0}#styles button.on{background:var(--panel);color:var(--ink);font-weight:600}
-#preset{height:32px;width:176px;background:#141a1d;border:1px solid var(--line);border-radius:3px;padding:0 6px;-webkit-appearance:none;appearance:none;color:var(--txt)}
+
+#lvl{display:inline-block;width:54px;height:9px;background:#0e1315;border-radius:2px;margin-right:8px;overflow:hidden}#lvl i{display:block;height:100%;width:0;background:var(--p)}
+#preset{width:176px}#genre{width:168px;font-weight:600}#preset,#genre{height:32px;background:#141a1d;border:1px solid var(--line);border-radius:3px;padding:0 6px;-webkit-appearance:none;appearance:none;color:var(--txt);background-image:linear-gradient(45deg,transparent 50%,var(--dim) 50%),linear-gradient(-45deg,transparent 50%,var(--dim) 50%);background-size:6px 6px;background-position:right 15px top 14px,right 9px top 14px;background-repeat:no-repeat;padding-right:26px}
 #rand{background:var(--a);border-color:var(--a);color:#160a06;font-weight:600;font-size:16px;height:36px;padding:0 20px}#rand:hover{background:#f56a48}
 label{color:var(--dim);display:flex;align-items:center;gap:6px}
 input[type=range]{accent-color:var(--p);width:86px}
@@ -43,20 +44,20 @@ footer{background:var(--bar);border-top:1px solid #000;display:flex;gap:6px 18px
 .menu{position:fixed;z-index:30;background:#0e1315;border:1px solid var(--line);border-radius:4px;padding:6px;display:none;max-height:76vh;overflow:auto;min-width:210px}
 .menu button{display:block;width:100%;text-align:left;border:0;height:auto;padding:7px 9px}.menu button:hover{background:var(--bar)}.menu small{color:var(--dim);display:block}.menu i{font-style:normal;color:var(--dim);display:block;padding:6px 9px 2px}
 #start{position:fixed;inset:0;z-index:40;background:rgba(15,20,22,.72);display:grid;place-items:center}#start button{height:58px;padding:0 34px;font:700 25px K,sans-serif;background:var(--p);border:0;color:var(--ink)}
-@media(max-width:760px){header{gap:6px 10px;padding:6px 8px}h1{font-size:20px}#styles{width:100%}#styles button{flex:1;padding:0 2px;font-size:13px}label,.wide{display:none!important}#preset{width:150px}button{padding:0 9px}#say{display:none}.mac{min-width:104px}.mac b{white-space:nowrap}}
+@media(max-width:760px){header{gap:6px 10px;padding:6px 8px}h1{font-size:20px}label,.wide{display:none!important}#preset,#genre{width:136px}button{padding:0 9px}#say{display:none}.mac{min-width:104px}.mac b{white-space:nowrap}}
 </style></head><body>
 <header>
 <h1>KABELBAUM</h1>
-<div class="g"><button id="play" aria-label="Start und Stopp" title="Start / Stopp (Leertaste)"></button><input id="bpm" aria-label="Tempo in BPM" inputmode="decimal"><span style="color:var(--dim)">BPM</span></div>
-<div class="g" id="styles" style="gap:0"></div>
-<div class="g"><button id="prev" aria-label="Voriges Preset">&lsaquo;</button><select id="preset" aria-label="Preset"></select><button id="next" aria-label="N&auml;chstes Preset">&rsaquo;</button></div>
-<div class="g"><button id="rand" title="Neues Rack im gew&auml;hlten Stil, fertig verkabelt (R)">Zufall</button><button id="rR">Rhythmus</button><button id="rK">Klang</button><button id="rC">Kabel</button><label title="Wie viele freie Kabel der Zufall zus&auml;tzlich zieht">Eigensinn<input type="range" id="wild" min="0" max="1" step=".05" value=".35"></label></div>
-<div class="g"><button id="undo" title="R&uuml;ckg&auml;ngig (Strg/Cmd+Z)">Zur&uuml;ck</button><button id="redo">Vor</button><button id="addm">Modul +</button><button id="file">Datei</button></div>
-<div class="g"><label>Deckkraft<input type="range" id="op" min="0" max="1" step=".05" value=".7" title="Deckkraft der Kabel"></label><button id="zo" aria-label="Verkleinern">&minus;</button><button id="fit">Ganzes Rack</button><button id="zi" aria-label="Vergr&ouml;&szlig;ern">+</button></div>
+<div class="g"><button id="play" aria-label="Start and stop" title="Start / stop (space bar)"></button><input id="bpm" aria-label="Tempo in BPM" inputmode="decimal"><span style="color:var(--dim)">BPM</span><button id="snd" title="Output level and sound help" aria-label="Sound help and output level"><span id="lvl"><i></i></span>Sound?</button></div>
+<div class="g"><select id="genre" aria-label="Genre" title="Genre"></select></div>
+<div class="g"><button id="prev" aria-label="Previous preset">&lsaquo;</button><select id="preset" aria-label="Preset"></select><button id="next" aria-label="Next preset">&rsaquo;</button></div>
+<div class="g"><button id="rand" title="New fully patched rack in the selected genre (R)">Random</button><button id="rR">Rhythm</button><button id="rK">Sound</button><button id="rC">Cables</button><label title="How many extra modulation cables Random patches">Wildness<input type="range" id="wild" min="0" max="1" step=".05" value=".35"></label></div>
+<div class="g"><button id="undo" title="Undo (Ctrl/Cmd+Z)">Undo</button><button id="redo">Redo</button><button id="addm">Add module</button><button id="file">File</button></div>
+<div class="g"><label>Cable opacity<input type="range" id="op" min="0" max="1" step=".05" value=".7" title="Cable opacity"></label><button id="zo" aria-label="Zoom out">&minus;</button><button id="fit">Fit rack</button><button id="zi" aria-label="Zoom in">+</button></div>
 </header>
 <div id="view"><div id="size"><div id="rack"></div></div></div>
 <footer><div id="macs" class="g" style="gap:14px"></div><div id="say" role="status"></div></footer>
-<div id="notice" role="alert"></div><div id="tip"></div><div class="menu" id="menu"></div><div id="start"><button>Ton einschalten</button></div>
+<div id="notice" role="alert"></div><div id="tip"></div><div class="menu" id="menu"></div><div id="start"><button>Turn sound on</button></div>
 <script>/*MODULES*/
 /*GEN*/
 /*CORE*/

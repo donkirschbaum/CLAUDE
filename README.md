@@ -52,4 +52,4 @@ GPL v3.0 – siehe `LICENSE`. Werksdaten aus der Shruthi-1-Firmware von Émilie 
 - [`Schlagfertig/`](Schlagfertig/) – **SCHLAGFERTIG**, Groovebox und Sampler mit 4 Gruppen à 12 Pads, 320 Projekten, 720 Klängen, 6 Send- und 12 Punch-in-Effekten (AU/VST3 und Web-Version, Release `schlagfertig-latest`)
 - [`Hammerwerk/`](Hammerwerk/) – **HAMMERWERK**, 12-Spur-Drum-Maschine mit 40 Klangmaschinen, Parameter-Locks, Szenen, Makros, 576 Kits und 1280 Klängen (AU/VST3 und Browser-Version, Release `hammerwerk-latest`)
 - [`Oberton/`](Oberton/) – **OBERTON**, FM-Groovebox mit 16 Spuren, vier Klangmaschinen, Sequencer mit Locks bis 128 Steps, 1050 Sounds und 128 Grooves (AU/VST3 und Browser-Version, Release `oberton-latest`)
-- [`Kabelbaum/`](Kabelbaum/) – **KABELBAUM**, modulares Rack im West-Coast-Stil mit 18 Modulen, 192 fertig verkabelten Presets in sechs Stilen und Zufallsracks (AU/VST3 und Browser-Version, Release `kabelbaum-latest`)
+- [`Kabelbaum/`](Kabelbaum/) – **KABELBAUM**, modulares Rack im West-Coast-Stil mit 18 Modulen, 528 fertig verkabelten Presets in 27 Genres und Zufallsracks (AU/VST3 und Browser-Version, Release `kabelbaum-latest`)
