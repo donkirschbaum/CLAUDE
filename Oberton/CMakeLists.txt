@@ -3,6 +3,10 @@ project(Oberton VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>") # Windows: keine Laufzeit nachinstallieren
+if(MSVC)
+  add_compile_options(/utf-8)
+endif()
 
 # Lokale JUCE-Kopie optional über -DJUCE_DIR=/pfad/zu/JUCE, sonst automatisch laden
 if(DEFINED JUCE_DIR)
@@ -33,7 +37,7 @@ juce_add_plugin(Oberton
   IS_MIDI_EFFECT FALSE
   EDITOR_WANTS_KEYBOARD_FOCUS TRUE
   COPY_PLUGIN_AFTER_BUILD FALSE
-  NEEDS_WEB_BROWSER TRUE
+  NEEDS_WEB_BROWSER TRUE NEEDS_WEBVIEW2 TRUE
   AU_MAIN_TYPE kAudioUnitType_MusicDevice
   VST3_CATEGORIES Instrument Synth)
 
@@ -45,16 +49,16 @@ endif()
 target_sources(Oberton PRIVATE Source/PluginProcessor.cpp Source/PluginEditor.cpp)
 target_include_directories(Oberton PRIVATE Source)
 target_compile_definitions(Oberton PUBLIC
-  JUCE_WEB_BROWSER=1 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_DISPLAY_SPLASH_SCREEN=0)
+  JUCE_WEB_BROWSER=1 JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_DISPLAY_SPLASH_SCREEN=0)
 target_link_libraries(Oberton
   PRIVATE juce::juce_audio_utils juce::juce_gui_extra ObertonWeb
   PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags)
 
 # Optional: Test der Plugin-Hülle (-DOB_TESTS=ON)
 if(OB_TESTS)
-  juce_add_console_app(ObertonTest PRODUCT_NAME "ObertonTest" NEEDS_WEB_BROWSER TRUE)
+  juce_add_console_app(ObertonTest PRODUCT_NAME "ObertonTest" NEEDS_WEB_BROWSER TRUE NEEDS_WEBVIEW2 TRUE)
   target_sources(ObertonTest PRIVATE Tests/PluginTest.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
   target_include_directories(ObertonTest PRIVATE Source)
-  target_compile_definitions(ObertonTest PRIVATE JUCE_WEB_BROWSER=1 JUCE_USE_CURL=0 JucePlugin_Name="OBERTON")
+  target_compile_definitions(ObertonTest PRIVATE JUCE_WEB_BROWSER=1 JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1 JUCE_USE_CURL=0 JucePlugin_Name="OBERTON")
   target_link_libraries(ObertonTest PRIVATE juce::juce_audio_utils juce::juce_gui_extra ObertonWeb juce::juce_recommended_config_flags)
 endif()
