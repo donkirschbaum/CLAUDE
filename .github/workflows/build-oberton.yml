@@ -89,7 +89,7 @@ jobs:
         run: |
           $t = (Get-ChildItem build -Recurse -Filter ObertonTest.exe | Select-Object -First 1).FullName
           $p = Start-Process $t fenster -PassThru -NoNewWindow -RedirectStandardOutput window.log; $null = $p.Handle
-          Start-Sleep 12
+          for ($k = 0; $k -lt 70 -and -not (Select-String -Quiet 'bereit' window.log); $k++) { Start-Sleep 1 }; Start-Sleep 3
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
           [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$PWD/window.png")

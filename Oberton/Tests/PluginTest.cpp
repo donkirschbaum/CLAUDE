@@ -7,7 +7,17 @@ static float run (P& p, Head* h, int blocks, juce::MidiBuffer first = {}) { juce
 static juce::MidiBuffer msg (juce::MidiMessage m) { juce::MidiBuffer b; b.addEvent (m, 100); return b; }
 struct Window : juce::Timer { P p; Head h; std::unique_ptr<juce::AudioProcessorEditor> e { p.createEditor() }; int n = 0;
     Window() { p.setPlayHead (&h); p.prepareToPlay (48000, 480); e->setTopLeftPosition (0, 0); e->addToDesktop (juce::ComponentPeer::windowAppearsOnTaskbar); e->setVisible (true); startTimer (20); }
-    void timerCallback() override { run (p, &h, 2); if (++n == 200) p.put (0, t_cut, 900, true); if (n < 700) return; int s = 0; const auto v = juce::JSON::parse (p.project()); s = v["st"].size(); std::cout << "Steps " << s << " Cutoff " << p.t[0][t_cut] << " BPM " << p.g[g_bpm] << " Meta " << p.meta.substring (0, 60) << " Pegel " << p.meter[34] << std::endl; check (s > 20 && p.meta.isNotEmpty() && p.meter[34] > .02f, "Oberfläche lädt den ersten Groove ins Plugin"); stopTimer(); e.reset(); juce::MessageManager::getInstance()->stopDispatchLoop(); } };
+    // Wartet auf den ersten Groove (WebView2 startet auf frischen Rechnern langsam), dreht dann einen Regler und prüft nach 6 weiteren Sekunden
+    const juce::uint32 t0 = juce::Time::getMillisecondCounter(); juce::uint32 at = 0;
+    void timerCallback() override
+    {
+        run (p, &h, 2); const auto now = juce::Time::getMillisecondCounter();
+        if (at == 0 && p.meta.isNotEmpty()) { at = now; std::cout << "Oberfläche bereit nach " << (now - t0) << " ms" << std::endl; p.put (0, t_cut, 900, true); }
+        if (at == 0 ? now - t0 < 60000 : now - at < 6000) return;
+        const int s = juce::JSON::parse (p.project())["st"].size(); std::cout << "Steps " << s << " Cutoff " << p.t[0][t_cut] << " Meta " << p.meta.substring (0, 60) << " Pegel " << p.meter[34] << std::endl;
+        check (s > 20 && at != 0 && std::abs (p.t[0][t_cut] - 900) < 1 && p.meter[34] > .02f, "Oberfläche lädt den ersten Groove ins Plugin"); stopTimer(); e.reset(); juce::MessageManager::getInstance()->stopDispatchLoop();
+    }
+};
 int main (int c, char** a)
 {
     juce::ScopedJuceInitialiser_GUI gui; if (c > 1 && juce::String (a[1]) == "fenster") { { auto w = std::make_unique<Window>(); juce::MessageManager::getInstance()->runDispatchLoop(); } return fails; }
