@@ -1,0 +1,17 @@
+Agogik – Installation unter Windows (64 Bit)
+============================================
+1. ZIP entpacken (Rechtsklick > "Alle extrahieren").
+2. Den ganzen Ordner "Agogik.vst3" kopieren nach:
+   C:\Program Files\Common Files\VST3\
+   (Windows fragt nach Administratorrechten.)
+3. DAW neu starten, Plug-ins neu scannen.
+4. Ohne DAW: "Agogik.exe" starten. Meldet Windows "Der Computer wurde geschützt":
+   "Weitere Informationen" > "Trotzdem ausführen" (die Dateien sind nicht signiert).
+
+Ableton Live: Agogik (VST3) auf eine MIDI-Spur ziehen.
+
+MIDI an andere Programme (statt IAC)
+- loopMIDI (kostenlos, Tobias Erichsen) installieren, mit "+" einen Port anlegen, laufen lassen.
+- In Agogik "Einstellungen" > "Neu suchen" > "loopMIDI für alle wählen" > "Testnote".
+- Ableton: beim loopMIDI-Eingang "Track" einschalten, auf der Zielspur "MIDI From" = loopMIDI Port, Monitor = In.
+- Playhead 1-8 sendet ab Werk auf Kanal 1-8.

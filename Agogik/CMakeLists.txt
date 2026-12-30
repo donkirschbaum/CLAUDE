@@ -46,6 +46,11 @@ function(ag_common target)
 endfunction()
 
 # --- 1) Instrument: built-in synth + MIDI out (works in every DAW)
+if(MSVC)
+    add_compile_options(/utf-8)   # source files contain umlauts
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")   # no VC++ redistributable needed
+endif()
+
 juce_add_plugin(Agogik
     COMPANY_NAME "donkirschbaum"
     BUNDLE_ID "com.donkirschbaum.agogik"

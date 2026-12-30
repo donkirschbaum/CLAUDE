@@ -114,7 +114,7 @@ private:
     std::array<juce::Label, AgogikProcessor::kDests> names, states;
     std::array<juce::ComboBox, AgogikProcessor::kDests> menus;
     std::array<juce::TextButton, AgogikProcessor::kDests> tests;
-    juce::TextButton rescan { "Neu suchen" }, iacAll { juce::String::fromUTF8 ("IAC f\xc3\xbcr alle w\xc3\xa4hlen") }, done { "Fertig" };
+    juce::TextButton rescan { "Neu suchen" }, iacAll, done { "Fertig" };
     juce::Array<juce::MidiDeviceInfo> devices;
 };
 

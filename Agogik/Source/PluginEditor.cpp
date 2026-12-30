@@ -3,6 +3,12 @@ using namespace agui;
 
 static juce::String u8 (const char* s) { return juce::String::fromUTF8 (s); }
 
+#if JUCE_WINDOWS
+ static const char* const kLoopback = "loopMIDI";   // Windows has no IAC driver
+#else
+ static const char* const kLoopback = "IAC";
+#endif
+
 //==============================================================================
 Segments::Segments (const juce::StringArray& names)
 {
@@ -347,13 +353,20 @@ void LaneEditor::draw (const juce::MouseEvent& e)
 //==============================================================================
 SettingsPage::SettingsPage (AgogikProcessor& p) : proc (p)
 {
-    title.setText (u8 ("Einstellungen \xe2\x80\x93 MIDI-Ausgabe (IAC)"), juce::dontSendNotification);
+    title.setText (u8 ("Einstellungen \xe2\x80\x93 MIDI-Ausgabe (") + kLoopback + ")", juce::dontSendNotification);
     title.setFont (juce::FontOptions (22.0f, juce::Font::bold));
     addAndMakeVisible (title);
+   #if JUCE_WINDOWS
+    help.setText (u8 ("Einmalig: das kostenlose Programm loopMIDI (Tobias Erichsen) installieren, dort mit \"+\" einen Port anlegen "
+                      "und loopMIDI laufen lassen. Dann hier \"Neu suchen\".\n"
+                      "Ableton: Einstellungen > Link, Tempo & MIDI > beim loopMIDI-Eingang \"Track\" an. Auf der Zielspur \"MIDI From\" = "
+                      "loopMIDI Port, Kanal = Kanal des Playheads, Monitor = In."), juce::dontSendNotification);
+   #else
     help.setText (u8 ("IAC einmalig aktivieren: Audio-MIDI-Setup \xc3\xb6""ffnen > Fenster > MIDI-Studio anzeigen > IAC-Treiber doppelklicken > "
                       "\"Ger\xc3\xa4t ist online\". Dann hier \"Neu suchen\".\n"
                       "Ableton: Einstellungen > Link, Tempo & MIDI > beim IAC-Eingang \"Track\" an. Auf der Zielspur \"MIDI From\" = IAC, "
                       "Kanal = Kanal des Playheads, Monitor = In."), juce::dontSendNotification);
+   #endif
     help.setFont (juce::FontOptions (13.5f));
     help.setColour (juce::Label::textColourId, soft);
     help.setJustificationType (juce::Justification::topLeft);
@@ -375,7 +388,7 @@ SettingsPage::SettingsPage (AgogikProcessor& p) : proc (p)
     iacAll.onClick = [this]
     {
         for (const auto& d : devices)
-            if (d.name.containsIgnoreCase ("IAC"))
+            if (d.name.containsIgnoreCase (kLoopback))
             {
                 for (int i = 1; i < AgogikProcessor::kDests; ++i) proc.setDestination (i, {}, {});
                 proc.setDestination (0, d.identifier, d.name);
@@ -383,6 +396,7 @@ SettingsPage::SettingsPage (AgogikProcessor& p) : proc (p)
             }
         refresh();
     };
+    iacAll.setButtonText (juce::String (kLoopback) + u8 (" f\xc3\xbcr alle w\xc3\xa4hlen"));
     done.onClick = [this] { if (onClose) onClose(); };
 }
 
@@ -393,7 +407,7 @@ void SettingsPage::refresh()
         if (devices[i].name == AgogikProcessor::kVirtualName) devices.remove (i);
 
     bool iac = false;
-    for (const auto& d : devices) iac = iac || d.name.containsIgnoreCase ("IAC");
+    for (const auto& d : devices) iac = iac || d.name.containsIgnoreCase (kLoopback);
     iacAll.setEnabled (iac);
 
     for (int d = 0; d < AgogikProcessor::kDests; ++d)

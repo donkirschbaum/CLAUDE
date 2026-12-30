@@ -2,7 +2,9 @@
 
 Eine Piano Roll, bis zu 8 Playheads mit eigener Zeit. Eigenständiges Projekt.
 
-**Download:** [Agogik-macOS.zip](https://github.com/donkirschbaum/CLAUDE/releases/download/agogik-latest/Agogik-macOS.zip) · Installation: `INSTALLIEREN.txt`
+**Windows:** [Agogik-Windows.zip](https://github.com/donkirschbaum/CLAUDE/releases/download/agogik-win-latest/Agogik-Windows.zip) · VST3 + App, MIDI über loopMIDI · `packaging/INSTALLIEREN-Windows.txt`
+
+**macOS:** [Agogik-macOS.zip](https://github.com/donkirschbaum/CLAUDE/releases/download/agogik-latest/Agogik-macOS.zip) · Installation: `INSTALLIEREN.txt`
 
 ![Agogik](docs/screenshot.png)
 

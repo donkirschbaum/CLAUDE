@@ -1,0 +1,59 @@
+name: Build Agogik Windows (VST3 + App)
+
+on:
+  push:
+    paths:
+      - 'Agogik/**'
+      - '.github/workflows/build-agogik-windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: Agogik
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure (x64)
+        run: cmake -B build -A x64 -DAG_BUILD_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --config Release -j 4
+
+      - name: Engine tests
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          cl /nologo /std:c++17 /EHsc /O2 /utf-8 /ISource Tests\EngineTest.cpp /Fe:enginetest.exe && enginetest.exe
+
+      - name: Plugin test (state, synth)
+        run: |
+          T=$(find build -type f -name AgogikTest.exe | head -1)
+          "$T"
+
+      - name: Package
+        run: |
+          A=build/Agogik_artefacts/Release
+          mkdir -p dist
+          cp -R "$A/VST3/Agogik.vst3" dist/
+          cp "$A/Standalone/Agogik.exe" dist/
+          cp packaging/INSTALLIEREN-Windows.txt dist/
+          cd dist && 7z a -tzip ../Agogik-Windows.zip .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Agogik-Windows
+          path: Agogik/Agogik-Windows.zip
+
+      - name: Publish as release "agogik-win-latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete agogik-win-latest --yes --cleanup-tag || true
+          gh release create agogik-win-latest Agogik-Windows.zip --title "Agogik für Windows – neuester Build" --notes "Multi-Playhead-Sequencer, VST3 und App (64 Bit). Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: siehe INSTALLIEREN-Windows.txt im ZIP." --target "$GITHUB_SHA"
