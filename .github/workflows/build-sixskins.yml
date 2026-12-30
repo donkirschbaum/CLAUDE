@@ -118,16 +118,16 @@ jobs:
           find "$D" -maxdepth 4 | tee -a ci.log
           cd pack && 7z a -tzip -bso0 ../SixSkins-Windows.zip SixSkins-Windows
 
-      - name: Validate (pluginval)
-        run: |
-          set -o pipefail
-          curl -sSL -o pv.zip https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip && unzip -qo pv.zip
-          ./pluginval.exe --strictness-level 5 --skip-gui-tests --timeout-ms 300000 --validate "$(cygpath -w "$PWD/pack/SixSkins-Windows/Six Skins.vst3")" 2>&1 | tee -a ci.log
-
       - uses: actions/upload-artifact@v4
         with:
           name: SixSkins-Windows
           path: SixSkins/SixSkins-Windows.zip
+
+      - name: Validate (pluginval)
+        run: |
+          set -o pipefail
+          curl -sSL -o pv.zip https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip && 7z x -y -bso0 pv.zip
+          ./pluginval.exe --strictness-level 5 --skip-gui-tests --timeout-ms 300000 --validate "$(cygpath -w "$PWD/pack/SixSkins-Windows/Six Skins.vst3")" 2>&1 | tee -a ci.log
 
       - name: Show the end of the log on failure
         if: failure()
