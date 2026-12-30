@@ -1,0 +1,35 @@
+SHRUTHI XT – INSTALLATION UNTER WINDOWS 10/11 (64 Bit)
+=====================================================
+
+Inhalt des ZIP:
+  Shruthi XT.vst3   – das Plugin für Ableton Live (und andere VST3-Hosts)
+  Shruthi XT.exe    – eigenständige App, läuft ohne DAW
+  Install.bat       – kopiert das Plugin an die richtige Stelle
+
+1. ZIP entpacken (Rechtsklick → "Alle extrahieren"). Nicht direkt aus dem ZIP starten.
+2. Install.bat doppelklicken und die Admin-Abfrage bestätigen.
+   Das Plugin landet in  C:\Program Files\Common Files\VST3\Shruthi XT.vst3
+   (Manuell geht es auch: den Ordner "Shruthi XT.vst3" genau dorthin kopieren.)
+3. Ableton Live: Optionen → Einstellungen → Plug-Ins →
+   "VST3 Plug-In Systemordner verwenden" einschalten → "Neu scannen".
+   Shruthi XT erscheint unter Plug-Ins → Shruthi Emulation.
+
+Windows-SmartScreen: Das Plugin ist nicht signiert. Erscheint "Der Computer wurde
+durch Windows geschützt", auf "Weitere Informationen" → "Trotzdem ausführen" klicken.
+
+Oberfläche: Shruthi XT nutzt Microsoft Edge WebView2. Auf Windows 10/11 ist das
+normalerweise vorinstalliert. Bleibt das Plugin-Fenster leer, die "WebView2 Runtime"
+von Microsoft installieren: https://developer.microsoft.com/microsoft-edge/webview2/
+
+Alle Parameter in Ableton sehen / MIDI-Map:
+  Mehr als 64 Parameter zeigt Ableton erst nach "Konfigurieren" im Gerätekopf.
+  Alternativ in  %APPDATA%\Ableton\Live x.x.x\Preferences\Options.txt  die Zeile
+  -_PluginAutoPopulateThreshold=-1
+  eintragen (Datei ggf. neu anlegen) und Live neu starten.
+
+Audio-Export im JAM-Modus: Die WAV-Dateien landen in
+  Musik\Shruthi XT Exports
+und lassen sich aus der Leiste unten direkt in eine Ableton-Spur ziehen.
+
+Lizenz: GPL v3 (siehe LICENSE). Basierend auf der Shruthi-1-Firmware von
+Émilie Gillet / Mutable Instruments.

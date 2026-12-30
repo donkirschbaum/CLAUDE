@@ -1,4 +1,4 @@
-name: Build macOS (AU + VST3)
+name: Build Shruthi XT (macOS + Windows)
 
 on:
   push:
@@ -64,9 +64,68 @@ jobs:
           name: ShruthiXT-macOS
           path: ShruthiXT-macOS.zip
 
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch WebView2 SDK (NuGet)
+        run: |
+          V=1.0.1901.177
+          mkdir -p "$RUNNER_TEMP/wv2/Microsoft.Web.WebView2.$V"
+          curl -sL -o wv2.zip "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/$V"
+          7z x -y wv2.zip -o"$RUNNER_TEMP/wv2/Microsoft.Web.WebView2.$V" > /dev/null
+          ls "$RUNNER_TEMP/wv2/Microsoft.Web.WebView2.$V/build/native"
+
+      - name: Configure (x64, MSVC)
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64 -DJUCE_WEBVIEW2_PACKAGE_LOCATION="$(cygpath -m "$RUNNER_TEMP/wv2")"
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+
+      - name: Package
+        run: |
+          A="build/ShruthiXT_artefacts/Release"
+          D="dist/ShruthiXT-Windows"
+          mkdir -p "$D"
+          cp -R "$A/VST3/Shruthi XT.vst3" "$D/"
+          cp "$A/Standalone/Shruthi XT.exe" "$D/"
+          cp packaging-win/Install.bat "$D/"
+          cp INSTALLIEREN-Windows.txt "$D/INSTALLIEREN.txt"
+          cp LICENSE "$D/"
+          ls -R "$D" | head -30
+          cd dist && 7z a -tzip ../ShruthiXT-Windows.zip ShruthiXT-Windows > /dev/null
+
+      - name: Validate VST3 (pluginval)
+        continue-on-error: true
+        run: |
+          curl -sL -o pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
+          7z x -y pv.zip > /dev/null
+          ./pluginval.exe --strictness-level 5 --skip-gui-tests --validate "$PWD/dist/ShruthiXT-Windows/Shruthi XT.vst3"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ShruthiXT-Windows
+          path: ShruthiXT-Windows.zip
+
+  release:
+    if: always() && github.ref == 'refs/heads/main' && needs.build.result == 'success'
+    needs: [build, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dl
+          merge-multiple: true
+
       - name: Publish as release "latest"
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
+          ls -la dl
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest ShruthiXT-macOS.zip --title "Shruthi XT – neuester Build" --notes "Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: siehe INSTALLIEREN.txt im ZIP." --target "$GITHUB_SHA"
+          gh release create latest dl/*.zip --title "Shruthi XT – neuester Build" --notes "Automatisch gebaut aus ${GITHUB_SHA::7}. macOS: AU + VST3 + Standalone (Apple Silicon und Intel). Windows 10/11 (64 Bit): VST3 + Standalone, Installation per Install.bat. Details in INSTALLIEREN.txt im ZIP." --target "$GITHUB_SHA"

@@ -130,7 +130,15 @@ ShruthiEditor::ShruthiEditor (ShruthiProcessor& p)
 {
     addChildComponent (exportBar);
     auto options = juce::WebBrowserComponent::Options {}
+       #if JUCE_WINDOWS
+        .withBackend (juce::WebBrowserComponent::Options::Backend::webview2)
+        .withWinWebView2Options (juce::WebBrowserComponent::Options::WinWebView2 {}
+            .withUserDataFolder (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("ShruthiXT-WebView2"))
+            .withStatusBarDisabled()
+            .withBackgroundColour (juce::Colour (0xff18191b)))
+       #else
         .withBackend (juce::WebBrowserComponent::Options::Backend::defaultBackend)
+       #endif
         .withNativeIntegrationEnabled()
         .withKeepPageLoadedWhenBrowserIsHidden()
         .withResourceProvider ([this] (const juce::String& url) { return getResource (url); })

@@ -11,12 +11,20 @@ FetchContent_Declare(JUCE
   GIT_SHALLOW ON)
 FetchContent_MakeAvailable(JUCE)
 
+if(WIN32)
+  set(SXT_FORMATS VST3 Standalone)
+  set(SXT_WV2 TRUE)
+else()
+  set(SXT_FORMATS AU VST3 Standalone)
+  set(SXT_WV2 FALSE)
+endif()
+
 juce_add_plugin(ShruthiXT
   COMPANY_NAME "Shruthi Emulation"
   BUNDLE_ID com.shruthiemu.shruthixt
   PLUGIN_MANUFACTURER_CODE Shem
   PLUGIN_CODE Shxt
-  FORMATS AU VST3 Standalone
+  FORMATS ${SXT_FORMATS}
   PRODUCT_NAME "Shruthi XT"
   IS_SYNTH TRUE
   NEEDS_MIDI_INPUT TRUE
@@ -24,6 +32,7 @@ juce_add_plugin(ShruthiXT
   IS_MIDI_EFFECT FALSE
   EDITOR_WANTS_KEYBOARD_FOCUS TRUE
   NEEDS_WEB_BROWSER TRUE
+  NEEDS_WEBVIEW2 ${SXT_WV2}
   COPY_PLUGIN_AFTER_BUILD FALSE
   AU_MAIN_TYPE kAudioUnitType_MusicDevice
   VST3_CATEGORIES Instrument Synth)
@@ -43,6 +52,13 @@ target_compile_definitions(ShruthiXT PUBLIC
   JUCE_USE_CURL=0
   JUCE_VST3_CAN_REPLACE_VST2=0
   JUCE_DISPLAY_SPLASH_SCREEN=0)
+
+if(WIN32)
+  target_compile_definitions(ShruthiXT PUBLIC
+    JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1
+    _USE_MATH_DEFINES
+    NOMINMAX)
+endif()
 
 target_link_libraries(ShruthiXT
   PRIVATE ShruthiXTData juce::juce_audio_utils juce::juce_gui_extra
