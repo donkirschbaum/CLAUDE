@@ -1,0 +1,45 @@
+#pragma once
+#include <juce_audio_utils/juce_audio_utils.h>
+#include "Trims.h"
+
+class KreuzProcessor : public juce::AudioProcessor
+{
+public:
+    KreuzProcessor();
+    static constexpr int kHost = 34;                       // Crossfader, Master, 8x Pegel, Filter, Mute, Solo
+    void prepareToPlay (double, int) override;
+    void releaseResources() override {}
+    bool isBusesLayoutSupported (const BusesLayout&) const override;
+    void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    juce::AudioProcessorEditor* createEditor() override;
+    bool hasEditor() const override { return true; }
+    const juce::String getName() const override { return "KREUZBLENDE"; }
+    bool acceptsMidi() const override { return true; }
+    bool producesMidi() const override { return false; }
+    double getTailLengthSeconds() const override { return 8; }
+    int getNumPrograms() override { return 1; }
+    int getCurrentProgram() override { return 0; }
+    void setCurrentProgram (int) override {}
+    const juce::String getProgramName (int) override { return "KREUZBLENDE"; }
+    void changeProgramName (int, const juce::String&) override {}
+    void getStateInformation (juce::MemoryBlock&) override;
+    void setStateInformation (const void*, int) override;
+
+    std::string exec (const std::string& c) { const juce::ScopedLock l (bridgeLock); return bridge.exec (c); }
+    std::string status() { const juce::ScopedLock l (bridgeLock); return bridge.status(); }
+    float host (int i) const { return params[(size_t) i]->convertFrom0to1 (params[(size_t) i]->getValue()); }
+
+    // Export: rechnet auf einer Kopie des Projekts, zweite Runde = nahtloser Loop. out[0] Mix, out[1..8] Spuren
+    struct Job { std::string project; std::array<float, kHost> host {}; int bars = 4; double bpm = 120; juce::String name, key; };
+    Job job (int bars);
+    static bool render (const Job&, const std::array<juce::File, 9>&, std::array<bool, 9>& used, const std::function<bool()>& stop);
+
+    kb::Engine engine; kb::Bridge bridge { engine };
+    std::array<juce::RangedAudioParameter*, kHost> params {};
+    std::atomic<bool> hostSync { true }, playWanted { false }, haveHost { false }; std::atomic<int> loads { 0 };
+    std::atomic<int> editorW { 1280 }, editorH { 820 };
+private:
+    static BusesProperties buses();
+    juce::CriticalSection bridgeLock; juce::SpinLock audioLock; juce::AudioBuffer<float> inBuf, scratch;
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (KreuzProcessor)
+};

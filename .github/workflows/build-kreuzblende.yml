@@ -1,0 +1,72 @@
+name: Build KREUZBLENDE macOS (AU + VST3)
+
+on:
+  push:
+    paths:
+      - 'Kreuzblende/**'
+      - '.github/workflows/build-kreuzblende.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: Kreuzblende
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Engine test
+        run: clang++ -std=c++17 -O2 Tests/EngineTest.cpp -o engine-test && ./engine-test
+
+      - name: "Configure (universal arm64 + x86_64)"
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DKB_TESTS=ON -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+
+      - name: Build
+        run: cmake --build build --config Release -j 4
+
+      - name: Plugin test
+        run: $(find build -name KreuzTest -type f -perm -u+x | head -1)
+
+      - name: Package (ad-hoc signed)
+        run: |
+          A="build/Kreuzblende_artefacts/Release"
+          D="dist/KREUZBLENDE-macOS"
+          mkdir -p "$D"
+          cp -R "$A/VST3/KREUZBLENDE.vst3" "$A/AU/KREUZBLENDE.component" "$A/Standalone/KREUZBLENDE.app" "$D/"
+          codesign --force --deep -s - "$D/KREUZBLENDE.vst3" "$D/KREUZBLENDE.component" "$D/KREUZBLENDE.app"
+          cp packaging/Install.command INSTALLIEREN.txt "$D/"
+          chmod +x "$D/Install.command"
+          lipo -info "$D/KREUZBLENDE.vst3/Contents/MacOS/KREUZBLENDE"
+          cp Web/index.html KREUZBLENDE-Web.html
+          cd dist && ditto -c -k --keepParent KREUZBLENDE-macOS ../KREUZBLENDE-macOS.zip
+
+      - name: Validate VST3 (pluginval)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/pluginval.zip" https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          ditto -x -k "$RUNNER_TEMP/pluginval.zip" "$RUNNER_TEMP"
+          "$RUNNER_TEMP/pluginval.app/Contents/MacOS/pluginval" --strictness-level 6 --validate-in-process --validate "$PWD/dist/KREUZBLENDE-macOS/KREUZBLENDE.vst3"
+
+      - name: Validate Audio Unit (auval)
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "dist/KREUZBLENDE-macOS/KREUZBLENDE.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 2
+          auval -v aumu Krzb Dnkb
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KREUZBLENDE-macOS
+          path: Kreuzblende/KREUZBLENDE-macOS.zip
+
+      - name: Publish as release "kreuzblende-latest"
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete kreuzblende-latest --yes --cleanup-tag || true
+          gh release create kreuzblende-latest KREUZBLENDE-macOS.zip KREUZBLENDE-Web.html --latest=false --title "KREUZBLENDE – neuester Build" --notes "8-Spur-Performance-Sampler mit Szenen und Crossfader, 512 Sets, 384 Klaenge. KREUZBLENDE-macOS.zip: VST3 + AU + Standalone (Apple Silicon und Intel). KREUZBLENDE-Web.html: Browser-Version. Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: ZIP entpacken, Rechtsklick auf Install.command > Oeffnen (siehe INSTALLIEREN.txt)." --target "$GITHUB_SHA"
