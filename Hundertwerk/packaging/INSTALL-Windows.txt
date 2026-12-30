@@ -1,0 +1,51 @@
+HUNDERTWERK - installation on Windows (64 bit, Windows 10 or 11)
+================================================================
+
+1. Unzip.
+2. Double-click "Install.bat" and allow the change. It copies HUNDERTWERK.vst3 to
+   C:\Program Files\Common Files\VST3
+   You can also copy the folder HUNDERTWERK.vst3 there yourself.
+   If SmartScreen warns (the files are not signed): More info > Run anyway.
+3. Rescan plug-ins in your DAW. Ableton Live: Settings > Plug-Ins > VST3 on > Rescan.
+4. Put HUNDERTWERK on a MIDI track (manufacturer: donkirschbaum).
+
+HUNDERTWERK.exe is the standalone app, it runs without installation.
+If the window stays empty, install the free "WebView2 Runtime" from Microsoft
+(Windows 11 and most Windows 10 PCs already have it).
+
+In the browser: double-click HUNDERTWERK-Web.html, then "Turn on sound".
+
+Playing
+-------
+RANDOM           new rack in the selected style, fully patched and running (key R)
+Rhythm           only the rhythm cables and sequencer voltages change
+Sound            only the knobs of the sound modules change
+Cables           adds modulation cables
+Wildness         how many extra free cables RANDOM adds
+Patching         drag from jack to jack. Grab an input to pull its cable out.
+                 Several cables per jack are fine, they add up.
+Cable colours    orange/red = audio, blue/green/violet = control voltage, yellow = pulse
+Knobs            drag; Shift = fine; double-click = default; right-click = assign to DAW
+Modules          drag by the title; hover for Roll and remove
+Keys             space = play/stop, R = random, Ctrl+Z = undo
+
+HOST
+----
+Plugin           HOST on: tempo, position and start/stop come from the DAW.
+                 HOST off: own tempo and own play button.
+Browser          HOST on: follows MIDI clock (Chrome or Edge). On Windows create a
+                 virtual MIDI port (e.g. with loopMIDI) and let the DAW send Sync to it.
+
+Export to the DAW
+-----------------
+Length           4, 8, 16 or 32 bars, set under Export
+Plugin           drag the two tiles at the bottom onto a DAW track.
+                 The files are also kept in Music/HUNDERTWERK.
+Browser          Export MIDI / Audio downloads the files; drag them into the DAW.
+Audio            seamless loop, WAV, 48 kHz, 24 bit
+MIDI             separate tracks for drums, bass, chords and lead. Which envelope
+                 becomes which part is set with the MIDI field on module 180.
+Live MIDI        the plugin also sends its notes as MIDI while it plays
+                 (drums channel 10, bass 1, chords 2, lead 3). In Ableton Live: new MIDI
+                 track > MIDI From > HUNDERTWERK track > HUNDERTWERK.
+Automation       controls 1 to 32; 1 to 8 are assigned in every preset

@@ -1,8 +1,8 @@
 # HUNDERTWERK
 
-Modular rack made only of modules that work like the 100 series of the 1960s, for house, dub, techno, tech house, tribal and rominimal. Every preset and every RANDOM rack is fully patched and plays at once. VST3, AU and standalone for macOS (Apple Silicon and Intel) and a browser version with the same sound engine.
+Modular rack made only of modules that work like the 100 series of the 1960s, for house, dub, techno, tech house, tribal and rominimal. Every preset and every RANDOM rack is fully patched and plays at once. VST3, AU and standalone for macOS (Apple Silicon and Intel), VST3 and standalone for Windows (64 bit) and a browser version with the same sound engine.
 
-**Download:** [HUNDERTWERK-macOS.zip](https://github.com/donkirschbaum/CLAUDE/releases/download/hundertwerk-latest/HUNDERTWERK-macOS.zip) · [HUNDERTWERK-Web.html](https://github.com/donkirschbaum/CLAUDE/releases/download/hundertwerk-latest/HUNDERTWERK-Web.html)
+**Download:** [HUNDERTWERK-macOS.zip](https://github.com/donkirschbaum/CLAUDE/releases/download/hundertwerk-latest/HUNDERTWERK-macOS.zip) · [HUNDERTWERK-Windows.zip](https://github.com/donkirschbaum/CLAUDE/releases/download/hundertwerk-latest/HUNDERTWERK-Windows.zip) · [HUNDERTWERK-Web.html](https://github.com/donkirschbaum/CLAUDE/releases/download/hundertwerk-latest/HUNDERTWERK-Web.html)
 
 ![HUNDERTWERK](docs/screenshot.png)
 
@@ -12,7 +12,7 @@ Modular rack made only of modules that work like the 100 series of the 1960s, fo
 - **HOST** button: tempo, position and start/stop from the DAW (browser: MIDI clock)
 - **Export:** drag audio (seamless WAV loop) and MIDI (drums, bass, chords, lead) into the DAW, plus live MIDI out
 
-Use and installation: [INSTALL.txt](INSTALL.txt)
+Use and installation: [Mac](INSTALL.txt), [Windows](packaging/INSTALL-Windows.txt)
 
 ## Modules
 | No. | Module | | No. | Module |
