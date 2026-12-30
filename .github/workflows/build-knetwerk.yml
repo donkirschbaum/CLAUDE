@@ -1,0 +1,163 @@
+name: Build KNETWERK macOS + Windows
+
+on:
+  push:
+    paths:
+      - 'Knetwerk/**'
+      - '.github/workflows/build-knetwerk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# a new push replaces a waiting run
+concurrency:
+  group: knetwerk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: Knetwerk
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Engine test
+        run: clang++ -std=c++17 -O2 Tests/EngineTest.cpp -o engine-test && ./engine-test
+
+      - name: "Configure (universal arm64 + x86_64)"
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DKW_TESTS=ON -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+
+      - name: Build
+        run: cmake --build build --config Release -j 4
+
+      - name: Plugin test
+        run: $(find build -name KnetTest -type f -perm -u+x | head -1)
+
+      - name: Package (ad-hoc signed)
+        run: |
+          A="build/Knetwerk_artefacts/Release"
+          D="dist/KNETWERK-macOS"
+          mkdir -p "$D"
+          cp -R "$A/VST3/KNETWERK.vst3" "$A/AU/KNETWERK.component" "$A/Standalone/KNETWERK.app" "$D/"
+          codesign --force --deep -s - "$D/KNETWERK.vst3" "$D/KNETWERK.component" "$D/KNETWERK.app"
+          cp packaging/Install.command INSTALL.txt "$D/"
+          chmod +x "$D/Install.command"
+          lipo -info "$D/KNETWERK.vst3/Contents/MacOS/KNETWERK"
+          cp Web/index.html KNETWERK-Web.html; cp Web/index.html "$D/KNETWERK-Web.html"
+          cd dist && ditto -c -k --keepParent KNETWERK-macOS ../KNETWERK-macOS.zip
+
+      - name: Validate VST3 (pluginval)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/pluginval.zip" https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          ditto -x -k "$RUNNER_TEMP/pluginval.zip" "$RUNNER_TEMP"
+          "$RUNNER_TEMP/pluginval.app/Contents/MacOS/pluginval" --strictness-level 6 --validate-in-process --validate "$PWD/dist/KNETWERK-macOS/KNETWERK.vst3"
+
+      - name: Validate Audio Unit (auval)
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "dist/KNETWERK-macOS/KNETWERK.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 2
+          auval -v aumu Knwk Dnkb
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KNETWERK-macOS
+          path: |
+            Knetwerk/KNETWERK-macOS.zip
+            Knetwerk/KNETWERK-Web.html
+
+  windows:
+    runs-on: windows-2022
+    defaults:
+      run:
+        working-directory: Knetwerk
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: WebView2 SDK
+        run: |
+          Invoke-WebRequest https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.3485.44 -OutFile "$env:RUNNER_TEMP/wv2.zip"
+          Expand-Archive "$env:RUNNER_TEMP/wv2.zip" "$env:RUNNER_TEMP/nuget/Microsoft.Web.WebView2.1.0.3485.44"
+
+      - name: Configure (x64)
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64 -DKW_TESTS=ON "-DJUCE_WEBVIEW2_PACKAGE_LOCATION=$($env:RUNNER_TEMP -replace '\\','/')/nuget"
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+
+      - name: Engine test
+        run: |
+          $t = (Get-ChildItem build -Recurse -Filter KnetEngineTest.exe | Select-Object -First 1).FullName
+          & $t; if ($LASTEXITCODE) { exit 1 }
+
+      - name: Plugin test
+        run: |
+          $t = (Get-ChildItem build -Recurse -Filter KnetTest.exe | Select-Object -First 1).FullName
+          & $t; if ($LASTEXITCODE) { exit 1 }
+
+      - name: Window test with screenshot
+        run: |
+          $t = (Get-ChildItem build -Recurse -Filter KnetTest.exe | Select-Object -First 1).FullName
+          $p = Start-Process $t "window 30" -PassThru -NoNewWindow -RedirectStandardOutput window.log; $null = $p.Handle
+          Start-Sleep 20
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$PWD/window.png")
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); Get-Content window.log; exit 1 }
+          Get-Content window.log; if ($p.ExitCode) { exit 1 }
+
+      - name: Package
+        run: |
+          $d = "dist/KNETWERK-Windows"; New-Item -ItemType Directory -Force $d | Out-Null; $a = "build/Knetwerk_artefacts/Release"
+          Copy-Item -Recurse "$a/VST3/KNETWERK.vst3" $d
+          Copy-Item "$a/Standalone/KNETWERK.exe", packaging/Install.bat $d
+          Copy-Item packaging/INSTALL-Windows.txt "$d/INSTALL.txt"; Copy-Item Web/index.html "$d/KNETWERK-Web.html"
+          Compress-Archive $d KNETWERK-Windows.zip
+
+      - name: Validate VST3 (pluginval)
+        run: |
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile "$env:RUNNER_TEMP/pluginval.zip"
+          Expand-Archive "$env:RUNNER_TEMP/pluginval.zip" "$env:RUNNER_TEMP/pluginval"
+          $e = (Get-ChildItem "$env:RUNNER_TEMP/pluginval" -Recurse -Filter pluginval.exe | Select-Object -First 1).FullName
+          $p = Start-Process $e "--strictness-level 6 --validate-in-process --validate `"$PWD/dist/KNETWERK-Windows/KNETWERK.vst3`"" -PassThru -NoNewWindow -RedirectStandardOutput pv.log; $null = $p.Handle
+          $done = $p.WaitForExit(600000); Get-Content pv.log | Select-Object -Last 25; if (-not $done -or $p.ExitCode) { exit 1 }
+
+      - name: Install.bat test
+        run: |
+          "" | cmd /c "dist\KNETWERK-Windows\Install.bat"
+          if (-not (Test-Path "C:/Program Files/Common Files/VST3/KNETWERK.vst3/Contents/x86_64-win/KNETWERK.vst3")) { exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: KNETWERK-Windows
+          path: |
+            Knetwerk/KNETWERK-Windows.zip
+            Knetwerk/window.png
+
+  release: # one release for both systems
+    needs: [macos, windows]
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/knetwerk'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Publish as release "knetwerk-latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          F="KNETWERK-macOS.zip KNETWERK-Windows.zip KNETWERK-Web.html"; T="KNETWERK – latest build"
+          N="Sculpting sampler with four tracks and 1024 presets. KNETWERK-macOS.zip: VST3 + AU + standalone (Apple Silicon and Intel). KNETWERK-Windows.zip: VST3 + standalone (64 bit). KNETWERK-Web.html: browser version. Built from ${GITHUB_SHA::7}. Unzip, then Mac: right-click Install.command > Open, Windows: double-click Install.bat (see INSTALL.txt)."
+          # update an existing release, never delete it first
+          if gh release view knetwerk-latest >/dev/null 2>&1; then
+            gh release upload knetwerk-latest $F --clobber && gh release edit knetwerk-latest --title "$T" --notes "$N"
+          else
+            for i in 1 2 3; do gh release create knetwerk-latest $F --latest=false --title "$T" --notes "$N" --target "$GITHUB_REF_NAME" && exit 0; sleep 10; done; exit 1
+          fi

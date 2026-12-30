@@ -1,0 +1,15 @@
+KNETWERK - installation on the Mac (macOS 11 or later, Apple Silicon and Intel)
+
+1. Unzip the download.
+2. Right-click "Install.command" > Open > Open.
+   If macOS blocks it: System Settings > Privacy & Security > "Open Anyway".
+3. Restart your DAW and rescan plug-ins (Ableton Live: Settings > Plug-Ins, switch on Audio Units or VST3).
+4. Find it under Plug-Ins > donkirschbaum > KNETWERK (instrument).
+
+The plug-in is signed ad hoc and not notarised by Apple, hence the right-click.
+
+By hand: copy KNETWERK.vst3 to ~/Library/Audio/Plug-Ins/VST3 and KNETWERK.component to
+~/Library/Audio/Plug-Ins/Components, then run in Terminal:
+xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/KNETWERK.vst3 ~/Library/Audio/Plug-Ins/Components/KNETWERK.component
+
+Your saved sounds: ~/Library/Application Support/KNETWERK/Sounds

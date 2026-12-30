@@ -1,0 +1,14 @@
+KNETWERK - installation on Windows (64 bit, Windows 10 or 11)
+
+1. Unzip the download (right-click > Extract All).
+2. Double-click "Install.bat" and allow the change. It copies KNETWERK.vst3 to
+   C:\Program Files\Common Files\VST3   (you can also copy the folder there yourself)
+   If SmartScreen warns (the files are not signed): More info > Run anyway.
+3. Restart your DAW and rescan plug-ins. Ableton Live: Settings > Plug-Ins > switch on VST3.
+4. Find it under Plug-Ins > donkirschbaum > KNETWERK (instrument).
+
+KNETWERK.exe is the standalone app and needs no installation. KNETWERK-Web.html is the browser version.
+If the window stays empty, install the free "WebView2 Runtime" from Microsoft
+(already part of Windows 11 and most Windows 10 machines).
+
+Your saved sounds: %APPDATA%\KNETWERK\Sounds
