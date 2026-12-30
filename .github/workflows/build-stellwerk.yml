@@ -1,0 +1,72 @@
+name: Build STELLWERK macOS (AU + VST3)
+
+on:
+  push:
+    paths:
+      - 'Stellwerk/**'
+      - '.github/workflows/build-stellwerk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15-intel   # Apple-Silicon-Runner waren mehrfach nicht verfuegbar; gebaut wird universal
+    defaults:
+      run:
+        working-directory: Stellwerk
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Engine test
+        run: clang++ -std=c++17 -O3 -ffast-math -fno-finite-math-only -ISource Tests/EngineTest.cpp -o engine-test && ./engine-test
+
+      - name: "Configure (universal arm64 + x86_64)"
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DSW_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --config Release -j 4
+
+      - name: Plugin test
+        run: $(find build -name StellwerkTest -type f -perm -u+x | head -1)
+
+      - name: Package (ad-hoc signed)
+        run: |
+          A="build/Stellwerk_artefacts/Release"
+          D="dist/STELLWERK-macOS"
+          mkdir -p "$D"
+          cp -R "$A/VST3/STELLWERK.vst3" "$A/AU/STELLWERK.component" "$A/Standalone/STELLWERK.app" "$D/"
+          codesign --force --deep -s - "$D/STELLWERK.vst3" "$D/STELLWERK.component" "$D/STELLWERK.app"
+          cp packaging/Install.command INSTALLIEREN.txt "$D/"
+          chmod +x "$D/Install.command"
+          lipo -info "$D/STELLWERK.vst3/Contents/MacOS/STELLWERK"
+          cp Web/index.html STELLWERK-Web.html
+          cd dist && ditto -c -k --keepParent STELLWERK-macOS ../STELLWERK-macOS.zip
+
+      - name: Validate VST3 (pluginval)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/pluginval.zip" https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          ditto -x -k "$RUNNER_TEMP/pluginval.zip" "$RUNNER_TEMP"
+          "$RUNNER_TEMP/pluginval.app/Contents/MacOS/pluginval" --strictness-level 6 --validate-in-process --validate "$PWD/dist/STELLWERK-macOS/STELLWERK.vst3"
+
+      - name: Validate Audio Unit (auval)
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "dist/STELLWERK-macOS/STELLWERK.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 2
+          auval -v aumu Stlw Dnkb
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: STELLWERK-macOS
+          path: Stellwerk/STELLWERK-macOS.zip
+
+      - name: Publish as release "stellwerk-latest"
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete stellwerk-latest --yes --cleanup-tag || true
+          gh release create stellwerk-latest STELLWERK-macOS.zip STELLWERK-Web.html --latest=false --title "STELLWERK – neuester Build" --notes "Groovebox und Sampler-Workstation: 8 Audio-Tracks, 4 Busse, 3 Sends, Mix, 6 Maschinen, 16 Effekte, Sequencer mit Parameter-Locks, 1376 Sounds, 768 Sets, 206 berechnete Samples, eigene Samples. STELLWERK-macOS.zip: VST3 + AU + Standalone (Apple Silicon und Intel). STELLWERK-Web.html: Browser-Version. Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: ZIP entpacken, Rechtsklick auf Install.command > Oeffnen (siehe INSTALLIEREN.txt)." --target "$GITHUB_SHA"

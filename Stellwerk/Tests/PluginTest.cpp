@@ -1,0 +1,21 @@
+// Test der Plugin-Huelle: MIDI, Parameter, Oberflaechen-Nachrichten, Projektzustand
+#include "../Source/PluginEditor.h"
+#include <cstdio>
+using namespace sw; static int bad = 0; static void ok (bool c, const char* t, double v = 0) { std::printf ("%s %s (%.4g)\n", c ? "ok    " : "FEHLER", t, v); if (! c) ++bad; }
+static float run (StellwerkProcessor& p, double sec, juce::MidiBuffer m = {}) { juce::AudioBuffer<float> b (2, 480); float pk = 0; for (int i = 0; i < (int) (sec * 100); ++i) { b.clear(); p.processBlock (b, m); m.clear(); pk = std::max (pk, b.getMagnitude (0, 480)); } return pk; }
+static juce::var js (const char* s) { return juce::JSON::parse (s); }
+// "fenster": Oberflaeche offen halten und Ton mitlaufen lassen
+struct Window : juce::Timer { StellwerkProcessor p; std::unique_ptr<juce::AudioProcessorEditor> e; int n = 0; float pk = 0; Window() { p.setRateAndBufferSizeDetails (48000, 480); p.prepareToPlay (48000, 480); e.reset (p.createEditor()); e->setTopLeftPosition (0, 0); e->addToDesktop (0); e->setVisible (true); startTimer (50); }
+    void timerCallback() override { pk = std::max (pk, run (p, .05)); if (++n < 400) return; std::printf ("Peak %g  Lauf %d  Set %s\n", pk, (int) p.engine.run, p.project->name); stopTimer(); e.reset(); juce::MessageManager::getInstance()->stopDispatchLoop(); } };
+int main (int argc, char** argv)
+{
+    juce::ScopedJuceInitialiser_GUI gui; if (argc > 1 && juce::String (argv[1]) == "fenster") { Window w; juce::MessageManager::getInstance()->runDispatchLoop(); return 0; }
+    StellwerkProcessor p; p.setRateAndBufferSizeDetails (48000, 480); p.prepareToPlay (48000, 480); ok (p.engine.missing() < 0, "Samples bereit"); std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor()); auto* fe = dynamic_cast<StellwerkEditor*> (e.get()); ok (fe && e->getWidth() == 1280, "Fenster oeffnet"); if (! fe) return 1;
+    juce::MidiBuffer on, off; on.addEvent (juce::MidiMessage::noteOn (1, 60, .8f), 100); off.addEvent (juce::MidiMessage::noteOff (1, 60), 0); p.control (false, false, false, 0, 2); const float a = run (p, .5, on); ok (a > .02f, "MIDI-Note klingt", a); run (p, 12, off); ok (run (p, .2) < .002f, "klingt aus");
+    fe->event (js (R"({"t":"ctl","run":1,"rec":0,"fill":0,"want":1,"sel":0})")); const float s = run (p, 3); ok (s > .1f, "Sequencer laeuft", s); fe->event (js (R"({"t":"ctl","run":0,"rec":0,"fill":0,"want":1,"sel":0})"));
+    fe->event (js (R"({"t":"set","i":13,"v":0.25})")); ok (std::abs (p.value (13) - .25f) < 1e-4f, "Regler ueber die Oberflaeche", p.value (13)); fe->event (js (R"({"t":"gen","kind":0,"id":300,"k":0})")); ok (juce::String (p.project->name).startsWith (styles[300 / PERSTYLE].name), "Set laden"); fe->event (js (R"({"t":"gen","kind":1,"id":17,"k":3})")); p.ensureSamples(); ok (p.engine.missing() < 0 && p.project->tn[3][0] != 0, "Sound laden");
+    fe->event (js (R"({"t":"step","a":2,"l":1,"i":9,"d":[1,99,4,80,2,5,1,1,64,0,0,0,0,0,1,0,13,200,0,0,0,0,0,0,0,0,0,0,0,0,0,0]})")); ok (p.project->st[2][1][9].vel == 99 && p.project->st[2][1][9].lock[0].v == 200, "Step ueber die Oberflaeche");
+    { auto q = std::make_unique<Smp>(); Zone z; z.sr = 44100; z.d.resize (22050); for (size_t i = 0; i < z.d.size(); ++i) z.d[i] = std::sin ((float) i * .06f) * .5f; q->z.push_back (z); q->nz = 1; p.setSample (4, std::move (q), "probe"); }
+    juce::MemoryBlock m; p.getStateInformation (m); StellwerkProcessor q; q.setStateInformation (m.getData(), (int) m.getSize()); q.setRateAndBufferSizeDetails (44100, 480); q.prepareToPlay (44100, 480); bool same = q.pack() == p.pack() && q.names[4] == "probe" && q.engine.pool[NFMAX + 4].load() && q.engine.pool[NFMAX + 4].load()->z[0].frames() == 22050; ok (same, "Projekt speichern und laden, KB", (double) m.getSize() / 1024); q.control (true, false, false, 3, 0); const float t = run (q, 4); ok (t > .1f && t <= 1, "geladenes Projekt spielt", t);
+    int n = 0; for (auto* x : p.getParameters()) { x->setValueNotifyingHost ((float) (n++ % 7) / 6.f); } p.ensureSamples(); p.control (true, false, false, 0, 0); const float w = run (p, 2); ok (w <= 1, "alle Parameter verstellt", w); std::printf ("%d Parameter\n", n); e.reset(); std::printf (bad ? "%d Fehler\n" : "Alles in Ordnung\n", bad); return bad != 0;
+}

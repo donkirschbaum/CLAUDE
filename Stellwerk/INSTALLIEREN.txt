@@ -1,0 +1,41 @@
+STELLWERK - Installation auf dem Mac
+====================================
+
+1. ZIP entpacken.
+2. Rechtsklick auf "Install.command" > Öffnen > Öffnen.
+   Das Skript kopiert STELLWERK.vst3 und STELLWERK.component (AU) nach
+   ~/Library/Audio/Plug-Ins/, die App nach Programme und entfernt die
+   macOS-Sperre (das Plugin ist nicht bei Apple notarisiert).
+   Blockiert macOS das Skript: Systemeinstellungen > Datenschutz & Sicherheit >
+   "Dennoch öffnen".
+3. In der DAW die Plug-Ins neu scannen. In Ableton Live:
+   Einstellungen > Plug-Ins > VST3 einschalten > Neu scannen.
+4. STELLWERK auf eine MIDI-Spur ziehen (Hersteller: donkirschbaum).
+
+Bedienung
+---------
+Set oben         öffnet Sets, Sounds und Samples mit Suche; Pfeile blättern
+Random           lädt ein zufälliges Set, Undo bringt das vorige zurück
+Gleisplan        links Track 1-8, rechts Busse, Sends und Mix. Tippen wählt aus,
+                 ein Tipp auf die Strecke ändert das Ziel des Tracks. M = stumm, S = solo
+A-H              acht Patterns; der Wechsel kommt am Ende des laufenden Patterns.
+                 Werks-Sets nutzen A bis D: Grundform, Variation, Break, voll
+Song             spielt die Patterns in deiner Reihenfolge
+
+Raster           tippen = Step setzen; Step wählen und nochmal tippen = löschen;
+                 ziehen = verschieben, rechter Rand = Länge; Mausrad = Oktavlage
+Lock             Step wählen, "Lock" drücken, Regler drehen: Wert gilt nur dort
+Kit-Tracks       acht Zeilen mit eigener Länge und eigenen Reglern
+Record           schreibt dein Spiel gerastert ins Pattern
+Regler           ziehen; Shift = fein; Doppelklick = Grundwert
+
+MIDI             spielt den gewählten Track; Kits liegen ab C2 (MIDI 36).
+                 Mit dem Parameter "MIDI Input" auf "Channel = track" spielen die
+                 Kanäle 1-8 die Tracks 1-8. Läuft die DAW, folgt der Sequencer ihr.
+Eigene Samples   Samples > Load audio file, oder Dateien ins Fenster ziehen.
+                 Sie werden im DAW-Projekt gespeichert (nicht in "Mine").
+
+Kein Ton?
+---------
+Browser          "Start sound" antippen, dann Play. Beim iPhone den Stummschalter lösen.
+Standalone-App   Options > Audio/MIDI Settings: richtigen Ausgang wählen.

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>HAMMERWERK</title>
+<meta name="claude:search" content="Drum-Maschine im Browser mit 12 Spuren, 40 analog modellierten Klangmaschinen, Samples, Step-Sequencer mit Parameter-Locks, Szenen und Performance-Makros. 576 Kits und 1280 Einzelklaenge. Aussehen wie eine gruen lackierte Werkzeugmaschine mit Emailleschildern. Andere Namen: Groovebox, Drumcomputer, Beat-Maker, Drum Machine.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:SX;font-weight:800;src:url(data:font/woff2;base64,%%F1%%) format("woff2")}
+@font-face{font-family:SC;font-weight:500;src:url(data:font/woff2;base64,%%F2%%) format("woff2")}
+@font-face{font-family:SC;font-weight:700;src:url(data:font/woff2;base64,%%F3%%) format("woff2")}
+:root{color-scheme:light;--body:#5d7050;--low:#465639;--plate:#f2ecdb;--dim:#ddd5bf;--dim2:#ccc3a8;--ink:#1d221a;--red:#c5311d;--soft:#5b5e4c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}body{margin:0;background:var(--body);color:var(--ink);font:500 15px/1.3 SC,"Arial Narrow",Arial,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button,select,input{font:inherit;color:inherit}button,select{cursor:pointer}
+button{background:var(--plate);border:0;border-radius:5px;padding:0 11px;height:34px;font-weight:700;white-space:nowrap}
+button:hover{background:#fff}button.on{background:var(--ink);color:var(--plate)}button:disabled{opacity:.45;cursor:default}
+select{appearance:none;-webkit-appearance:none;background:var(--dim) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%231d221a'/%3E%3C/svg%3E") no-repeat right 9px center;border:0;border-radius:5px;height:32px;padding:0 24px 0 9px;font-weight:700;max-width:100%;text-overflow:ellipsis}
+:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+h2{font:800 23px/1 SX,"Arial Narrow",sans-serif;margin:0}
+.panel{background:var(--plate);border-radius:9px;padding:9px 10px}
+.panel button:not(.on){background:var(--dim)}.panel button:not(.on):hover{background:var(--dim2)}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+#app{max-width:1500px;margin:0 auto;padding:8px 10px;display:grid;gap:8px;grid-template-columns:minmax(330px,390px) minmax(0,1fr)}
+header{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--plate)}header button{color:var(--ink)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body><div id="app">
+<style>
+#logo{font:800 40px/38px SX,"Arial Narrow",sans-serif;background:var(--red);color:var(--plate);padding:3px 13px 0;border-radius:6px;box-shadow:inset 0 0 0 2px var(--plate),0 0 0 2px var(--red);margin-right:6px}
+header button{height:42px}#play{min-width:92px;font-size:17px}#play.on{background:var(--red);color:var(--plate)}#rec.on{background:var(--red);color:var(--plate)}
+.num{display:flex;align-items:center;gap:7px;font-weight:700}.num input{width:66px;height:42px;border:0;border-radius:5px;background:var(--low);color:var(--plate);text-align:center;font-weight:700;font-size:19px}
+#kit{flex:1 1 220px;text-align:left;font:800 25px/1 SX,"Arial Narrow",sans-serif;display:flex;justify-content:space-between;align-items:center;gap:10px;overflow:hidden}#kit span{overflow:hidden;text-overflow:ellipsis}#kit small{font:500 14px SC,sans-serif;color:var(--soft)}
+#msg{grid-column:1/-1;color:var(--plate);font-weight:700;margin:-5px 2px -3px;min-height:18px;line-height:18px}
+</style>
+<header><div id="logo">HAMMERWERK</div><button id="play" title="Leertaste">Start</button><button id="rec" title="Pads und Reglerfahrten aufnehmen">Aufnahme</button>
+<label class="num" id="tempo">BPM <input id="bpm" inputmode="decimal" aria-label="Tempo"></label>
+<button id="prev" aria-label="Voriges Kit">&#9664;</button><button id="kit"><span id="kitn"></span><small id="kitg"></small></button><button id="next" aria-label="N&auml;chstes Kit">&#9654;</button>
+<button id="dice">Kit w&uuml;rfeln</button><button id="undo" title="Cmd/Ctrl + Z">Zur&uuml;ck</button><button id="redo">Vor</button><button id="save">Sichern</button><button id="exp">Export</button><button id="help" aria-label="Hilfe">?</button></header>
+<div id="msg" role="status"></div>
+<style>
+#padp{display:flex;flex-direction:column;gap:10px}#modes{display:grid;grid-template-columns:repeat(5,auto);gap:4px}#modes button{padding:0 4px}
+#pads{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;flex:1;min-height:230px;touch-action:none}
+.pad{position:relative;height:auto;min-height:72px;padding:0;clip-path:polygon(16% 0,84% 0,100% 16%,100% 84%,84% 100%,16% 100%,0 84%,0 16%);border-radius:0;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden;white-space:normal;line-height:1.1;font-size:14px;background:var(--ink)!important;color:var(--plate);touch-action:none}
+.pad b{font:800 30px/1 SX,sans-serif}.pad i{position:absolute;left:0;right:0;bottom:0;height:0;background:var(--red)}.pad b,.pad span{position:relative}.pad span{max-width:92%;overflow:hidden;text-overflow:ellipsis;max-height:2.2em;text-align:center}
+.pad.sel{background:var(--low)!important}.pad.hit,.pad.act{background:var(--red)!important}.pad.off{background:#8d8f80!important}
+#padx{min-height:34px}
+</style>
+<section class="panel" id="padp"><div id="modes"></div><div id="pads"></div><div id="padx" class="row"></div></section>
+<style>
+#edit{display:flex;flex-direction:column;gap:7px}.lfo .ks{grid-template-columns:repeat(4,1fr)}#edit.lock{box-shadow:0 0 0 4px var(--red)}
+#groups{display:grid;grid-template-columns:repeat(24,1fr);gap:8px;flex:1}.g{background:#e8e1cc;border-radius:7px;padding:5px 6px 5px;display:flex;flex-direction:column;gap:3px}.g h3{margin:0 4px;font:800 18px/1 SX,sans-serif;display:flex;gap:6px;align-items:center;justify-content:space-between;min-height:30px}
+.ks{display:grid;grid-template-columns:repeat(auto-fit,minmax(58px,1fr));gap:4px;align-items:start}
+.k{text-align:center;touch-action:none;cursor:ns-resize;border-radius:6px;padding-top:2px}.k svg{width:40px;height:40px;display:block;margin:0 auto}.k label,.k output{display:block;font-size:13px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:inherit}.k output{font-weight:700}.k .v{stroke:var(--ink)}.k.lk .v,.k.lk circle{stroke:var(--red)}.k.lk circle{fill:var(--red)}.k.lk output{color:var(--red)}
+.f{display:flex;flex-direction:column;gap:2px;font-size:13px}.f select,.f button{height:30px;padding-left:7px;font-size:14px;background-color:var(--dim)}.f.lk select{background-color:var(--red);color:#fff}
+#wave{width:100%;height:26px;display:block}
+</style>
+<section class="panel" id="edit"><div class="row"><h2 id="tname"></h2><select id="mach" aria-label="Maschine"></select><button id="snd">Klang w&auml;hlen</button><button id="sdice">Spur w&uuml;rfeln</button><button id="ssave">Klang sichern</button><button id="cpy">Kopieren</button><button id="pst">Einf&uuml;gen</button><span class="sp"></span><b id="mode"></b><button id="done" hidden>Fertig</button></div><div id="groups"></div></section>
+<style>
+#seq{grid-column:1/-1;display:flex;flex-direction:column;gap:7px}#swh .k{width:auto;display:grid;grid-template-columns:30px auto;column-gap:5px;text-align:left}#swh svg{grid-row:1/3;width:30px;height:30px}#swh label{align-self:end}#pats{display:flex;gap:4px;flex-wrap:wrap}#pats button{width:36px;padding:0;height:32px}#pats button.has{box-shadow:inset 0 -4px 0 var(--red)}#pats button.now{outline:3px solid var(--red);outline-offset:-3px}#seq .row button{height:32px}
+#grid{display:grid;gap:3px;touch-action:pan-y}.r{display:grid;grid-template-columns:118px 30px 30px minmax(0,1fr);gap:3px;height:24px}.r button{height:24px;padding:0 7px;font-size:14px;overflow:hidden;text-overflow:ellipsis;text-align:left}.r .ms{text-align:center;padding:0}.r .ms.on{background:var(--red);color:#fff}
+.cs{display:grid;grid-template-columns:repeat(16,1fr);gap:3px}.c{position:relative;background:var(--dim);border-radius:3px;overflow:hidden;cursor:pointer;font-size:12px;line-height:24px;text-align:center;font-weight:700;color:#fff}.c.q{background:var(--dim2)}.c.x{opacity:.3}
+.c i{position:absolute;inset:auto 0 0 0;background:var(--ink)}.c.on.hi i{background:var(--red)}.c.lo i{background:none;box-shadow:inset 0 0 0 3px var(--soft);height:100%!important}.c u{position:absolute;right:0;top:0;border:6px solid;border-color:#f2b632 #f2b632 transparent transparent}.c s{position:absolute;left:3px;bottom:2px;width:6px;height:6px;border-radius:50%;background:#f2b632}.c b{position:relative;text-shadow:0 0 3px #000}.c.now{box-shadow:0 0 0 2px var(--red)}.c.ed{outline:3px solid var(--red);outline-offset:-1px;z-index:1}
+#insp{background:#e8e1cc;border-radius:7px;padding:6px 8px;gap:10px}#insp .k{width:68px}
+@media(max-width:1060px){#app{grid-template-columns:minmax(0,1fr)}.g{grid-column:span 12!important}}
+@media(max-width:620px){#app{padding:6px}.g{grid-column:1/-1!important}.r{grid-template-columns:64px minmax(0,1fr);height:30px}.r button{height:30px}.c{line-height:30px}.r .ms{display:none}.cs,.cs{gap:2px}#logo{font-size:30px;line-height:30px}header button{padding:0 9px}#kit{flex-basis:100%;order:-1}#modes button{font-size:13px}.k{touch-action:pan-x}}
+dialog{border:0;border-radius:10px;background:var(--plate);color:var(--ink);padding:14px;width:min(980px,96vw);max-height:92vh;overflow:auto}dialog::backdrop{background:#1d221acc}dialog button:not(.on){background:var(--dim)}
+#blist{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px;height:min(56vh,520px);overflow-y:auto;align-content:start;margin-top:10px}#blist button{text-align:left;height:40px;display:flex;flex-direction:column;justify-content:center;line-height:1.12;overflow:hidden}#blist small{font-weight:500;font-size:13px;opacity:.75}
+dialog input{height:36px;border:2px solid var(--ink);border-radius:5px;background:#fff;padding:0 10px;font-size:16px;flex:1 1 180px;user-select:text;-webkit-user-select:text}#bcats{margin-top:8px;gap:4px}#bcats button{height:30px;padding:0 9px}
+#start{position:fixed;inset:0;background:#1d221ad9;display:grid;place-items:center;z-index:9;text-align:center;color:var(--plate);padding:20px}#start button{height:auto;padding:20px 34px;font:800 34px/1 SX,sans-serif;background:var(--red);color:var(--plate)}#start p{margin:14px 0 0}
+.help{columns:2 340px;column-gap:28px}.help p{margin:0 0 9px;break-inside:avoid}
+</style>
+<section class="panel" id="seq"><div class="row"><div id="pats"></div><button id="chain" title="Patterns nacheinander spielen: einschalten und Patterns antippen">Kette</button><span id="chtx"></span><span class="sp"></span><button id="fill">Fill</button><button id="pcopy">Kopieren</button><button id="ppaste">Einf&uuml;gen</button><button id="pclear">Leeren</button></div>
+<div class="row"><button id="tset" title="Tippen setzt oder l&ouml;scht Steps">Setzen</button><button id="tedit" title="Step antippen und Regler drehen: Parameter-Lock">Step bearbeiten</button><div id="pages" class="row"></div><button id="follow">Folgen</button><span class="sp"></span><label>L&auml;nge <select id="len"></select></label><label>Tempo <select id="spd"></select></label><label title="Setzt alle Spuren gemeinsam zur&uuml;ck">Neustart nach <select id="mlen"></select></label><span id="swh"></span><button id="tdice">Steps w&uuml;rfeln</button><button id="tleft" aria-label="Spur nach links schieben">&#8592;</button><button id="tright" aria-label="Spur nach rechts schieben">&#8594;</button></div>
+<div id="grid"></div><div id="insp" class="row"></div></section></div>
+<dialog id="br"><div class="row"><h2 id="brt"></h2><input id="bq" type="search" placeholder="Suchen" aria-label="Suchen"><div id="bmode" class="row"></div><button id="bclose">Schlie&szlig;en</button></div><div id="bcats" class="row"></div><div id="blist"></div></dialog>
+<dialog id="dlg"></dialog><input type="file" id="file" hidden>
+<div id="start"><div><button>Ton einschalten</button><p>12 Spuren, 576 Kits, 1280 Kl&auml;nge</p></div></div>
+<script>
+{
+/*PARAMS*/
+/*BANK*/
+const LV=/*LEVELS*/,WASM="/*WASM*/";
+/*APP*/
+}
+</script></body></html>

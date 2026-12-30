@@ -1,0 +1,42 @@
+HAMMERWERK - Installation auf dem Mac
+=====================================
+
+1. ZIP entpacken.
+2. Rechtsklick auf "Install.command" > Öffnen > Öffnen.
+   Das Skript kopiert HAMMERWERK.vst3 und HAMMERWERK.component (AU) nach
+   ~/Library/Audio/Plug-Ins/, die App nach Programme und entfernt die
+   macOS-Sperre (das Plugin ist nicht bei Apple notarisiert).
+   Blockiert macOS das Skript: Systemeinstellungen > Datenschutz & Sicherheit >
+   "Dennoch öffnen".
+3. In der DAW die Plug-Ins neu scannen. In Ableton Live:
+   Einstellungen > Plug-Ins > VST3 einschalten > Neu scannen.
+4. HAMMERWERK auf eine MIDI-Spur ziehen (Hersteller: donkirschbaum).
+
+Bedienung
+---------
+Kitname          öffnet die Kitliste; auch "Nur Klänge" oder "Nur Patterns" ladbar
+Regler           ziehen; Shift = fein; Doppelklick = Grundwert
+Steps            tippen = setzen oder löschen, ziehen = malen, rot = betont
+Parameter-Lock   Step lange drücken oder rechts klicken, dann oben Regler drehen
+                 gelbe Ecke = Lock, gelber Punkt = Bedingung oder Wirbel
+Aufnahme         Pads spielen; Reglerfahrten werden zu Locks
+Pads             Spielen, Töne, Szenen, Makros (drücken und hochziehen), Stumm
+Zuweisen         bei Szenen und Makros: Pad wählen, dann Regler drehen
+FX               unterste Zeile: Delay, Hall, Verzerrer, Kompressor, auch mit Locks
+Kette            einschalten und Patterns der Reihe nach antippen
+Laden            eigene Audiodatei auf die Spur legen (bis 20 Sekunden)
+Export           WAV, 12 Einzelspuren, MIDI unter Musik/Hammerwerk
+Tasten           Leertaste Start/Stopp; 1234 / QWER / ASDF = Pads; Cmd+Z
+
+In der DAW
+----------
+Start und Tempo  kommen von der DAW. Abschaltbar in der FX-Zeile: "DAW-Sync".
+MIDI             Noten 36 bis 47 spielen Spur 1 bis 12. Auf MIDI-Kanal 2 bis 13
+                 spielst du Spur 1 bis 12 melodisch, Note 60 = Originaltonhöhe.
+Einzelausgänge   12 Stereo-Ausgänge neben der Summe, dort trocken (ohne Summen-FX)
+
+Kein Ton?
+---------
+Browser          "Ton einschalten" antippen und Start drücken. Beim iPhone den
+                 Stummschalter lösen.
+Standalone-App   Options > Audio/MIDI Settings: richtigen Ausgang wählen.
