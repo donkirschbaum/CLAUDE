@@ -143,5 +143,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release delete hammerwerk-latest --yes --cleanup-tag || true
-          gh release create hammerwerk-latest HAMMERWERK-macOS.zip HAMMERWERK-Windows.zip HAMMERWERK-Web.html --latest=false --title "HAMMERWERK – neuester Build" --notes "Drum-Maschine mit 12 Spuren: 40 Klangmaschinen, 576 Kits, 1280 Klaenge, Sequencer mit Parameter-Locks, Szenen und Makros. HAMMERWERK-macOS.zip: VST3 + AU + Standalone (Apple Silicon und Intel). HAMMERWERK-Windows.zip: VST3 + Standalone (64 Bit). HAMMERWERK-Web.html: Browser-Version. Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: ZIP entpacken, Rechtsklick auf Install.command > Oeffnen, unter Windows Install.bat starten (siehe INSTALLIEREN.txt)." --target "$GITHUB_SHA"
+          # Vorhandenes Release aktualisieren statt loeschen: die Download-Links bleiben immer gueltig.
+          # Ohne --target, denn GitHub lehnt aeltere Commits ab, wenn sich inzwischen Workflows geaendert haben.
+          F="HAMMERWERK-macOS.zip HAMMERWERK-Windows.zip HAMMERWERK-Web.html"
+          T="HAMMERWERK – neuester Build"
+          N="Drum-Maschine mit 12 Spuren: 40 Klangmaschinen, 576 Kits, 1280 Klaenge, Sequencer mit Parameter-Locks, Szenen und Makros. HAMMERWERK-macOS.zip: VST3 + AU + Standalone (Apple Silicon und Intel). HAMMERWERK-Windows.zip: VST3 + Standalone (64 Bit). HAMMERWERK-Web.html: Browser-Version. Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: ZIP entpacken, Rechtsklick auf Install.command > Oeffnen, unter Windows Install.bat starten (siehe INSTALLIEREN.txt)."
+          if gh release view hammerwerk-latest >/dev/null 2>&1; then
+            gh release upload hammerwerk-latest $F --clobber
+            gh release edit hammerwerk-latest --title "$T" --notes "$N"
+          else
+            gh release create hammerwerk-latest $F --latest=false --title "$T" --notes "$N"
+          fi
