@@ -1,6 +1,6 @@
 # SCHWINGWERK
 
-Physical-Modelling-Synthesizer: Zwei schwingende Objekte sind durch eine Feder verbunden und werden mit einem Schlägel oder mit Rauschen angeregt. Web-Version und Mac-Plugin (VST3, AU, Standalone) teilen sich Klangkern, Klänge und Oberfläche.
+Physical-Modelling-Synthesizer: Zwei schwingende Objekte sind durch eine Feder verbunden und werden mit einem Schlägel oder mit Rauschen angeregt. Web-Version, Mac-Plugin (VST3, AU, Standalone) und Windows-Plugin (VST3, Standalone) teilen sich Klangkern, Klänge und Oberfläche.
 
 ![Schwingwerk](docs/screenshot.png)
 
@@ -14,6 +14,7 @@ Eigenständige Entwicklung. Klangkern, Klänge und Oberfläche sind neu geschrie
 
 ## Bekommen
 - **Mac**: Release [`schwingwerk-latest`](https://github.com/donkirschbaum/CLAUDE/releases/tag/schwingwerk-latest), dann `INSTALLIEREN.txt` folgen
+- **Windows**: `SCHWINGWERK-Windows.zip` aus demselben Release, dann `INSTALLIEREN.txt` folgen
 - **Browser**: `SCHWINGWERK-Web.html` aus demselben Release laden und öffnen
 
 ## Aufbau
