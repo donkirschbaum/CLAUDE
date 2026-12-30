@@ -121,11 +121,14 @@ jobs:
           path: dl
           merge-multiple: true
 
-      - name: Publish as release "latest"
+      - name: Publish as release "shruthi-xt-latest"
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           ls -la dl
-          gh release delete latest --yes --cleanup-tag || true
-          gh release create latest dl/*.zip --title "Shruthi XT – neuester Build" --notes "Automatisch gebaut aus ${GITHUB_SHA::7}. macOS: AU + VST3 + Standalone (Apple Silicon und Intel). Windows 10/11 (64 Bit): VST3 + Standalone, Installation per Install.bat. Details in INSTALLIEREN.txt im ZIP." --target "$GITHUB_SHA"
+          T=shruthi-xt-latest
+          NOTES="Automatisch gebaut aus ${GITHUB_SHA::7}. macOS: AU + VST3 + Standalone (Apple Silicon und Intel). Windows 10/11 (64 Bit): VST3 + Standalone, Installation per Install.bat. Details in INSTALLIEREN.txt im ZIP."
+          gh release view $T >/dev/null 2>&1 || gh release create $T --latest=false --title "Shruthi XT – neuester Build" --notes "$NOTES" --target "$GITHUB_SHA"
+          gh release upload $T dl/*.zip --clobber
+          gh release edit $T --notes "$NOTES"
