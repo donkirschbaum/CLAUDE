@@ -39,6 +39,7 @@ footer{background:var(--bar);border-top:1px solid #000;display:flex;gap:6px 18px
 .mac{display:flex;align-items:center;gap:7px;min-width:112px;cursor:ns-resize;touch-action:none}.mac svg{flex:none}.mac b{display:block;font-weight:600;font-size:14px;line-height:1.1}.mac span{font-size:12.5px;color:var(--dim);line-height:1.1;display:block}
 #say{margin-left:auto;color:var(--dim);min-width:180px;text-align:right}
 #tip{position:fixed;z-index:20;background:#0e1315;border:1px solid var(--line);padding:4px 9px;border-radius:3px;pointer-events:none;display:none;white-space:nowrap}
+#notice{position:fixed;z-index:50;left:50%;top:14px;transform:translateX(-50%);width:min(92vw,440px);background:var(--p);color:var(--ink);font-weight:600;padding:11px 14px;border-radius:4px;display:none}
 .menu{position:fixed;z-index:30;background:#0e1315;border:1px solid var(--line);border-radius:4px;padding:6px;display:none;max-height:76vh;overflow:auto;min-width:210px}
 .menu button{display:block;width:100%;text-align:left;border:0;height:auto;padding:7px 9px}.menu button:hover{background:var(--bar)}.menu small{color:var(--dim);display:block}.menu i{font-style:normal;color:var(--dim);display:block;padding:6px 9px 2px}
 #start{position:fixed;inset:0;z-index:40;background:rgba(15,20,22,.72);display:grid;place-items:center}#start button{height:58px;padding:0 34px;font:700 25px K,sans-serif;background:var(--p);border:0;color:var(--ink)}
@@ -55,7 +56,7 @@ footer{background:var(--bar);border-top:1px solid #000;display:flex;gap:6px 18px
 </header>
 <div id="view"><div id="size"><div id="rack"></div></div></div>
 <footer><div id="macs" class="g" style="gap:14px"></div><div id="say" role="status"></div></footer>
-<div id="tip"></div><div class="menu" id="menu"></div><div id="start"><button>Ton einschalten</button></div>
+<div id="notice" role="alert"></div><div id="tip"></div><div class="menu" id="menu"></div><div id="start"><button>Ton einschalten</button></div>
 <script>/*MODULES*/
 /*GEN*/
 /*CORE*/

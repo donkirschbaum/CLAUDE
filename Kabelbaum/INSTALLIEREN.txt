@@ -36,3 +36,11 @@ In der DAW
 Start und Tempo  kommen von der DAW. Steht sie, startet der Knopf im Fenster das Rack.
 MIDI             Noten transponieren Bass und Akkorde, 60 = Originaltonhöhe
 Automation       Regler 1 bis 32; 1 bis 8 sind in jedem Preset schon belegt
+
+Kein Ton?
+---------
+Browser          "Ton einschalten" antippen. Am iPhone Lautstärke hochdrehen; bleibt es
+                 still, den Stummschalter lösen und die Datei in Safari öffnen.
+In der DAW       KABELBAUM gehört auf eine MIDI-Spur. Start im Fenster drücken
+                 oder die DAW starten.
+Standalone-App   Options > Audio/MIDI Settings: richtigen Ausgang wählen, dann Start.

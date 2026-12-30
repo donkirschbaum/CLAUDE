@@ -12,13 +12,25 @@ const mod=id=>P.mods.find(m=>m.id===id),def=m=>M.by[m.k];
 // ---------- Ton
 const PROC="registerProcessor('kb',class extends AudioWorkletProcessor{constructor(o){super();this.k=new Kern(new WebAssembly.Module(o.processorOptions.b),sampleRate);this.n=0;this.port.onmessage=e=>on(this.k,e.data)}process(i,o){const L=o[0][0],R=o[0][1]||L;this.k.run(L,R,L.length);if((this.n+=L.length)>1500){this.n=0;this.port.postMessage(this.k.meters())}return true}});";
 function on(k,m){if(m.t==='load')k.load(m.s,m.keep);else if(m.t==='set')k.x.set(m.m,m.p,m.v);else if(m.t==='run')k.x.transport(m.v?1:0);else if(m.t==='bpm')k.x.bpm(m.v);else if(m.t==='note')k.x.note(m.n,m.v)}
-let starting=null;
-function start(){if(juce)return Promise.resolve();if(ctx&&ctx.state!=='running')ctx.resume();return starting||(starting=(async()=>{
-  try{ctx=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});ctx.resume();const feed=()=>{send({t:'load',s:toText(P),keep:0});if(run)send({t:'run',v:1})};
-  try{if(!ctx.audioWorklet)throw 0;const src='const Kern='+Kern.toString()+';'+on.toString()+';'+PROC;try{await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([src],{type:'text/javascript'})))}catch(_){await ctx.audioWorklet.addModule('data:text/javascript;base64,'+btoa(src))}
-   node=new AudioWorkletNode(ctx,'kb',{numberOfInputs:0,outputChannelCount:[2],processorOptions:{b:wasm()}});node.port.onmessage=e=>meters(e.data);send=m=>node.port.postMessage(m)}
-  catch(_){const k=new Kern(new WebAssembly.Module(wasm()),ctx.sampleRate);node=ctx.createScriptProcessor(2048,0,2);node.onaudioprocess=e=>{k.run(e.outputBuffer.getChannelData(0),e.outputBuffer.getChannelData(1),2048);meters(k.meters())};send=m=>on(k,m)}
-  node.connect(ctx.destination);window.kbCtx=ctx;feed();$('#start').style.display='none';midi()}catch(e){starting=null;say('Der Ton startet in diesem Browser nicht: '+(e&&e.message||e))}})())}
+let starting=null,coreUp=false,quiet=null;
+// iPhone/iPad: Ton ist erst nach dem Loslassen des Fingers erlaubt, und der Stummschalter gilt sonst auch fuer Web-Audio
+function unlock(){if(juce||!ctx)return;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}
+  if(!quiet){const n=4410,b=new DataView(new ArrayBuffer(44+n)),w=(o,t)=>[...t].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));w(0,'RIFF');b.setUint32(4,36+n,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,44100,true);b.setUint32(28,44100,true);b.setUint16(32,1,true);b.setUint16(34,8,true);w(36,'data');b.setUint32(40,n,true);for(let i=0;i<n;i++)b.setUint8(44+i,128);let t='';for(let i=0;i<44+n;i++)t+=String.fromCharCode(b.getUint8(i));quiet=new Audio('data:audio/wav;base64,'+btoa(t));quiet.loop=true;quiet.setAttribute('playsinline','')}
+  if(quiet.paused)quiet.play().catch(()=>{});if(ctx.state!=='running')ctx.resume().catch(()=>{})}
+for(const t of['touchend','pointerup','click','keydown'])addEventListener(t,unlock,true);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)unlock()});
+const feed=()=>{send({t:'load',s:toText(P),keep:0});if(run)send({t:'run',v:1})};
+async function useScript(){if(node)try{node.disconnect()}catch(_){}const k=new Kern(await WebAssembly.compile(wasm()),ctx.sampleRate),n=node=ctx.createScriptProcessor(2048,0,2);n.onaudioprocess=e=>{k.run(e.outputBuffer.getChannelData(0),e.outputBuffer.getChannelData(1),2048);coreUp=true;meters(k.meters())};send=m=>on(k,m);n.connect(ctx.destination);feed()}
+function start(){if(juce)return Promise.resolve();if(starting){unlock();return starting}return starting=(async()=>{
+  try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'});ctx.onstatechange=status;window.kbCtx=ctx;unlock();
+  try{if(!ctx.audioWorklet)throw 0;const src='const Kern='+Kern.toString()+';'+on.toString()+';'+PROC,add=u=>Promise.race([ctx.audioWorklet.addModule(u),new Promise((_,n)=>setTimeout(()=>n(Error('Zeit')),3000))]);try{await add(URL.createObjectURL(new Blob([src],{type:'text/javascript'})))}catch(_){await add('data:text/javascript;base64,'+btoa(src))}
+   const nd=node=new AudioWorkletNode(ctx,'kb',{numberOfInputs:0,outputChannelCount:[2],processorOptions:{b:wasm()}});let swapped=false;const swap=()=>{if(swapped)return;swapped=true;coreUp=false;useScript().catch(fail)};nd.onprocessorerror=swap;nd.port.onmessage=e=>{if(!swapped){coreUp=true;meters(e.data)}};send=m=>nd.port.postMessage(m);nd.connect(ctx.destination);feed();
+   let n=0;const watch=setInterval(()=>{if(coreUp||swapped)return clearInterval(watch);if(ctx.state==='running'&&++n>5){clearInterval(watch);swap()}},300)}
+  catch(_){await useScript()}
+  $('#start').style.display='none';midi();status()}catch(e){fail(e)}})()}
+function notice(t){const n=$('#notice');n.textContent=t;n.style.display=t?'block':'none'}
+function fail(e){starting=null;$('#start').style.display='';notice('Der Ton startet hier nicht ('+(e&&e.message||e)+'). \u00d6ffne KABELBAUM-Web.html direkt in Safari oder Chrome.')}
+let asleep=0;function status(){clearTimeout(asleep);asleep=setTimeout(()=>{if(ctx)notice(ctx.state==='running'?'':'Der Ton ist angehalten. Tippe irgendwohin, um ihn einzuschalten.')},500)}
 async function midi(){try{const a=await navigator.requestMIDIAccess(),h=()=>a.inputs.forEach(i=>i.onmidimessage=e=>{const[s,n,v]=e.data,c=s&240;if(c===144||c===128)send({t:'note',n,v:c===144?v/127:0})});h();a.onstatechange=h}catch(_){}}
 const push=(keep)=>{send({t:'load',s:toText(P),keep:keep?1:0,i:info()});save()};
 const info=()=>JSON.stringify({style,name,cur});
@@ -26,7 +38,7 @@ let saveT=0;const save=()=>{if(juce)return;clearTimeout(saveT);saveT=setTimeout(
 const saveUser=()=>{const s=JSON.stringify(user);if(juce)send({t:'user',s:encodeURIComponent(s)});else try{localStorage.setItem('kabelbaum-eigene',s)}catch(_){say('Der Browser erlaubt hier kein Speichern. Nutze Datei, Als Datei sichern.')}};
 if(juce){$('#start').remove();send=m=>juce.emitEvent('ui',m);juce.addEventListener('nat',got)}
 function got(m){if(m.say)say(m.say);if(m.user){try{const u=JSON.parse(decodeURIComponent(m.user));if(Array.isArray(u))user=u.filter(x=>x&&x.n&&x.s)}catch(_){}}
- if(m.all){const Q=m.s&&fromText(m.s);let i={};try{i=JSON.parse(m.i||'{}')}catch(_){}if(Q&&Q.mods.length){P=Q;style=STYLES[i.style]?i.style:'house';name=i.name||'';cur=i.cur|0;hist=[];redo=[];draw(true)}else first()}
+ if(m.all){const Q=m.s&&fromText(m.s);let i={};try{i=JSON.parse(m.i||'{}')}catch(_){}if(Q&&Q.mods.length){P=Q;style=STYLES[i.style]?i.style:'house';name=i.name||'';cur=i.cur|0;hist=[];redo=[];draw(true)}else first();if(!m.run)say('Zum Abspielen Start dr\u00fccken oder die DAW starten.')}
  if(m.m){meters(m.m);if(m.run!=null&&!!m.run!==run){run=!!m.run;playUi()}if(m.bpm&&Math.abs(m.bpm-P.bpm)>.005){P.bpm=m.bpm;bpmUi()}}
  if(m.p)for(const[a,b,v]of m.p){const x=mod(a);if(x&&!(grab&&grab.m===x&&grab.i===b)){x.p[b]=v;paint(x,b)}}}
 
@@ -142,7 +154,6 @@ $('#prev').onclick=()=>preset(style,cur-1);$('#next').onclick=()=>preset(style,c
 $('#op').oninput=cables;$('#fit').onclick=fitZoom;$('#zi').onclick=()=>zoomTo(zoom*1.25);$('#zo').onclick=()=>zoomTo(zoom/1.25);
 $('#bpm').onchange=e=>{const v=parseFloat(e.target.value.replace(',','.'));if(v>=40&&v<=220){snap();P.bpm=v;send({t:'bpm',v});save()}e.target.blur();bpmUi()};
 if($('#start'))$('#start').onclick=()=>{run=true;playUi();start()};
-addEventListener('pointerdown',()=>{if(ctx&&ctx.state!=='running')ctx.resume()},true);
 addEventListener('resize',()=>{if(auto)fitZoom()});
 addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName)&&e.target.type!=='range')return;const k=e.key.toLowerCase();if(k===' '){e.preventDefault();toggle()}else if((e.metaKey||e.ctrlKey)&&k==='z'){e.preventDefault();e.shiftKey?travel(redo,hist):travel(hist,redo)}else if(k==='r'&&!e.metaKey&&!e.ctrlKey)random();else if(k==='escape')menu()});
 
