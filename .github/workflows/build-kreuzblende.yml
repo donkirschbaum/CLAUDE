@@ -153,5 +153,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release delete kreuzblende-latest --yes --cleanup-tag || true
-          gh release create kreuzblende-latest KREUZBLENDE-macOS.zip KREUZBLENDE-Windows.zip KREUZBLENDE-Web.html --latest=false --title "KREUZBLENDE – neuester Build" --notes "8-Spur-Performance-Sampler mit Szenen und Crossfader, 512 Sets, 384 Klänge. KREUZBLENDE-macOS.zip: VST3 + AU + Standalone (Apple Silicon und Intel). KREUZBLENDE-Windows.zip: VST3 + Standalone (64 Bit). KREUZBLENDE-Web.html: Browser-Version. Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: ZIP entpacken, Mac: Rechtsklick auf Install.command > Öffnen, Windows: Doppelklick auf Install.bat (siehe INSTALLIEREN.txt)." --target "$GITHUB_SHA"
+          F="KREUZBLENDE-macOS.zip KREUZBLENDE-Windows.zip KREUZBLENDE-Web.html"; T="KREUZBLENDE – neuester Build"
+          N="8-Spur-Performance-Sampler mit Szenen und Crossfader, 512 Sets, 384 Klänge. KREUZBLENDE-macOS.zip: VST3 + AU + Standalone (Apple Silicon und Intel). KREUZBLENDE-Windows.zip: VST3 + Standalone (64 Bit). KREUZBLENDE-Web.html: Browser-Version. Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: ZIP entpacken, Mac: Rechtsklick auf Install.command > Öffnen, Windows: Doppelklick auf Install.bat (siehe INSTALLIEREN.txt)."
+          # Vorhandenen Release aktualisieren, nie zuerst loeschen: sonst sind bei einem Fehler alle Links tot.
+          # Ziel ist main: Auf einen aelteren Commit darf das Token keinen Tag setzen, wenn sich Workflows geaendert haben.
+          if gh release view kreuzblende-latest >/dev/null 2>&1; then
+            gh release upload kreuzblende-latest $F --clobber && gh release edit kreuzblende-latest --title "$T" --notes "$N"
+          else
+            for i in 1 2 3; do gh release create kreuzblende-latest $F --latest=false --title "$T" --notes "$N" --target main && exit 0; sleep 10; done; exit 1
+          fi
