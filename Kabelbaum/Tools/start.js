@@ -1,0 +1,3 @@
+// Schreibt das erste Preset nach Source/Start.h: damit klingt das Plugin schon vor dem ersten Oeffnen des Fensters
+const fs=require('fs');globalThis.M=require('./modules.js').M;const G=require('./gen.js'),[n,s,w,v]=require('./presets.json').house[0],P=G.generate('house',s,w);P.mods.find(m=>m.k==='summe').p[36]=v;
+fs.writeFileSync(__dirname+'/../Source/Start.h','// Automatisch erzeugt von Tools/start.js\n#pragma once\nnamespace kb { static const char* const startInfo = R"({"style":"house","name":"'+n+'","cur":0})"; static const char* const startPatch =\n'+G.toText(P).split('\n').map((l,i,a)=>'"'+l+(i<a.length-1?'\\n':'')+'"').join('\n')+'; }\n');

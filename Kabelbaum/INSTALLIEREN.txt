@@ -1,0 +1,38 @@
+KABELBAUM - Installation auf dem Mac
+====================================
+
+1. ZIP entpacken.
+2. Rechtsklick auf "Install.command" > Öffnen > Öffnen.
+   Das Skript kopiert KABELBAUM.vst3 und KABELBAUM.component (AU) nach
+   ~/Library/Audio/Plug-Ins/, die App nach Programme und entfernt die
+   macOS-Sperre (das Plugin ist nicht bei Apple notarisiert).
+   Blockiert macOS das Skript: Systemeinstellungen > Datenschutz & Sicherheit >
+   "Dennoch öffnen".
+3. In der DAW die Plug-Ins neu scannen. In Ableton Live:
+   Einstellungen > Plug-Ins > VST3 einschalten > Neu scannen.
+4. KABELBAUM auf eine MIDI-Spur ziehen (Hersteller: donkirschbaum).
+
+Im Browser: KABELBAUM-Web.html doppelt anklicken, "Ton einschalten".
+
+Bedienung
+---------
+Zufall           neues Rack im gewählten Stil, fertig verkabelt (Taste R)
+Rhythmus         nur die Schrittmuster neu, Klang und Kabel bleiben
+Klang            Regler der Klangmodule verändern, Rhythmus und Kabel bleiben
+Kabel            zieht zusätzliche Modulationskabel
+Eigensinn        wie viele freie Kabel der Zufall zusätzlich zieht
+Kabel ziehen     von Buchse zu Buchse. Am Eingang greifen = Kabel abziehen.
+                 Mehrere Kabel pro Buchse sind erlaubt, sie werden addiert.
+Kabelfarben      rot/orange = Audio, blau/türkis/violett = Spannung, gelb = Puls
+Regler           ziehen; Shift = fein; Doppelklick = Grundwert;
+                 Rechtsklick = auf DAW-Regler legen
+Module           am Kopf ziehen; beim Überfahren erscheinen Würfeln und Entfernen
+Zoom             Strg/Cmd + Mausrad oder - / +
+Datei            Rack merken, leeres Rack, 8 Takte als WAV (Plugin: Musik/Kabelbaum)
+Tasten           Leertaste Start/Stopp, R Zufall, Cmd+Z zurück
+
+In der DAW
+----------
+Start und Tempo  kommen von der DAW. Steht sie, startet der Knopf im Fenster das Rack.
+MIDI             Noten transponieren Bass und Akkorde, 60 = Originaltonhöhe
+Automation       Regler 1 bis 32; 1 bis 8 sind in jedem Preset schon belegt

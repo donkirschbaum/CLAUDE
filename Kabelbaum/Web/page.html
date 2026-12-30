@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KABELBAUM</title>
+<style>
+@font-face{font-family:K;font-weight:700;src:url(data:font/woff2;base64,%%F1%%)}
+@font-face{font-family:B;font-weight:500;src:url(data:font/woff2;base64,%%F2%%)}
+@font-face{font-family:B;font-weight:600;src:url(data:font/woff2;base64,%%F3%%)}
+:root{--rack:#1b2226;--bar:#263036;--line:#3d4a51;--txt:#e6ece9;--dim:#9fb0b2;--panel:#c5d0cc;--ink:#182124;--a:#e8502e;--c:#2c6fd6;--p:#f0b81c}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden}
+body{background:var(--rack);color:var(--txt);font:500 14px/1.25 B,"Arial Narrow",sans-serif;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button,select,input{font:inherit;color:inherit}
+button{background:none;border:1px solid var(--line);border-radius:3px;height:32px;padding:0 11px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--dim)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--p);outline-offset:1px}
+button:disabled{opacity:.4;cursor:default}
+header{background:var(--bar);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 14px;border-bottom:1px solid #000;flex:none}
+h1{font:700 25px/1 K,sans-serif;letter-spacing:.035em}
+.g{display:flex;gap:4px;align-items:center}
+#play{width:44px;padding:0;display:grid;place-items:center}#play svg{fill:currentColor}#play.on{background:var(--p);color:var(--ink);border-color:var(--p)}
+#bpm{width:58px;height:32px;background:#141a1d;border:1px solid var(--line);border-radius:3px;text-align:center;font-weight:600;font-size:16px}
+#styles button{border-radius:0;margin-left:-1px;color:var(--dim)}#styles button:first-child{border-radius:3px 0 0 3px;margin:0}#styles button:last-child{border-radius:0 3px 3px 0}#styles button.on{background:var(--panel);color:var(--ink);font-weight:600}
+#preset{height:32px;width:176px;background:#141a1d;border:1px solid var(--line);border-radius:3px;padding:0 6px;-webkit-appearance:none;appearance:none;color:var(--txt)}
+#rand{background:var(--a);border-color:var(--a);color:#160a06;font-weight:600;font-size:16px;height:36px;padding:0 20px}#rand:hover{background:#f56a48}
+label{color:var(--dim);display:flex;align-items:center;gap:6px}
+input[type=range]{accent-color:var(--p);width:86px}
+#view{flex:1;overflow:auto;position:relative;touch-action:pan-x pan-y}
+#size{position:relative}#rack{position:absolute;left:0;top:0;transform-origin:0 0}
+.rail{position:absolute;height:400px;background:linear-gradient(#0f1416 0 9px,#141a1d 9px 391px,#0f1416 391px)}
+.mod{position:absolute;height:400px;background:var(--panel);color:var(--ink);box-shadow:inset 1px 0 #e2eae7,inset -1px 0 #8f9d99}
+.mod.drag{z-index:5;opacity:.85}
+.mod svg{position:absolute;left:0;top:0;overflow:visible}
+.mod .hd{position:absolute;left:0;right:0;top:0;height:42px;cursor:grab;touch-action:none}
+.mod .x{position:absolute;right:4px;top:9px;display:flex;gap:2px;opacity:0}.mod:hover .x,.mod:focus-within .x{opacity:1}@media(hover:none){.mod .x{opacity:.55}}
+.mod .x button{height:20px;min-width:20px;padding:0 4px;font-size:12px;line-height:1;border-color:#8f9d99;background:var(--panel)}
+svg text{font-family:B,"Arial Narrow",sans-serif;font-weight:500;fill:var(--ink)}
+.t{font-family:K,sans-serif!important;font-weight:700!important}
+.k,.j,.vs,.gt,.dt,.tg,.key{cursor:pointer;touch-action:none}
+#cab{position:absolute;left:0;top:0;pointer-events:none;z-index:3}
+.hot{stroke:#fff!important;stroke-width:3!important}
+footer{background:var(--bar);border-top:1px solid #000;display:flex;gap:6px 18px;align-items:center;padding:6px 14px;flex:none;overflow-x:auto}
+.mac{display:flex;align-items:center;gap:7px;min-width:112px;cursor:ns-resize;touch-action:none}.mac svg{flex:none}.mac b{display:block;font-weight:600;font-size:14px;line-height:1.1}.mac span{font-size:12.5px;color:var(--dim);line-height:1.1;display:block}
+#say{margin-left:auto;color:var(--dim);min-width:180px;text-align:right}
+#tip{position:fixed;z-index:20;background:#0e1315;border:1px solid var(--line);padding:4px 9px;border-radius:3px;pointer-events:none;display:none;white-space:nowrap}
+.menu{position:fixed;z-index:30;background:#0e1315;border:1px solid var(--line);border-radius:4px;padding:6px;display:none;max-height:76vh;overflow:auto;min-width:210px}
+.menu button{display:block;width:100%;text-align:left;border:0;height:auto;padding:7px 9px}.menu button:hover{background:var(--bar)}.menu small{color:var(--dim);display:block}.menu i{font-style:normal;color:var(--dim);display:block;padding:6px 9px 2px}
+#start{position:fixed;inset:0;z-index:40;background:rgba(15,20,22,.72);display:grid;place-items:center}#start button{height:58px;padding:0 34px;font:700 25px K,sans-serif;background:var(--p);border:0;color:var(--ink)}
+@media(max-width:760px){header{gap:6px 10px;padding:6px 8px}h1{font-size:20px}#styles{width:100%}#styles button{flex:1;padding:0 2px;font-size:13px}label,.wide{display:none!important}#preset{width:150px}button{padding:0 9px}#say{display:none}.mac{min-width:104px}.mac b{white-space:nowrap}}
+</style></head><body>
+<header>
+<h1>KABELBAUM</h1>
+<div class="g"><button id="play" aria-label="Start und Stopp" title="Start / Stopp (Leertaste)"></button><input id="bpm" aria-label="Tempo in BPM" inputmode="decimal"><span style="color:var(--dim)">BPM</span></div>
+<div class="g" id="styles" style="gap:0"></div>
+<div class="g"><button id="prev" aria-label="Voriges Preset">&lsaquo;</button><select id="preset" aria-label="Preset"></select><button id="next" aria-label="N&auml;chstes Preset">&rsaquo;</button></div>
+<div class="g"><button id="rand" title="Neues Rack im gew&auml;hlten Stil, fertig verkabelt (R)">Zufall</button><button id="rR">Rhythmus</button><button id="rK">Klang</button><button id="rC">Kabel</button><label title="Wie viele freie Kabel der Zufall zus&auml;tzlich zieht">Eigensinn<input type="range" id="wild" min="0" max="1" step=".05" value=".35"></label></div>
+<div class="g"><button id="undo" title="R&uuml;ckg&auml;ngig (Strg/Cmd+Z)">Zur&uuml;ck</button><button id="redo">Vor</button><button id="addm">Modul +</button><button id="file">Datei</button></div>
+<div class="g"><label>Deckkraft<input type="range" id="op" min="0" max="1" step=".05" value=".7" title="Deckkraft der Kabel"></label><button id="zo" aria-label="Verkleinern">&minus;</button><button id="fit">Ganzes Rack</button><button id="zi" aria-label="Vergr&ouml;&szlig;ern">+</button></div>
+</header>
+<div id="view"><div id="size"><div id="rack"></div></div></div>
+<footer><div id="macs" class="g" style="gap:14px"></div><div id="say" role="status"></div></footer>
+<div id="tip"></div><div class="menu" id="menu"></div><div id="start"><button>Ton einschalten</button></div>
+<script>/*MODULES*/
+/*GEN*/
+/*CORE*/
+const BANK=/*BANK*/;const WASM='/*WASM*/';
+/*APP*/</script></body></html>

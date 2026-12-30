@@ -3,6 +3,8 @@ name: Build macOS (AU + VST3)
 on:
   push:
     paths-ignore:
+      - 'Kabelbaum/**'
+      - '.github/workflows/build-kabelbaum.yml'
       - 'Volta4/**'
       - '.github/workflows/build-volta4.yml'
       - 'Octo8/**'
