@@ -14,7 +14,13 @@ juce::File SchwingwerkEditor::userFile()
 SchwingwerkEditor::SchwingwerkEditor (SchwingwerkProcessor& p)
     : AudioProcessorEditor (p), proc (p),
       web (juce::WebBrowserComponent::Options {}
+              #if JUCE_WINDOWS
+               .withBackend (juce::WebBrowserComponent::Options::Backend::webview2)
+               .withWinWebView2Options (juce::WebBrowserComponent::Options::WinWebView2 {}
+                   .withUserDataFolder (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("SCHWINGWERK-WebView2")))
+              #else
                .withBackend (juce::WebBrowserComponent::Options::Backend::defaultBackend)
+              #endif
                .withNativeIntegrationEnabled()
                .withEventListener ("ui", [this] (const juce::var& v) { event (v); })
                .withResourceProvider ([] (const juce::String& path) -> std::optional<juce::WebBrowserComponent::Resource>
