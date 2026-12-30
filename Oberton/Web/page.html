@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OBERTON</title>
+<meta name="claude:search" content="OBERTON is a playable FM groovebox synthesizer in the browser with 16 tracks, a step sequencer with parameter locks, four sound engines, 1050 sounds and 128 grooves. Press Play, pick a groove, edit steps and turn knobs. Dark petrol green interface with orange steps and a keyboard. Also: drum machine, synth, sequencer.">
 <style>
 @font-face{font-family:Krona;src:url(data:font/woff2;base64,%%F1%%) format('woff2')}
 @font-face{font-family:Archivo;font-weight:500;src:url(data:font/woff2;base64,%%F2%%) format('woff2')}
@@ -209,7 +210,7 @@ if(!juce)try{user=Object.assign(user,JSON.parse(localStorage.getItem('oberton.us
 let sayT;const say=t=>{$('say').textContent=t;$('say').hidden=false;clearTimeout(sayT);sayT=setTimeout(()=>$('say').hidden=true,3200)};
 // Rückgängig: ein Schnappschuss, sobald 400 ms Ruhe ist
 let hist=[],hi=-1,hT=0;const snap=()=>JSON.stringify(P),mark=()=>{clearTimeout(hT);hT=setTimeout(commit,400)};
-const commit=()=>{clearTimeout(hT);const s=snap();if(hist[hi]===s)return;hist=hist.slice(Math.max(0,hi-28),hi+1);hist.push(s);hi=hist.length-1;ub();if(juce)nat({t:'meta',m:meta()})},ub=()=>{$('undo').disabled=hi<=0;$('redo').disabled=hi>=hist.length-1};
+const commit=()=>{clearTimeout(hT);const s=snap();if(hist[hi]===s)return;hist=hist.slice(Math.max(0,hi-28),hi+1);hist.push(s);hi=hist.length-1;ub();if(juce)nat({t:'meta',m:meta()});else try{localStorage.setItem('oberton.proj',s)}catch{}},ub=()=>{$('undo').disabled=hi<=0;$('redo').disabled=hi>=hist.length-1};
 const go=d=>{commit();if(!hist[hi+d])return;hi+=d;const keep=[G('play'),G('hst')];P=JSON.parse(hist[hi]);P.g[GI.play]=keep[0];P.g[GI.hst]=keep[1];step=-1;pushAll();all();ub()};$('undo').onclick=()=>go(-1);$('redo').onclick=()=>go(1);
 // ---------- Ton im Browser ----------
 let booting=false;const bytes=()=>Uint8Array.from(atob($('wasm').textContent.trim()),c=>c.charCodeAt(0));
@@ -341,14 +342,15 @@ let lastNow=-1,lastPat=-1;function got(d){if(d.m){const ob=met[37];met=d.m;if(ju
   if(d.g)d.g.forEach(([i,v])=>{P.g[i]=v;touch(GP[i].id);if(GP[i].id==='pat'){step=-1;seqHead();paintSteps();insp()}if(/play|hst/.test(GP[i].id))paintPlay()});
   if(d.p){d.p.forEach(([k,i,v])=>{P.t[k][i]=v;if(k===sel)touch(TP[i].id)});if(d.p.some(x=>x[1]===TI.mut)){touch('mut');paintTracks()}}}
 // ---------- Export im Browser ----------
+async function saveFile(name,blob){if(window.claude&&window.claude.use){const d=await window.claude.use('downloads');if(!d)throw 0;await d.save({filename:name,data:blob});return}const q=el('a');q.href=URL.createObjectURL(blob);q.download=name;q.click()}
 $('exp').hidden=!!juce;$('exp').onclick=async()=>{const b=$('exp');b.disabled=true;b.textContent='Rendering ...';await new Promise(r=>setTimeout(r,30));try{const C=new Function($('core').textContent+';return Core')(),c=new C(await WebAssembly.compile(bytes()),48000,null),a=packed();a.g=a.g.slice();a.g[GI.play]=1;a.g[GI.hst]=0;c.msg({all:a});const l=Math.max(16,...P.pl[pat()].filter((x,k)=>Object.keys(P.st[pat()][k]).length).map(x=>x[0])),bars=P.ch.length>1?P.ch.length*4:Math.min(32,Math.max(8,Math.ceil(l/16)*2)),n=Math.ceil((bars*240/G('bpm')+4)*48000/128)*128,stop=Math.ceil(bars*240/G('bpm')*48000/128),L=new Float32Array(128),R=new Float32Array(128),v=new DataView(new ArrayBuffer(44+n*4)),s=(o,t)=>[...t].forEach((x,i)=>v.setUint8(o+i,x.charCodeAt(0)));s(0,'RIFF');v.setUint32(4,36+n*4,true);s(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,48000,true);v.setUint32(28,192000,true);v.setUint16(32,4,true);v.setUint16(34,16,true);s(36,'data');v.setUint32(40,n*4,true);
-  for(let i=0,o=44;i<n/128;i++){if(i===stop)c.msg({g:[GI.play,0]});c.run(L,R);for(let j=0;j<128;j++,o+=4){v.setInt16(o,L[j]*32767,true);v.setInt16(o+2,R[j]*32767,true)}if(i%4000===3999)await new Promise(r=>setTimeout(r,0))}const q=el('a');q.href=URL.createObjectURL(new Blob([v],{type:'audio/wav'}));q.download='Oberton '+P.kit.n+' '+Math.round(G('bpm'))+' BPM.wav';q.click();window.obWav=n;say(bars+' bars exported with tail.')}catch{say('Export did not work in this window.')}b.disabled=false;b.textContent='Export WAV'};
+  for(let i=0,o=44;i<n/128;i++){if(i===stop)c.msg({g:[GI.play,0]});c.run(L,R);for(let j=0;j<128;j++,o+=4){v.setInt16(o,L[j]*32767,true);v.setInt16(o+2,R[j]*32767,true)}if(i%4000===3999)await new Promise(r=>setTimeout(r,0))}const file='Oberton '+P.kit.n+' '+Math.round(G('bpm'))+' BPM.wav',blob=new Blob([v],{type:'audio/wav'});await saveFile(file,blob);window.obWav=n;say(bars+' bars exported with tail.')}catch{say('Export did not work in this window.')}b.disabled=false;b.textContent='Export WAV'};
 // ---------- Start ----------
 $('hd').append(knob(G_('bpm'),{g:1,fmt:v=>(juce&&G('hst')&&met[37]>0?met[37]:v).toFixed(0)+' BPM'}),knob(G_('vol'),{g:1}));
 function all(){paintTracks();names();sound();tabs();seqHead();paintSteps();insp();keys();paintPlay();touch()}
 addEventListener('resize',()=>{keys();draw()});
 if(juce){juce.addEventListener('nat',d=>{if(d.all){const a=JSON.parse(d.all),o=empty();a.g.forEach((v,i)=>o.g[i]=v);a.t.forEach((t,k)=>o.t[k]=t);o.pl=a.pl;o.ch=a.ch||[];a.st.forEach(([p,k,s,x])=>o.st[p][k][s]=x);try{const m=JSON.parse(d.meta);o.n=m.n;o.kit=m.kit}catch{}P=o;try{user=Object.assign({snd:[],kits:[]},JSON.parse(d.user||'{}'))}catch{}step=-1;if(!d.meta&&!d.keep){loadKit(0)}else all();hist=[];hi=-1;commit()}else got(d)});all();nat({t:'ready'})}
-else{P.g[GI.hst]=0;loadKit(0);hist=[];hi=-1;commit()}
+else{let o=null;try{o=JSON.parse(localStorage.getItem('oberton.proj'))}catch{}if(o&&o.t&&o.t.length===16&&o.t[0].length===TP.length&&o.g.length===GP.length&&o.st&&o.pl){P=o;P.g[GI.play]=0;P.g[GI.fil]=0;all()}else{P.g[GI.hst]=0;loadKit(0)}hist=[];hi=-1;commit()}
 document.fonts&&document.fonts.ready.then(draw);
 </script>
 </body>
