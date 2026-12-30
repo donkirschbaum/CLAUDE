@@ -1,6 +1,15 @@
 #include "PluginEditor.h"
 #include "BinaryData.h"
 using namespace hw;
+// Windows shows the interface with WebView2, which needs a folder it may write to
+static juce::WebBrowserComponent::Options webOptions()
+{
+    juce::WebBrowserComponent::Options o;
+   #if JUCE_WINDOWS
+    o = o.withBackend (juce::WebBrowserComponent::Options::Backend::webview2).withWinWebView2Options (juce::WebBrowserComponent::Options::WinWebView2 {}.withUserDataFolder (juce::File::getSpecialLocation (juce::File::windowsLocalAppData).getChildFile ("HUNDERTWERK").getChildFile ("WebView2")).withStatusBarDisabled().withBackgroundColour (juce::Colour (0xff14100c)));
+   #endif
+    return o;
+}
 namespace { const juce::Colour ivory (0xfff4ead4), ink (0xff1d1813), red (0xffd8431f), teal (0xff1c5759), line (0xffc9b98f); }
 
 void DragTile::paint (juce::Graphics& g)
@@ -47,7 +56,7 @@ juce::File HundertwerkEditor::userFile()
     return d.getChildFile ("HUNDERTWERK").getChildFile ("Racks.json");
 }
 HundertwerkEditor::HundertwerkEditor (HundertwerkProcessor& p) : AudioProcessorEditor (p), proc (p),
-    web (juce::WebBrowserComponent::Options {}.withNativeIntegrationEnabled().withEventListener ("ui", [this] (const juce::var& v) { event (v); })
+    web (webOptions().withNativeIntegrationEnabled().withEventListener ("ui", [this] (const juce::var& v) { event (v); })
         .withResourceProvider ([] (const juce::String& path) -> std::optional<juce::WebBrowserComponent::Resource>
         {
             if (path != "/" && path != "/index.html") return std::nullopt; const auto* b = reinterpret_cast<const std::byte*> (BinaryData::index_html);

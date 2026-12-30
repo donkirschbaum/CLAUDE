@@ -1,4 +1,4 @@
-name: Build HUNDERTWERK macOS (AU + VST3)
+name: Build HUNDERTWERK macOS + Windows
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  macos:
     runs-on: macos-15-intel   # builds universal
     defaults:
       run:
@@ -62,12 +62,87 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: HUNDERTWERK-macOS
-          path: Hundertwerk/HUNDERTWERK-macOS.zip
+          path: |
+            Hundertwerk/HUNDERTWERK-macOS.zip
+            Hundertwerk/HUNDERTWERK-Web.html
 
+  windows:
+    runs-on: windows-2022
+    defaults:
+      run:
+        working-directory: Hundertwerk
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: WebView2 SDK
+        run: |
+          Invoke-WebRequest https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.3485.44 -OutFile "$env:RUNNER_TEMP/wv2.zip"
+          Expand-Archive "$env:RUNNER_TEMP/wv2.zip" "$env:RUNNER_TEMP/nuget/Microsoft.Web.WebView2.1.0.3485.44"
+
+      - name: Configure (x64)
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64 -DHW_TESTS=ON "-DJUCE_WEBVIEW2_PACKAGE_LOCATION=$($env:RUNNER_TEMP -replace '\\','/')/nuget"
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+
+      - name: Plugin test
+        run: |
+          $t = (Get-ChildItem build -Recurse -Filter HundertwerkTest.exe | Select-Object -First 1).FullName
+          & $t; if ($LASTEXITCODE) { exit 1 }
+
+      - name: Window test with screenshot
+        run: |
+          $t = (Get-ChildItem build -Recurse -Filter HundertwerkTest.exe | Select-Object -First 1).FullName
+          $p = Start-Process $t hold -PassThru -NoNewWindow -RedirectStandardOutput window.log; $null = $p.Handle
+          Start-Sleep 18
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$PWD/window.png")
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); Get-Content window.log; exit 1 }
+          Get-Content window.log; if ($p.ExitCode) { exit 1 }
+
+      - name: Package
+        run: |
+          $d = "dist/HUNDERTWERK-Windows"; New-Item -ItemType Directory -Force $d | Out-Null; $a = "build/Hundertwerk_artefacts/Release"
+          Copy-Item -Recurse "$a/VST3/HUNDERTWERK.vst3" $d
+          Copy-Item "$a/Standalone/HUNDERTWERK.exe", packaging/Install.bat $d
+          Copy-Item packaging/INSTALL-Windows.txt "$d/INSTALL.txt"; Copy-Item Web/index.html "$d/HUNDERTWERK-Web.html"
+          Compress-Archive $d HUNDERTWERK-Windows.zip
+
+      - name: Validate VST3 (pluginval)
+        run: |
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile "$env:RUNNER_TEMP/pluginval.zip"
+          Expand-Archive "$env:RUNNER_TEMP/pluginval.zip" "$env:RUNNER_TEMP/pluginval"
+          $e = (Get-ChildItem "$env:RUNNER_TEMP/pluginval" -Recurse -Filter pluginval.exe | Select-Object -First 1).FullName
+          $p = Start-Process $e "--strictness-level 6 --validate-in-process --validate `"$PWD/dist/HUNDERTWERK-Windows/HUNDERTWERK.vst3`"" -PassThru -NoNewWindow -RedirectStandardOutput pv.log; $null = $p.Handle
+          $done = $p.WaitForExit(600000); Get-Content pv.log | Select-Object -Last 25; if (-not $done -or $p.ExitCode) { exit 1 }
+
+      - name: Install.bat test
+        run: |
+          "" | cmd /c "dist\HUNDERTWERK-Windows\Install.bat"
+          if (-not (Test-Path "C:/Program Files/Common Files/VST3/HUNDERTWERK.vst3/Contents/x86_64-win/HUNDERTWERK.vst3")) { exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: HUNDERTWERK-Windows
+          path: |
+            Hundertwerk/HUNDERTWERK-Windows.zip
+            Hundertwerk/window.png
+
+  release: # one release for both systems, so neither build removes the other's file
+    needs: [macos, windows]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
       - name: Publish as release "hundertwerk-latest"
-        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           gh release delete hundertwerk-latest --yes --cleanup-tag || true
-          gh release create hundertwerk-latest HUNDERTWERK-macOS.zip HUNDERTWERK-Web.html --latest=false --title "HUNDERTWERK – latest build" --notes "Modular rack in the manner of the 100 series: 28 modules plus console, freely patchable, 192 fully patched presets (House, Dub, Techno, Tech House, Tribal, Rominimal), RANDOM racks, HOST sync, audio and MIDI export. HUNDERTWERK-macOS.zip: VST3 + AU + standalone (Apple Silicon and Intel) and the browser version. HUNDERTWERK-Web.html: browser version only. Built from ${GITHUB_SHA::7}. Installation: unzip, right-click Install.command > Open (see INSTALL.txt)." --target "$GITHUB_SHA"
+          gh release create hundertwerk-latest HUNDERTWERK-macOS.zip HUNDERTWERK-Windows.zip HUNDERTWERK-Web.html --latest=false --title "HUNDERTWERK – latest build" --notes "Modular rack in the manner of the 100 series: 28 modules plus console, freely patchable, 192 fully patched presets (House, Dub, Techno, Tech House, Tribal, Rominimal), RANDOM racks, HOST sync, audio and MIDI export. HUNDERTWERK-macOS.zip: VST3 + AU + standalone (Apple Silicon and Intel) and the browser version. HUNDERTWERK-Windows.zip: VST3 + standalone (64 bit) and the browser version. HUNDERTWERK-Web.html: browser version only. Built from ${GITHUB_SHA::7}. Installation: unzip, then Mac: right-click Install.command > Open, Windows: double-click Install.bat (see INSTALL.txt)." --target "$GITHUB_SHA"
