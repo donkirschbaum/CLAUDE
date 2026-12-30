@@ -81,7 +81,7 @@ jobs:
           ls "$RUNNER_TEMP/wv2/Microsoft.Web.WebView2.$V/build/native"
 
       - name: Configure (x64, MSVC)
-        run: cmake -B build -G "Visual Studio 17 2022" -A x64 -DJUCE_WEBVIEW2_PACKAGE_LOCATION="$(cygpath -m "$RUNNER_TEMP/wv2")"
+        run: cmake -B build -A x64 -DJUCE_WEBVIEW2_PACKAGE_LOCATION="$(cygpath -m "$RUNNER_TEMP/wv2")"
 
       - name: Build
         run: cmake --build build --config Release --parallel 4
