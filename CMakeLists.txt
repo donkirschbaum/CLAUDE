@@ -4,7 +4,13 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimale macOS-Version")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "Zielarchitekturen")
 
-project(DroneAcht VERSION 1.0.0 LANGUAGES C CXX)
+# Windows: Laufzeit fest einbinden, damit nichts nachinstalliert werden muss
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
+project(DroneAcht VERSION 1.1.0 LANGUAGES C CXX)
+if(MSVC)
+    add_compile_options(/utf-8)
+endif()
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -29,6 +35,7 @@ endif()
 juce_add_plugin(DroneAcht
     PRODUCT_NAME                "Drone Acht"
     COMPANY_NAME                "Drone Acht"
+    VERSION                     1.1.0
     BUNDLE_ID                   com.droneacht.synth
     PLUGIN_MANUFACTURER_CODE    Dach
     PLUGIN_CODE                 Drn8

@@ -1,0 +1,28 @@
+﻿Drone Acht – Installation unter Windows (64 Bit, Windows 10 oder 11)
+====================================================================
+
+1. ZIP entpacken (Rechtsklick > Alle extrahieren).
+2. Doppelklick auf "Install.bat" und die Änderung erlauben. Das Skript kopiert
+   "Drone Acht.vst3" nach C:\Program Files\Common Files\VST3
+   Du kannst den Ordner "Drone Acht.vst3" auch selbst dorthin kopieren.
+   Warnt SmartScreen (die Dateien sind nicht signiert):
+   Weitere Informationen > Trotzdem ausführen.
+3. Plug-ins in der DAW neu scannen.
+   Ableton Live: Einstellungen > Plug-Ins > VST3-Systemordner einschalten > Neu scannen.
+   FL Studio: Optionen > Dateieinstellungen > Plugin-Manager > Nach Plugins suchen.
+   Reaper, Bitwig, Cubase: Plug-in-Ordner neu scannen.
+4. Drone Acht als Instrument auf eine MIDI-Spur legen.
+
+"Drone Acht.exe" ist die Standalone-App und läuft ohne Installation.
+Eine zusätzliche Laufzeitbibliothek ist nicht nötig.
+
+Spielen
+-------
+MIDI-Noten C3 bis C4 (weiße Tasten) spielen die Stimmen 1 bis 8.
+Am Computer: Tasten A S D F G H J K oder die Pads mit der Maus halten.
+
+MIDI-Steuerung
+--------------
+Alle Regler, Schalter und Zufallsknöpfe hören ab Werk auf CC 14-31, 70-90 und 102-119.
+Rechtsklick auf ein Element > "MIDI Learn", dann einen Regler am Controller bewegen.
+Esc bricht ab. Die vollständige Tabelle steht in LIESMICH.md.

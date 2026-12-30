@@ -1,0 +1,161 @@
+name: Drone Acht macOS + Windows
+
+on:
+  push:
+    branches: [ drone-acht ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+env:
+  TAG: drone-acht-latest
+  NOTES: "Drone Acht 1.1, 8-stimmiger Drone-Synth. DroneAcht-macOS.zip: VST3 + AU + Standalone (Apple Silicon und Intel, ab macOS 11). DroneAcht-Windows.zip: VST3 + Standalone (64 Bit, Windows 10/11). Mac: ZIP entpacken, Rechtsklick auf Installieren.command > Öffnen. Windows: ZIP entpacken, Doppelklick auf Install.bat."
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Werkzeuge
+        run: brew install ninja
+
+      - name: Konfigurieren und bauen
+        run: |
+          set -o pipefail
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release 2>&1 | tee build.log
+          cmake --build build --config Release -j 4 2>&1 | tee -a build.log
+
+      - name: Audio Unit pruefen
+        continue-on-error: true
+        run: |
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          sleep 2
+          auval -v aumu Drn8 Dach | tail -n 5
+
+      - name: Signieren und verpacken
+        run: |
+          A=build/DroneAcht_artefacts/Release
+          mkdir -p "out/Drone Acht"
+          cp -R "$A/VST3/Drone Acht.vst3" "out/Drone Acht/"
+          cp -R "$A/AU/Drone Acht.component" "out/Drone Acht/"
+          cp -R "$A/Standalone/Drone Acht.app" "out/Drone Acht/"
+          for b in "out/Drone Acht/"*; do codesign --force --deep -s - "$b"; done
+          cat > "out/Drone Acht/Installieren.command" <<'EOF'
+          #!/bin/bash
+          # Kopiert Drone Acht in die Plug-In-Ordner und hebt die Download-Sperre auf.
+          cd "$(dirname "$0")"
+          VST3="$HOME/Library/Audio/Plug-Ins/VST3"
+          AU="$HOME/Library/Audio/Plug-Ins/Components"
+          mkdir -p "$VST3" "$AU"
+          rm -rf "$VST3/Drone Acht.vst3" "$AU/Drone Acht.component"
+          cp -R "Drone Acht.vst3" "$VST3/"
+          cp -R "Drone Acht.component" "$AU/"
+          xattr -dr com.apple.quarantine "$VST3/Drone Acht.vst3" "$AU/Drone Acht.component" "Drone Acht.app" 2>/dev/null
+          killall -9 AudioComponentRegistrar 2>/dev/null
+          echo ""
+          echo "Drone Acht ist installiert:"
+          echo "  VST3: $VST3/Drone Acht.vst3"
+          echo "  AU:   $AU/Drone Acht.component"
+          echo "Starte deine DAW neu und lass sie nach Plug-ins suchen."
+          EOF
+          chmod +x "out/Drone Acht/Installieren.command"
+          lipo -info "out/Drone Acht/Drone Acht.vst3/Contents/MacOS/Drone Acht"
+          cp README.md "out/Drone Acht/LIESMICH.md"
+          cd out && ditto -c -k --keepParent "Drone Acht" ../DroneAcht-macOS.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DroneAcht-macOS
+          path: DroneAcht-macOS.zip
+
+      # Jedes System lädt nur seine eigene Datei hoch, damit keines auf das andere warten muss
+      - name: Release aktualisieren
+        run: |
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --latest=false --title "Drone Acht – neuester Build" --notes "$NOTES" --target "$GITHUB_SHA" || true
+          gh release upload "$TAG" DroneAcht-macOS.zip --clobber
+          gh release edit "$TAG" --notes "$NOTES"
+
+      - name: Fehler melden
+        if: failure()
+        run: |
+          { echo "Der Mac-Build ist fehlgeschlagen (Lauf ${GITHUB_RUN_NUMBER})."; echo; echo '```'; tail -n 120 build.log 2>/dev/null || echo "kein Build-Log"; echo '```'; } > issue.md
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "Drone Acht: Mac-Build fehlgeschlagen (Lauf ${GITHUB_RUN_NUMBER})" --body-file issue.md
+
+  windows:
+    runs-on: windows-2022
+    env:
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Konfigurieren (x64)
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64
+
+      - name: Bauen
+        run: |
+          cmake --build build --config Release --parallel 4 2>&1 | Tee-Object build.log
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Verpacken
+        run: |
+          $d = "dist/Drone Acht"; New-Item -ItemType Directory -Force $d | Out-Null
+          $a = "build/DroneAcht_artefacts/Release"
+          Copy-Item -Recurse "$a/VST3/Drone Acht.vst3" $d
+          Copy-Item "$a/Standalone/Drone Acht.exe", packaging/Install.bat $d
+          Copy-Item packaging/INSTALLIEREN-Windows.txt "$d/INSTALLIEREN.txt"
+          Copy-Item README.md "$d/LIESMICH.md"
+          Get-ChildItem -Recurse $d | Select-Object FullName, Length
+          Compress-Archive $d DroneAcht-Windows.zip
+
+      - name: VST3 pruefen (pluginval)
+        run: |
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile "$env:RUNNER_TEMP/pluginval.zip"
+          Expand-Archive "$env:RUNNER_TEMP/pluginval.zip" "$env:RUNNER_TEMP/pluginval"
+          $e = (Get-ChildItem "$env:RUNNER_TEMP/pluginval" -Recurse -Filter pluginval.exe | Select-Object -First 1).FullName
+          $p = Start-Process $e "--strictness-level 6 --validate-in-process --validate `"$PWD/dist/Drone Acht/Drone Acht.vst3`"" -PassThru -NoNewWindow -RedirectStandardOutput pv.log; $null = $p.Handle
+          $done = $p.WaitForExit(600000); Get-Content pv.log | Select-Object -Last 25
+          if (-not $done -or $p.ExitCode) { exit 1 }
+
+      - name: Install.bat pruefen
+        run: |
+          "" | cmd /c "`"dist\Drone Acht\Install.bat`""
+          if (-not (Test-Path "C:/Program Files/Common Files/VST3/Drone Acht.vst3/Contents/x86_64-win/Drone Acht.vst3")) { exit 1 }
+
+      - name: Fenster-Screenshot der Standalone-App
+        continue-on-error: true
+        run: |
+          $p = Start-Process "dist/Drone Acht/Drone Acht.exe" -PassThru; Start-Sleep 12
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$PWD/window.png")
+          if ($p.HasExited) { "Standalone-App wurde beendet, Exit-Code $($p.ExitCode)"; exit 1 } else { "Standalone-App laeuft"; $p.Kill() }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: DroneAcht-Windows
+          path: |
+            DroneAcht-Windows.zip
+            window.png
+
+      - name: Release aktualisieren
+        shell: bash
+        run: |
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --latest=false --title "Drone Acht – neuester Build" --notes "$NOTES" --target "$GITHUB_SHA" || true
+          gh release upload "$TAG" DroneAcht-Windows.zip --clobber
+          gh release edit "$TAG" --notes "$NOTES"
+
+      - name: Fehler melden
+        if: failure()
+        shell: bash
+        run: |
+          { echo "Der Windows-Build ist fehlgeschlagen (Lauf ${GITHUB_RUN_NUMBER})."; echo; echo '```'; tail -n 120 build.log 2>/dev/null || echo "kein Build-Log"; echo '```'; } > issue.md
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "Drone Acht: Windows-Build fehlgeschlagen (Lauf ${GITHUB_RUN_NUMBER})" --body-file issue.md

@@ -1,8 +1,21 @@
 # Drone Acht
 
-Ein 8-stimmiger Drone-Synthesizer als Plugin für den Mac (VST3, AU und Standalone-App), inspiriert vom Aufbau der Lyra-8.
+Ein 8-stimmiger Drone-Synthesizer als Plugin für Mac (VST3, AU, Standalone-App) und Windows (VST3, Standalone-App), inspiriert vom Aufbau der Lyra-8.
 
-## Installieren
+Download, immer der neueste Build:
+
+- Mac: https://github.com/donkirschbaum/CLAUDE/releases/download/drone-acht-latest/DroneAcht-macOS.zip
+- Windows: https://github.com/donkirschbaum/CLAUDE/releases/download/drone-acht-latest/DroneAcht-Windows.zip
+
+## Installieren unter Windows
+
+1. ZIP entpacken (Rechtsklick > Alle extrahieren).
+2. Doppelklick auf **Install.bat** und die Änderung erlauben. Das Skript kopiert `Drone Acht.vst3` nach `C:\Program Files\Common Files\VST3`. Warnt SmartScreen, weil die Dateien nicht signiert sind: Weitere Informationen > Trotzdem ausführen.
+3. DAW neu starten und nach Plug-ins suchen lassen.
+
+`Drone Acht.exe` ist die Standalone-App und läuft ohne Installation. Windows 10 oder 11, 64 Bit.
+
+## Installieren auf dem Mac
 
 1. Lade `DroneAcht-macOS.zip` unter **Releases** herunter und entpacke die Datei.
 2. Klicke im Ordner „Drone Acht“ mit der rechten Maustaste auf **Installieren.command** und wähle **Öffnen**. Bestätige die Rückfrage.
@@ -143,7 +156,9 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release -j 8
 ```
 
-Der erste Build lädt JUCE von GitHub. Danach liegen die Plugins automatisch in `~/Library/Audio/Plug-Ins`. Jeder Push auf den Branch `drone-acht` baut über GitHub Actions eine neue Mac-Version und legt sie unter **Releases** ab.
+Der erste Build lädt JUCE von GitHub. Danach liegen die Plugins automatisch in `~/Library/Audio/Plug-Ins`. Jeder Push auf den Branch `drone-acht` baut über GitHub Actions neue Mac- und Windows-Versionen und legt sie im Release `drone-acht-latest` ab.
+
+Unter Windows: Visual Studio 2022 mit C++ und CMake installieren, dann `cmake -B build -G "Visual Studio 17 2022" -A x64` und `cmake --build build --config Release`.
 
 ```
 Source/DroneEngine.h       DSP-Kern: Oszillatoren, FM, LFO, Delay, Verzerrung
