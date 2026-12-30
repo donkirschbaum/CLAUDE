@@ -12,6 +12,23 @@ DUBKAMMER – Installation auf dem Mac
 4. Plug-Ins > donkirschbaum > DUBKAMMER auf eine MIDI-Spur ziehen.
 
 
+DUBKAMMER – Installation unter Windows
+======================================
+
+1. ZIP entpacken (Rechtsklick > Alle extrahieren).
+2. Doppelklick auf "Installieren.bat", die Frage nach Administratorrechten mit Ja beantworten.
+   Das Skript kopiert DUBKAMMER.vst3 nach C:\Program Files\Common Files\VST3.
+   Meldet Windows "Der Computer wurde durch Windows geschützt": "Weitere Informationen" >
+   "Trotzdem ausführen" (das Plugin ist nicht signiert).
+   Von Hand geht es auch: DUBKAMMER.vst3 nach C:\Program Files\Common Files\VST3 kopieren.
+3. Ableton Live: Einstellungen > Plug-Ins > "VST3-Systemordner verwenden" einschalten > Neu scannen.
+4. Plug-Ins > VST3 > donkirschbaum > DUBKAMMER auf eine MIDI-Spur ziehen.
+   DUBKAMMER.exe startet die Standalone-Version ohne DAW.
+Voraussetzung: Windows 10 oder 11 (64 Bit) mit Microsoft Edge WebView2 (bei Windows 11 dabei,
+bei Windows 10 über Edge-Updates; sonst: https://developer.microsoft.com/microsoft-edge/webview2).
+Exportierte WAVs: Musik\DUBKAMMER. Eigene Klänge: %APPDATA%\DUBKAMMER\Eigene.json
+
+
 Bedienung (alle Beschriftungen im Plugin sind englisch)
 -------------------------------------------------------
 Sound, Sequence  200 Klänge und 200 Sequenzen, jeder Klang hat seine eigene Sequenz.

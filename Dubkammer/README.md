@@ -17,6 +17,7 @@ Dub-Chord-Synthesizer mit Sequencer und eingebauter Effektkette. Web-Version und
 - **Audio-Export**: nahtloser Loop oder mit Ausklang, im Plugin direkt auf die Spur ziehen, im Browser als WAV
 
 ## Bekommen
+- **Windows**: `DUBKAMMER-Windows.zip` aus demselben Release (VST3 + Standalone, Windows 10/11)
 - **Mac**: Release [`dubkammer-latest`](https://github.com/donkirschbaum/CLAUDE/releases/tag/dubkammer-latest), dann `INSTALLIEREN.txt` folgen
 - **Browser**: `DUBKAMMER-Web.html` aus demselben Release laden und öffnen
 
