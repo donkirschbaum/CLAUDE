@@ -1,0 +1,59 @@
+﻿Contrapunkt – Installation unter Windows (64 Bit, Windows 10 oder 11)
+=====================================================================
+
+1. ZIP entpacken (Rechtsklick > Alle extrahieren).
+2. Doppelklick auf "Install.bat" und die Änderung erlauben. Das Skript kopiert
+   Contrapunkt.vst3 nach C:\Program Files\Common Files\VST3
+   Du kannst den Ordner Contrapunkt.vst3 auch selbst dorthin kopieren.
+   Warnt SmartScreen (die Dateien sind nicht signiert): Weitere Informationen > Trotzdem ausführen.
+3. Ableton Live: Einstellungen > Plug-Ins > "VST3-Plug-In-Systemordner verwenden" einschalten > Neu scannen.
+4. Plug-Ins > donkirschbaum > Contrapunkt auf eine MIDI-Spur ziehen – der eingebaute Synth spielt sofort.
+
+Contrapunkt.exe ist die Standalone-App und läuft ohne Installation.
+
+MIDI-Spuren in die DAW holen ("MIDI -> DAW")
+- Das orange Feld "MIDI -> DAW" mit der Maus packen und in die DAW ziehen:
+  * Ableton Live: in den leeren Bereich unter den Spuren (Arrangement) ziehen ->
+    pro aktivem Playhead entsteht eine eigene MIDI-Spur ("Contrapunkt P1" … "P4").
+- Die kleinen "MIDI"-Felder in jedem Playhead-Streifen liefern nur diesen Playhead als Clip.
+- "Export": Länge der Datei. "Auto" = so lange, bis alle Playheads wieder gemeinsam am Anfang sind.
+- Klick (statt Ziehen) speichert die .mid-Datei. Kopien liegen auch im Ordner Musik\Contrapunkt.
+
+MIDI an andere Spuren (Ableton Live)
+- Am einfachsten: zweite MIDI-Spur, "MIDI From" = Contrapunkt-Spur, darunter "Contrapunkt",
+  Kanal 1–4 = Playhead 1–4, Monitor = In.
+- Alternativ über einen virtuellen Port: das kostenlose "loopMIDI" (Tobias Erichsen) installieren,
+  dort mit "+" einen Port anlegen, in Contrapunkt unter "Setup" diesen Port wählen.
+  Ableton: Einstellungen > Link/Tempo/MIDI > beim loopMIDI-Eingang "Track" einschalten,
+  dann auf der Spur "MIDI From" = loopMIDI-Port.
+- Mit externem Ausgang sind eingebauter Synth, DAW-MIDI-Ausgang und Transposition per MIDI-Taste pausiert.
+
+Tempo
+- "Host Sync" an: Tempo und Position kommen von der DAW (Tempo-Regler gesperrt).
+- "Host Sync" aus: eigenes Tempo über den Regler; startet mit der DAW oder mit "Play".
+
+Oktave
+- "Oct -/+" verschiebt die ganze Sequenz um eine Oktave, "View -/+" nur die Ansicht.
+
+LFOs (Reiter "LFO + Matrix")
+- 4 LFOs: "Sync" an = Rate als Notenwert (16 Takte bis 1/16), aus = frei in Hz.
+  Shape: Sinus, Dreieck, Säge auf/ab, Rechteck, Zufall. Offset verschiebt die Welle nach oben/unten,
+  Phase verschiebt den Startpunkt.
+- Matrix: Feld nach oben ziehen = positive, nach unten = negative Stärke, Doppelklick = 0.
+  Ziele je Playhead: Rate (max. ±2 Oktaven), Transpose (±12), Velocity, Pan (nur interner Synth).
+- Live sichtbar: farbige Noten in der Piano Roll, weiße Marken an den Playhead-Reglern.
+
+Speicherplätze (Leiste über der Piano Roll)
+- 8 Bänke (A–H) mit je 8 Slots. "Speichern" drücken, dann einen Slot anklicken.
+- Klick auf einen belegten Slot springt sofort dorthin. Rechtsklick: speichern / löschen.
+- Gespeichert werden Noten, Playheads, LFOs, Matrix, Skala und Länge. Tempo und Klang bleiben.
+- Die Slots werden mit dem DAW-Projekt gespeichert. Änderungen an einem Slot erneut speichern!
+
+"Rnd" in jedem Playhead würfelt Rate, Richtung, Transpose, Velocity und Pan.
+
+Bedienung
+- Piano Roll: Klick = Note, ziehen = verschieben, rechter Rand = Länge,
+  Doppelklick/Rechtsklick = löschen, Mausrad auf Note = Velocity.
+- Vier Playheads: Rate (1/4x–4x), Richtung, Transpose (Skalenstufen oder Halbtöne),
+  Velocity, MIDI-Kanal, Pan.
+- Läuft die DAW, folgt Contrapunkt ihrem Tempo und ihrer Position; sonst "Play" drücken.

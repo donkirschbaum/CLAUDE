@@ -26,8 +26,10 @@ set(CP_SOURCES
 
 if(APPLE)
     set(CP_FORMATS AU VST3 Standalone)
+    set(CP_COPY TRUE)
 else()
     set(CP_FORMATS VST3 Standalone)
+    set(CP_COPY FALSE)   # Windows: Install.bat copies it (needs admin rights)
 endif()
 
 function(cp_common target)
@@ -58,7 +60,7 @@ juce_add_plugin(Contrapunkt
     NEEDS_MIDI_OUTPUT TRUE
     IS_MIDI_EFFECT FALSE
     EDITOR_WANTS_KEYBOARD_FOCUS FALSE
-    COPY_PLUGIN_AFTER_BUILD TRUE
+    COPY_PLUGIN_AFTER_BUILD ${CP_COPY}
     AU_MAIN_TYPE kAudioUnitType_MusicDevice
     VST3_CATEGORIES Instrument Generator)
 cp_common(Contrapunkt)
@@ -77,7 +79,7 @@ if(APPLE)
         NEEDS_MIDI_INPUT TRUE
         NEEDS_MIDI_OUTPUT TRUE
         IS_MIDI_EFFECT TRUE
-        COPY_PLUGIN_AFTER_BUILD TRUE
+        COPY_PLUGIN_AFTER_BUILD ${CP_COPY}
         AU_MAIN_TYPE kAudioUnitType_MIDIProcessor)
     cp_common(ContrapunktMIDI)
     target_compile_definitions(ContrapunktMIDI PUBLIC CONTRAPUNKT_MIDI_FX=1)

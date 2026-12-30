@@ -1,4 +1,4 @@
-// Contrapunkt – small built-in polyphonic synth so the plugin makes sound in any DAW
+// Contrapunkt - small built-in polyphonic synth so the plugin makes sound in any DAW
 #pragma once
 
 #include <array>

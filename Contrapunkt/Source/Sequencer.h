@@ -1,4 +1,4 @@
-// Contrapunkt – multi-playhead sequencer engine (JUCE-independent, real-time safe)
+// Contrapunkt - multi-playhead sequencer engine (JUCE-independent, real-time safe)
 #pragma once
 
 #include <array>

@@ -13,10 +13,12 @@ Daraus entstehen kanonartige, sich ständig verschiebende Muster.
 | `Contrapunkt.app` | Standalone (Play-Button + internes Tempo, MIDI-Out über Einstellungen) |
 
 ## Download
-Fertige Plugins: **[Releases → contrapunkt-latest](https://github.com/donkirschbaum/CLAUDE/releases/tag/contrapunkt-latest)** → `Contrapunkt-macOS.zip`.
-Installation: siehe `INSTALLIEREN.txt`. Gebaut wird automatisch per GitHub Actions bei jeder Änderung im Ordner `Contrapunkt/`.
+- **macOS** (AU, AU MIDI FX, VST3, Standalone – Apple Silicon + Intel): [Contrapunkt-macOS.zip](https://github.com/donkirschbaum/CLAUDE/releases/download/contrapunkt-latest/Contrapunkt-macOS.zip)
+- **Windows** (VST3, Standalone – 64 Bit): [Contrapunkt-Windows.zip](https://github.com/donkirschbaum/CLAUDE/releases/download/contrapunkt-latest/Contrapunkt-Windows.zip)
 
-Selbst bauen (Xcode + CMake): `cmake -B build -G Xcode && cmake --build build --config Release`
+Installation: siehe `INSTALLIEREN.txt` im jeweiligen ZIP. Gebaut wird automatisch per GitHub Actions bei jeder Änderung im Ordner `Contrapunkt/`.
+
+Selbst bauen (Xcode bzw. Visual Studio 2022 + CMake): `cmake -B build && cmake --build build --config Release`
 
 ## Bedienung
 - **Piano Roll**: Klick = Note setzen (und nach rechts ziehen für die Länge), Note ziehen = verschieben, rechter Rand = Länge,

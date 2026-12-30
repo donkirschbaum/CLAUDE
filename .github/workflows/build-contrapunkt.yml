@@ -1,4 +1,4 @@
-name: Build Contrapunkt macOS (AU + AU MIDI FX + VST3)
+name: Build Contrapunkt macOS + Windows
 
 on:
   push:
@@ -10,23 +10,26 @@ on:
 permissions:
   contents: write
 
+env:
+  NOTES: "Multi-Playhead-Sequencer: 4 Playheads, 4 LFOs mit Matrix, 8 x 8 Speicherplaetze, MIDI-Export per Drag & Drop. Contrapunkt-macOS.zip: AU + AU MIDI FX + VST3 + Standalone (Apple Silicon und Intel). Contrapunkt-Windows.zip: VST3 + Standalone (64 Bit, Install.bat). Installation: siehe INSTALLIEREN.txt im ZIP."
+
 jobs:
-  build:
-    runs-on: macos-latest
+  macos:
+    runs-on: macos-15-intel   # gebaut wird universal; Apple-Silicon-Runner sind oft belegt
     defaults:
       run:
         working-directory: Contrapunkt
     steps:
       - uses: actions/checkout@v4
 
+      - name: Engine tests
+        run: c++ -std=c++17 -O2 -ISource Tests/EngineTest.cpp -o enginetest && ./enginetest
+
       - name: "Configure (universal arm64 + x86_64)"
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DCP_BUILD_TESTS=ON
 
       - name: Build
         run: cmake --build build --config Release -j 4
-
-      - name: Engine tests
-        run: c++ -std=c++17 -O2 -ISource Tests/EngineTest.cpp -o enginetest && ./enginetest
 
       - name: MIDI port test (CoreMIDI)
         run: |
@@ -41,6 +44,7 @@ jobs:
           cp -R "build/Contrapunkt_artefacts/Release/Standalone/Contrapunkt.app" dist/
           cp -R "build/ContrapunktMIDI_artefacts/Release/AU/Contrapunkt MIDI.component" dist/
           codesign --force --deep -s - dist/*.component dist/*.vst3 dist/*.app
+          lipo -info dist/Contrapunkt.vst3/Contents/MacOS/Contrapunkt
           cp INSTALLIEREN.txt dist/
           cd dist && zip -r -y ../Contrapunkt-macOS.zip .
 
@@ -50,6 +54,7 @@ jobs:
           mkdir -p ~/Library/Audio/Plug-Ins/Components
           cp -R dist/*.component ~/Library/Audio/Plug-Ins/Components/
           killall -9 AudioComponentRegistrar || true
+          sleep 2
           auval -v aumu Cpk1 Dnkb
           auval -v aumi Cpk2 Dnkb
 
@@ -58,9 +63,74 @@ jobs:
           name: Contrapunkt-macOS
           path: Contrapunkt/Contrapunkt-macOS.zip
 
-      - name: Publish as release "contrapunkt-latest"
+      # Jedes System lädt nur seine eigene Datei hoch, damit keines auf das andere warten muss
+      - name: Publish to release "contrapunkt-latest"
+        if: github.ref == 'refs/heads/main'
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete contrapunkt-latest --yes --cleanup-tag || true
-          gh release create contrapunkt-latest Contrapunkt-macOS.zip --title "Contrapunkt – neuester Build" --notes "Multi-Playhead-Sequencer. Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: siehe INSTALLIEREN.txt im ZIP." --target "$GITHUB_SHA"
+          gh release view contrapunkt-latest > /dev/null 2>&1 || gh release create contrapunkt-latest --latest=false --title "Contrapunkt – neuester Build" --notes "$NOTES" --target "$GITHUB_SHA" || true
+          gh release upload contrapunkt-latest Contrapunkt-macOS.zip --clobber
+          gh release edit contrapunkt-latest --notes "$NOTES"
+
+  windows:
+    runs-on: windows-2022
+    defaults:
+      run:
+        working-directory: Contrapunkt
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure (x64)
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64 -DCP_BUILD_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+
+      - name: Plugin test
+        run: |
+          $t = (Get-ChildItem build -Recurse -Filter ContrapunktTest.exe | Select-Object -First 1).FullName
+          New-Item -ItemType Directory -Force testout | Out-Null
+          & $t "$PWD\testout"; if ($LASTEXITCODE) { exit 1 }
+
+      - name: Package
+        run: |
+          $d = "dist/Contrapunkt-Windows"; New-Item -ItemType Directory -Force $d | Out-Null; $a = "build/Contrapunkt_artefacts/Release"
+          Copy-Item -Recurse "$a/VST3/Contrapunkt.vst3" $d
+          Copy-Item "$a/Standalone/Contrapunkt.exe", packaging/Install.bat $d
+          Copy-Item packaging/INSTALLIEREN-Windows.txt "$d/INSTALLIEREN.txt"
+          Compress-Archive $d Contrapunkt-Windows.zip
+
+      - name: Validate VST3 (pluginval)
+        run: |
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile "$env:RUNNER_TEMP/pluginval.zip"
+          Expand-Archive "$env:RUNNER_TEMP/pluginval.zip" "$env:RUNNER_TEMP/pluginval"
+          $e = (Get-ChildItem "$env:RUNNER_TEMP/pluginval" -Recurse -Filter pluginval.exe | Select-Object -First 1).FullName
+          $p = Start-Process $e "--strictness-level 5 --validate-in-process --validate `"$PWD/dist/Contrapunkt-Windows/Contrapunkt.vst3`"" -PassThru -NoNewWindow -RedirectStandardOutput pv.log; $null = $p.Handle
+          $done = $p.WaitForExit(600000); Get-Content pv.log | Select-Object -Last 25; if (-not $done -or $p.ExitCode) { exit 1 }
+
+      - name: Install.bat test
+        run: |
+          "" | cmd /c "dist\Contrapunkt-Windows\Install.bat"
+          if (-not (Test-Path "C:/Program Files/Common Files/VST3/Contrapunkt.vst3/Contents/x86_64-win/Contrapunkt.vst3")) { exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Contrapunkt-Windows
+          path: |
+            Contrapunkt/Contrapunkt-Windows.zip
+            Contrapunkt/testout/*.png
+
+      # Jedes System lädt nur seine eigene Datei hoch, damit keines auf das andere warten muss
+      - name: Publish to release "contrapunkt-latest"
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view contrapunkt-latest > /dev/null 2>&1 || gh release create contrapunkt-latest --latest=false --title "Contrapunkt – neuester Build" --notes "$NOTES" --target "$GITHUB_SHA" || true
+          gh release upload contrapunkt-latest Contrapunkt-Windows.zip --clobber
+          gh release edit contrapunkt-latest --notes "$NOTES"

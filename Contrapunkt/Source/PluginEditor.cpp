@@ -731,7 +731,7 @@ void SlotBar::resized()
 //==============================================================================
 // SettingsPage
 //==============================================================================
-static juce::String u8 (const char* s) { return juce::String (juce::CharPointer_UTF8 (s)); }
+static juce::String utf8 (const char* s) { return juce::String (juce::CharPointer_UTF8 (s)); }
 
 SettingsPage::SettingsPage (ContrapunktProcessor& p) : proc (p)
 {
@@ -742,12 +742,23 @@ SettingsPage::SettingsPage (ContrapunktProcessor& p) : proc (p)
     help.setColour (juce::Label::textColourId, dimText);
     help.setJustificationType (juce::Justification::topLeft);
     help.setFont (juce::FontOptions (14.0f));
-    help.setText (u8 (
+    help.setText (utf8 (
+       #if JUCE_WINDOWS
+        "Virtuellen MIDI-Port einrichten (einmalig)\n"
+        "1.  Das kostenlose Programm \"loopMIDI\" (Tobias Erichsen) installieren und starten.\n"
+        "2.  In loopMIDI mit \"+\" einen Port anlegen, z. B. \"Contrapunkt\".\n"
+        "3.  Hier diesen Port als MIDI-Ausgang w\xc3\xa4hlen (vorher \"Neu suchen\").\n"
+        "4.  Ableton: Einstellungen > Link/Tempo/MIDI > beim Eingang des loopMIDI-Ports \"Track\" aktivieren.\n"
+        "5.  Neue MIDI-Spur: \"MIDI From\" = loopMIDI-Port, Kanal 1-4 = Playhead 1-4, Monitor = In.\n\n"
+        "Einfacher geht es oft ohne loopMIDI: In Ableton auf einer zweiten Spur \"MIDI From\" = Contrapunkt-Spur\n"
+        "und darunter \"Contrapunkt\" w\xc3\xa4hlen (nur mit der VST3-Version).\n\n"
+       #else
         "IAC-Treiber einrichten (einmalig)\n"
         "1.  Audio-MIDI-Setup \xc3\xb6""ffnen > Fenster > MIDI-Studio > IAC-Treiber > \"Ger\xc3\xa4t ist online\".\n"
         "2.  Hier den IAC-Bus als MIDI-Ausgang w\xc3\xa4hlen.\n"
         "3.  Ableton: Einstellungen > Link/Tempo/MIDI > beim Eingang \"IAC-Treiber\" \"Track\" aktivieren.\n"
         "4.  Neue MIDI-Spur: \"MIDI From\" = IAC-Treiber, Kanal 1-4 = Playhead 1-4, Monitor = In.\n\n"
+       #endif
         "Solange ein externer Ausgang aktiv ist, sind der eingebaute Synth, der MIDI-Ausgang an die DAW\n"
         "und die Transposition per MIDI-Taste pausiert."), juce::dontSendNotification);
 
@@ -770,7 +781,7 @@ void SettingsPage::refresh()
     outputs.clear (juce::dontSendNotification);
     outputs.addItem ("Intern (DAW + eingebauter Synth)", 1);
    #if JUCE_MAC || JUCE_LINUX
-    outputs.addItem (u8 ("Virtueller Port \"Contrapunkt Out\""), 2);
+    outputs.addItem (utf8 ("Virtueller Port \"Contrapunkt Out\""), 2);
    #endif
     const auto current = proc.getMidiOutputId();
     int selected = current.isEmpty() ? 1 : current == ContrapunktProcessor::kVirtualPortId ? 2 : 0;
@@ -798,7 +809,7 @@ void SettingsPage::updateStatus()
     juce::String text;
     if (external)                              text = "Aktiv: MIDI geht an " + proc.getMidiOutputName();
     else if (proc.getMidiOutputId().isEmpty()) text = "Aktiv: intern";
-    else                                       text = u8 ("Nicht verf\xc3\xbcgbar: ") + proc.getMidiOutputName() + " (es wird intern gespielt)";
+    else                                       text = utf8 ("Nicht verf\xc3\xbcgbar: ") + proc.getMidiOutputName() + " (es wird intern gespielt)";
     status.setText (text, juce::dontSendNotification);
     test.setEnabled (external);
 }
@@ -913,7 +924,13 @@ ContrapunktEditor::ContrapunktEditor (ContrapunktProcessor& p)
     }
     tabHeads.setToggleState (true, juce::dontSendNotification);
 
-    setupBtn.setTooltip ("Einstellungen: MIDI-Ausgang (intern / IAC-Treiber)");
+    setupBtn.setTooltip (
+       #if JUCE_WINDOWS
+        "Einstellungen: MIDI-Ausgang (intern / loopMIDI-Port)"
+       #else
+        "Einstellungen: MIDI-Ausgang (intern / IAC-Treiber)"
+       #endif
+        );
     setupBtn.setColour (juce::TextButton::buttonOnColourId, headColours[1].darker (0.45f));
     setupBtn.onClick = [this] { settings.refresh(); settings.setVisible (true); settings.toFront (true); };
     addAndMakeVisible (setupBtn);
