@@ -1,6 +1,6 @@
 # VIERKLANG – vierstimmiger Hybrid-Synth (AU/VST3)
 
-Polyphoner Synthesizer für den Mac (Apple Silicon und Intel). Der Aufbau orientiert sich am Korg minilogue xd: zwei VCOs, ein dritter digitaler Oszillator, 2-Pol-Multimode-Filter, drei Effekte gleichzeitig, 16-Step-Sequencer mit vier Motion-Spuren. Klangmodelle, Oberfläche, Name und Presets sind eigenständig; es besteht keine Verbindung zu Korg.
+Polyphoner Synthesizer für Mac (Apple Silicon und Intel) und Windows 10/11 (64 Bit). Der Aufbau orientiert sich am Korg minilogue xd: zwei VCOs, ein dritter digitaler Oszillator, 2-Pol-Multimode-Filter, drei Effekte gleichzeitig, 16-Step-Sequencer mit vier Motion-Spuren. Klangmodelle, Oberfläche, Name und Presets sind eigenständig; es besteht keine Verbindung zu Korg.
 
 ![VIERKLANG](docs/screenshot.png)
 ![Sequencer](docs/sequencer.png)

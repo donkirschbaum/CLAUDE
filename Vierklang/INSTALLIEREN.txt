@@ -12,6 +12,22 @@ VIERKLANG – Installation auf dem Mac
 4. Plug-Ins > donkirschbaum > VIERKLANG auf eine MIDI-Spur ziehen.
 
 
+
+VIERKLANG – Installation unter Windows (10 und 11, 64 Bit)
+=========================================================
+
+1. ZIP entpacken (Rechtsklick > Alle extrahieren), nicht direkt aus dem ZIP starten.
+2. Doppelklick auf "Install.bat" und die Admin-Abfrage bestätigen.
+   Das Skript kopiert VIERKLANG.vst3 nach C:\Program Files\Common Files\VST3
+   und die Standalone-App nach C:\Program Files\VIERKLANG (mit Startmenü-Eintrag).
+   Meldet Windows SmartScreen "Der Computer wurde geschützt": Weitere Informationen >
+   Trotzdem ausführen (das Plugin ist nicht signiert).
+   Ohne Skript: den Ordner VIERKLANG.vst3 selbst nach C:\Program Files\Common Files\VST3 kopieren.
+3. Ableton Live: Einstellungen > Plug-Ins > "VST3-Plug-In-Systemordner verwenden" einschalten > Neu scannen.
+4. Plug-Ins > donkirschbaum > VIERKLANG auf eine MIDI-Spur ziehen.
+Eigene Presets unter Windows: %APPDATA%\VIERKLANG\Presets
+
+
 Eigene minilogue-xd-Klänge laden
 --------------------------------
 "Import" klicken (oder Dateien aufs Fenster ziehen) und .mnlgxdprog oder

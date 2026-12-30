@@ -38,6 +38,9 @@ juce_add_plugin(Vierklang
 
 target_sources(Vierklang PRIVATE Source/PluginProcessor.cpp Source/PluginEditor.cpp)
 target_include_directories(Vierklang PRIVATE Source)
+if(MSVC)
+  target_compile_options(Vierklang PRIVATE /utf-8 /bigobj)
+endif()
 target_compile_definitions(Vierklang PUBLIC
   JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_DISPLAY_SPLASH_SCREEN=0)
 target_link_libraries(Vierklang
@@ -49,6 +52,9 @@ if(VK_TESTS)
   juce_add_console_app(VierklangTest PRODUCT_NAME "VierklangTest")
   target_sources(VierklangTest PRIVATE Tests/PluginTest.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
   target_include_directories(VierklangTest PRIVATE Source)
+  if(MSVC)
+    target_compile_options(VierklangTest PRIVATE /utf-8 /bigobj)
+  endif()
   target_compile_definitions(VierklangTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 JucePlugin_Name="VIERKLANG")
   target_link_libraries(VierklangTest PRIVATE juce::juce_audio_utils juce::juce_recommended_config_flags)
 endif()

@@ -1,4 +1,4 @@
-name: Build VIERKLANG macOS (AU + VST3)
+name: Build VIERKLANG macOS + Windows (AU + VST3)
 
 on:
   push:
@@ -61,10 +61,59 @@ jobs:
           name: VIERKLANG-macOS
           path: Vierklang/VIERKLANG-macOS.zip
 
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: Vierklang
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure (x64, MSVC)
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64 -DVK_FORMATS="VST3;Standalone"
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+
+      - name: Package
+        run: |
+          A="build/Vierklang_artefacts/Release"
+          D="dist/VIERKLANG-Windows"
+          mkdir -p "$D"
+          cp -R "$A/VST3/VIERKLANG.vst3" "$D/"
+          cp "$A/Standalone/VIERKLANG.exe" "$D/"
+          cp packaging/Install.bat INSTALLIEREN.txt "$D/"
+          ls -R "$D" | head -30
+          cd dist && 7z a -tzip ../VIERKLANG-Windows.zip VIERKLANG-Windows > /dev/null
+
+      - name: Validate VST3 (pluginval)
+        continue-on-error: true
+        run: |
+          curl -sL -o pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
+          7z x -y pv.zip > /dev/null
+          ./pluginval.exe --strictness-level 5 --skip-gui-tests --validate "$PWD/dist/VIERKLANG-Windows/VIERKLANG.vst3"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VIERKLANG-Windows
+          path: Vierklang/VIERKLANG-Windows.zip
+
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: [build, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dl
+          merge-multiple: true
+
       - name: Publish as release "vierklang-latest"
-        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
+          ls -la dl
           gh release delete vierklang-latest --yes --cleanup-tag || true
-          gh release create vierklang-latest VIERKLANG-macOS.zip --latest=false --title "VIERKLANG – neuester Build" --notes "Vierstimmiger Hybrid-Synth mit Sequencer, 128 Presets und Import eigener mnlgxd-Dateien (VST3 + AU + Standalone, Apple Silicon und Intel). Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: ZIP entpacken, Rechtsklick auf Install.command > Öffnen (siehe INSTALLIEREN.txt)." --target "$GITHUB_SHA"
+          gh release create vierklang-latest dl/VIERKLANG-macOS.zip dl/VIERKLANG-Windows.zip --latest=false --title "VIERKLANG – neuester Build" --notes "Vierstimmiger Hybrid-Synth mit Sequencer, 328 Presets mit eigenen Sequenzen und Import eigener mnlgxd-Dateien. macOS: VST3 + AU + Standalone (Apple Silicon und Intel), Installation per Install.command. Windows 10/11 (64 Bit): VST3 + Standalone, Installation per Install.bat. Automatisch gebaut aus ${GITHUB_SHA::7}. Details in INSTALLIEREN.txt." --target "$GITHUB_SHA"
