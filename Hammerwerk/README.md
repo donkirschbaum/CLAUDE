@@ -1,8 +1,8 @@
 # HAMMERWERK
 
-Drum-Maschine mit 12 Spuren, analog modellierten Stimmen, Samples und Step-Sequencer mit Parameter-Locks. VST3, AU und Standalone für macOS (Apple Silicon und Intel) sowie eine Browser-Version mit demselben Klangkern.
+Drum-Maschine mit 12 Spuren, analog modellierten Stimmen, Samples und Step-Sequencer mit Parameter-Locks. VST3, AU und Standalone für macOS (Apple Silicon und Intel) VST3 und Standalone für Windows (64 Bit), sowie eine Browser-Version mit demselben Klangkern.
 
-**Download:** [HAMMERWERK-macOS.zip](https://github.com/donkirschbaum/CLAUDE/releases/download/hammerwerk-latest/HAMMERWERK-macOS.zip) · [HAMMERWERK-Web.html](https://github.com/donkirschbaum/CLAUDE/releases/download/hammerwerk-latest/HAMMERWERK-Web.html)
+**Download:** [HAMMERWERK-macOS.zip](https://github.com/donkirschbaum/CLAUDE/releases/download/hammerwerk-latest/HAMMERWERK-macOS.zip) · [HAMMERWERK-Windows.zip](https://github.com/donkirschbaum/CLAUDE/releases/download/hammerwerk-latest/HAMMERWERK-Windows.zip) · [HAMMERWERK-Web.html](https://github.com/donkirschbaum/CLAUDE/releases/download/hammerwerk-latest/HAMMERWERK-Web.html)
 
 ![HAMMERWERK](docs/screenshot.png)
 
@@ -13,7 +13,7 @@ Drum-Maschine mit 12 Spuren, analog modellierten Stimmen, Samples und Step-Seque
 - **Summe:** Delay, Hall, Verzerrer, Kompressor, FX-LFO und eigene FX-Spur mit Locks
 - **DAW:** Host-Sync, Summe und 12 Einzelausgänge, 499 automatisierbare Parameter, Export als WAV, Einzelspuren und MIDI
 
-Bedienung und Installation: [INSTALLIEREN.txt](INSTALLIEREN.txt)
+Bedienung und Installation: [Mac](INSTALLIEREN.txt), [Windows](packaging/INSTALLIEREN-Windows.txt)
 
 ## Aufbau
 - `Source/Engine.h`, `Source/Samples.h` – Klangkern und berechnete Samples (C++17, ohne JUCE)
