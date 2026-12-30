@@ -55,8 +55,53 @@ jobs:
           name: ShakerLab-macOS
           path: ShakerLab-macOS.zip
 
-      - name: Publish GitHub release
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/shaker-lab' || startsWith(github.ref, 'refs/tags/shaker-lab-v'))
+  windows:
+    name: Windows (VST3 + Standalone)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Configure
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64
+
+      - name: Build
+        run: cmake --build build --config Release --target ShakerLab_VST3 ShakerLab_Standalone -- /m /verbosity:minimal
+
+      - name: Validate with pluginval
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pluginval.zip
+          Expand-Archive pluginval.zip -DestinationPath pluginval
+          $pv = Get-ChildItem pluginval -Recurse -Filter pluginval.exe | Select-Object -First 1
+          & $pv.FullName --strictness-level 8 --validate-in-process --skip-gui-tests "build/ShakerLab_artefacts/Release/VST3/Shaker Lab.vst3"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item -Recurse "build/ShakerLab_artefacts/Release/VST3/Shaker Lab.vst3" dist/
+          Copy-Item "build/ShakerLab_artefacts/Release/Standalone/Shaker Lab.exe" dist/
+          Copy-Item tools/Installieren.bat dist/
+          Copy-Item README.md dist/
+          Compress-Archive -Path dist/* -DestinationPath ShakerLab-Windows.zip
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: ShakerLab-Windows
+          path: ShakerLab-Windows.zip
+
+  release:
+    name: GitHub Release (macOS + Windows)
+    needs: [macos, windows]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/shaker-lab' || startsWith(github.ref, 'refs/tags/shaker-lab-v'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -65,12 +110,12 @@ jobs:
           else
             TAG="shaker-lab-v1.0.${GITHUB_RUN_NUMBER}"
           fi
-          gh release create "${TAG}" ShakerLab-macOS.zip \
+          gh release create "${TAG}" artifacts/ShakerLab-macOS.zip artifacts/ShakerLab-Windows.zip \
             --repo "${GITHUB_REPOSITORY}" \
             --target "${GITHUB_SHA}" \
             --latest=false \
             --title "Shaker Lab ${TAG#shaker-lab-}" \
-            --notes "Fertiges Plugin für macOS (Universal: Apple Silicon + Intel): VST3, AU und Standalone-App. ZIP entpacken, Installieren.command per Rechtsklick → Öffnen starten, Ableton neu starten. Details im README."
+            --notes "macOS (Universal: Apple Silicon + Intel): VST3, AU, Standalone – ShakerLab-macOS.zip, Installieren.command per Rechtsklick → Öffnen. Windows (64 Bit): VST3 + Standalone – ShakerLab-Windows.zip, Installieren.bat doppelklicken. Danach Ableton neu starten. Details im README."
 
   linux:
     name: Linux (VST3 + Engine-Test)

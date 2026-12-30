@@ -9,6 +9,11 @@ project(ShakerLab VERSION 1.0.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# Quelltexte sind UTF-8
+if(MSVC)
+  add_compile_options(/utf-8)
+endif()
+
 # JUCE: lokaler Checkout über -DJUCE_DIR=..., sonst automatisch laden
 if(DEFINED JUCE_DIR)
   add_subdirectory(${JUCE_DIR} JUCE)

@@ -13,6 +13,15 @@
 Manuell geht es auch: die beiden Bundles in die genannten Ordner kopieren und im Terminal
 `xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/"Shaker Lab.vst3" ~/Library/Audio/Plug-Ins/Components/"Shaker Lab.component"` ausführen.
 
+## Download & Installation (Windows)
+
+1. Unter **Releases** die neueste „Shaker Lab“-Version öffnen, `ShakerLab-Windows.zip` herunterladen und entpacken (Rechtsklick → *Alle extrahieren*).
+2. **`Installieren.bat` doppelklicken** und die Administrator-Abfrage bestätigen. Falls Windows SmartScreen warnt: *Weitere Informationen → Trotzdem ausführen* (das Plugin ist nicht mit einem kostenpflichtigen Zertifikat signiert).
+   Das Skript kopiert `Shaker Lab.vst3` nach `C:\Program Files\Common Files\VST3`.
+3. Ableton neu starten. Falls das Plugin fehlt: *Optionen → Einstellungen → Plug-Ins →* „VST3-Plug-In-Systemordner verwenden“ einschalten und **Neu scannen**.
+
+Manuell geht es auch: den Ordner `Shaker Lab.vst3` nach `C:\Program Files\Common Files\VST3` kopieren. `Shaker Lab.exe` ist die Standalone-App zum Ausprobieren ohne DAW.
+
 ## Bedienung
 
 - **Ableton-Transport** startet und stoppt den Sequencer, das Tempo kommt vom Projekt. Ohne laufenden Host spielt der **Play**-Knopf mit dem internen Tempo (zum Ausprobieren).
