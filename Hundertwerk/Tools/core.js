@@ -1,0 +1,12 @@
+// WASM wrapper for Node and browser
+class Kern{constructor(mod,sr){const e=()=>0;this.x=new WebAssembly.Instance(mod,{wasi_snapshot_preview1:{fd_close:e,fd_seek:e,fd_write:e}}).exports;if(this.x._initialize)this.x._initialize();this.x.init(sr);this.a=this.x.outl();this.b=this.x.outr()}
+ load(t,keep){const p=this.x.text(t.length),m=new Uint8Array(this.x.memory.buffer);for(let i=0;i<t.length;i++)m[p+i]=t.charCodeAt(i)&127;const ok=this.x.load(keep?1:0);if(ok)this.x.bpm(+t.slice(4).split('\n')[0]);return ok}
+ run(L,R,n){n=n||L.length;this.x.run(n);const b=this.x.memory.buffer;L.set(new Float32Array(b,this.a,n));R.set(new Float32Array(b,this.b,n))}
+ meters(){const p=this.x.meters(),b=this.x.memory.buffer,n=new Float32Array(b,p,1)[0];return Array.from(new Float32Array(b,p,n))}
+ render(t,sec,sr){this.load(t,0);this.x.transport(0);this.x.transport(1);const N=Math.floor(sec*sr/1024)*1024,L=new Float32Array(N),R=new Float32Array(N);for(let i=0;i<N;i+=1024)this.run(L.subarray(i,i+1024),R.subarray(i,i+1024),1024);return[L,R]}}
+// Readings: level, peak, band shares, movement
+function measure(L,R,sr){let s=0,pk=0,lo=0,mi=0,hi=0,a=0,b=0,dc=0,bad=0,sd=0;const ka=1-Math.exp(-6.283*140/sr),kb=1-Math.exp(-6.283*2500/sr),W=Math.floor(sr*.03),env=[];let e=0;for(let i=0;i<L.length;i++){const l=L[i],r=R[i],x=(l+r)*.5;if(!(Math.abs(l)<4)||!(Math.abs(r)<4))bad++;s+=(l*l+r*r)*.5;sd+=(l-r)*(l-r)*.25;pk=Math.max(pk,Math.abs(l),Math.abs(r));dc+=x;a+=(x-a)*ka;b+=(x-b)*kb;lo+=a*a;mi+=(b-a)*(b-a);hi+=(x-b)*(x-b);e+=x*x;if(i%W===W-1){env.push(Math.sqrt(e/W));e=0}}const n=L.length,t=lo+mi+hi+1e-12,mean=env.reduce((p,q)=>p+q,0)/env.length;let fl=0;for(let i=1;i<env.length;i++)fl+=Math.max(0,env[i]-env[i-1]);return{rms:Math.sqrt(s/n),pk,lo:lo/t,mi:mi/t,hi:hi/t,side:sd/s,dc:Math.abs(dc/n),bad,flux:fl/env.length/(mean+1e-9),env}}
+// Match the level; returns null when a patch is not usable
+const TARGET=.19;
+function tune(k,P,sr,toText){const mx=P.mods.find(m=>m.k==='console');if(!mx)return null;for(let i=0;i<3;i++){const bars=240/P.bpm,[L,R]=k.render(toText(P),bars*4,sr),m=measure(L.subarray(Math.floor(bars*sr)),R.subarray(Math.floor(bars*sr)),sr);if(m.bad||!(m.rms>.004)||m.dc>.02)return null;const g=TARGET/m.rms;if(Math.abs(Math.log2(g))<.12||i===2){return m.lo>.3&&m.lo<.97&&m.hi>.002&&m.hi<.3&&m.flux>.08&&Math.abs(Math.log2(g))<.6?m:null}mx.p[0]=+Math.min(1,Math.max(.1,mx.p[0]*Math.sqrt(g))).toFixed(4)}}
+if(typeof module!=='undefined')module.exports={Kern,measure,tune,TARGET};

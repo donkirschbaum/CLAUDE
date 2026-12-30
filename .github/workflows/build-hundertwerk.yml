@@ -1,0 +1,73 @@
+name: Build HUNDERTWERK macOS (AU + VST3)
+
+on:
+  push:
+    paths:
+      - 'Hundertwerk/**'
+      - '.github/workflows/build-hundertwerk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15-intel   # builds universal
+    defaults:
+      run:
+        working-directory: Hundertwerk
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Engine test
+        run: clang++ -std=c++17 -O3 -ffast-math -fno-finite-math-only -ISource Tests/EngineTest.cpp -o engine-test && ./engine-test
+
+      - name: "Configure (universal arm64 + x86_64)"
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DHW_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --config Release -j 4
+
+      - name: Plugin test
+        run: $(find build -name HundertwerkTest -type f -perm -u+x | head -1)
+
+      - name: Package (ad-hoc signed)
+        run: |
+          A="build/Hundertwerk_artefacts/Release"
+          D="dist/HUNDERTWERK-macOS"
+          mkdir -p "$D"
+          cp -R "$A/VST3/HUNDERTWERK.vst3" "$A/AU/HUNDERTWERK.component" "$A/Standalone/HUNDERTWERK.app" "$D/"
+          codesign --force --deep -s - "$D/HUNDERTWERK.vst3" "$D/HUNDERTWERK.component" "$D/HUNDERTWERK.app"
+          cp packaging/Install.command INSTALL.txt "$D/"
+          chmod +x "$D/Install.command"
+          lipo -info "$D/HUNDERTWERK.vst3/Contents/MacOS/HUNDERTWERK"
+          cp Web/index.html HUNDERTWERK-Web.html
+          cp Web/index.html "$D/HUNDERTWERK-Web.html"
+          cd dist && ditto -c -k --keepParent HUNDERTWERK-macOS ../HUNDERTWERK-macOS.zip
+
+      - name: Validate VST3 (pluginval)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/pluginval.zip" https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          ditto -x -k "$RUNNER_TEMP/pluginval.zip" "$RUNNER_TEMP"
+          "$RUNNER_TEMP/pluginval.app/Contents/MacOS/pluginval" --strictness-level 6 --validate-in-process --validate "$PWD/dist/HUNDERTWERK-macOS/HUNDERTWERK.vst3"
+
+      - name: Validate Audio Unit (auval)
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "dist/HUNDERTWERK-macOS/HUNDERTWERK.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 2
+          auval -v aumu Hndw Dnkb
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HUNDERTWERK-macOS
+          path: Hundertwerk/HUNDERTWERK-macOS.zip
+
+      - name: Publish as release "hundertwerk-latest"
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete hundertwerk-latest --yes --cleanup-tag || true
+          gh release create hundertwerk-latest HUNDERTWERK-macOS.zip HUNDERTWERK-Web.html --latest=false --title "HUNDERTWERK – latest build" --notes "Modular rack in the manner of the 100 series: 28 modules plus console, freely patchable, 192 fully patched presets (House, Dub, Techno, Tech House, Tribal, Rominimal), RANDOM racks, HOST sync, audio and MIDI export. HUNDERTWERK-macOS.zip: VST3 + AU + standalone (Apple Silicon and Intel) and the browser version. HUNDERTWERK-Web.html: browser version only. Built from ${GITHUB_SHA::7}. Installation: unzip, right-click Install.command > Open (see INSTALL.txt)." --target "$GITHUB_SHA"
