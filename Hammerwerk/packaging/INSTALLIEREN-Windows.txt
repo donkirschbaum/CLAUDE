@@ -1,0 +1,47 @@
+HAMMERWERK - Installation unter Windows (10/11, 64 Bit)
+========================================================
+
+1. Zuerst die ganze ZIP entpacken (Rechtsklick > Alle extrahieren).
+2. "Install.bat" doppelklicken und die Admin-Abfrage bestätigen. Sie kopiert
+   HAMMERWERK.vst3 nach C:\Program Files\Common Files\VST3. Du kannst den Ordner
+   HAMMERWERK.vst3 auch selbst dorthin kopieren.
+   Die Dateien sind nicht signiert. Meldet sich SmartScreen:
+   Weitere Informationen > Trotzdem ausführen.
+3. In der DAW die Plug-ins neu scannen. In Ableton Live:
+   Einstellungen > Plug-Ins > VST3-Systemordner einschalten > Neu scannen.
+4. HAMMERWERK auf eine MIDI-Spur ziehen (Hersteller: donkirschbaum).
+
+Ohne DAW: HAMMERWERK.exe starten. Im Browser: HAMMERWERK-Web.html doppelklicken.
+
+Fenster bleibt leer? Die Microsoft Edge WebView2 Runtime installieren (in
+Windows 11 und den meisten Windows-10-Systemen schon enthalten):
+https://developer.microsoft.com/microsoft-edge/webview2/
+
+Bedienung
+---------
+Kitname          öffnet die Kitliste; auch "Nur Klänge" oder "Nur Patterns" ladbar
+Regler           ziehen; Shift = fein; Doppelklick = Grundwert
+Steps            tippen = setzen oder löschen, ziehen = malen, rot = betont
+Parameter-Lock   Step lange drücken oder rechts klicken, dann oben Regler drehen
+                 gelbe Ecke = Lock, gelber Punkt = Bedingung oder Wirbel
+Aufnahme         Pads spielen; Reglerfahrten werden zu Locks
+Pads             Spielen, Töne, Szenen, Makros (drücken und hochziehen), Stumm
+Zuweisen         bei Szenen und Makros: Pad wählen, dann Regler drehen
+FX               unterste Zeile: Delay, Hall, Verzerrer, Kompressor, auch mit Locks
+Kette            einschalten und Patterns der Reihe nach antippen
+Laden            eigene Audiodatei auf die Spur legen (bis 20 Sekunden)
+Export           WAV, 12 Einzelspuren, MIDI unter Musik\Hammerwerk
+Tasten           Leertaste Start/Stopp; 1234 / QWER / ASDF = Pads; Strg+Z
+
+In der DAW
+----------
+Start und Tempo  kommen von der DAW. Abschaltbar in der FX-Zeile: "DAW-Sync".
+MIDI             Noten 36 bis 47 spielen Spur 1 bis 12. Auf MIDI-Kanal 2 bis 13
+                 spielst du Spur 1 bis 12 melodisch, Note 60 = Originaltonhöhe.
+Einzelausgänge   12 Stereo-Ausgänge neben der Summe, dort trocken (ohne Summen-FX)
+
+Kein Ton?
+---------
+Browser          "Ton einschalten" antippen und Start drücken. Beim iPhone den
+                 Stummschalter lösen.
+Standalone-App   Options > Audio/MIDI Settings: richtigen Ausgang wählen.

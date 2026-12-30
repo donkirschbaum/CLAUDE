@@ -9,8 +9,17 @@ juce::File HammerwerkEditor::userFile()
    #endif
     return d.getChildFile ("HAMMERWERK").getChildFile ("Eigene.json");
 }
+// Windows zeigt die Oberflaeche mit WebView2; das braucht einen beschreibbaren Ordner
+static juce::WebBrowserComponent::Options webOptions()
+{
+    juce::WebBrowserComponent::Options o;
+   #if JUCE_WINDOWS
+    o = o.withBackend (juce::WebBrowserComponent::Options::Backend::webview2).withWinWebView2Options (juce::WebBrowserComponent::Options::WinWebView2 {}.withUserDataFolder (juce::File::getSpecialLocation (juce::File::windowsLocalAppData).getChildFile ("HAMMERWERK").getChildFile ("WebView2")).withStatusBarDisabled().withBackgroundColour (juce::Colour (0xff5d7050)));
+   #endif
+    return o;
+}
 HammerwerkEditor::HammerwerkEditor (HammerwerkProcessor& p) : AudioProcessorEditor (p), proc (p),
-    web (juce::WebBrowserComponent::Options {}.withNativeIntegrationEnabled().withEventListener ("ui", [this] (const juce::var& v) { event (v); })
+    web (webOptions().withNativeIntegrationEnabled().withEventListener ("ui", [this] (const juce::var& v) { event (v); })
         .withResourceProvider ([] (const juce::String& path) -> std::optional<juce::WebBrowserComponent::Resource>
         {
             if (path != "/" && path != "/index.html") return std::nullopt; const auto* b = reinterpret_cast<const std::byte*> (BinaryData::index_html);

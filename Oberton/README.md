@@ -1,6 +1,6 @@
 # OBERTON
 
-FM-Groovebox mit 16 Spuren. Browser-Version und Mac-Plugin (VST3, AU, Standalone) teilen sich Klangkern, Presets und Oberfläche. Eigenständige Entwicklung im Geist moderner FM-Grooveboxen: Klangkern, Oberfläche, Sounds und Grooves sind neu geschrieben, es besteht keine Verbindung zu einem Hersteller.
+FM-Groovebox mit 16 Spuren. Browser-Version und Plugin für Mac (VST3, AU, Standalone) und Windows (VST3, Standalone) teilen sich Klangkern, Presets und Oberfläche. Eigenständige Entwicklung im Geist moderner FM-Grooveboxen: Klangkern, Oberfläche, Sounds und Grooves sind neu geschrieben, es besteht keine Verbindung zu einem Hersteller.
 
 ![Oberton](docs/screenshot.png)
 
@@ -11,7 +11,8 @@ FM-Groovebox mit 16 Spuren. Browser-Version und Mac-Plugin (VST3, AU, Standalone
 - **1050 Sounds** in 21 Kategorien, **128 Grooves** in 16 Stilen, pegelgleich gemessen, dazu eigene und gewürfelte
 
 ## Bekommen
-- **Mac**: Release [`oberton-latest`](https://github.com/donkirschbaum/CLAUDE/releases/tag/oberton-latest), dann `INSTALLIEREN.txt` folgen
+- **Mac**: [OBERTON-macOS.zip](https://github.com/donkirschbaum/CLAUDE/releases/download/oberton-latest/OBERTON-macOS.zip), dann `INSTALLIEREN.txt` folgen
+- **Windows** (64 Bit): [OBERTON-Windows.zip](https://github.com/donkirschbaum/CLAUDE/releases/download/oberton-latest/OBERTON-Windows.zip), dann `Install.bat` starten
 - **Browser**: `OBERTON-Web.html` aus demselben Release laden und öffnen
 
 ## Aufbau

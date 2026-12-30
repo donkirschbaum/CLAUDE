@@ -20,7 +20,13 @@ ExportBar::ExportBar (KreuzProcessor& p) : proc (p)
     for (auto& t : temp) t = juce::File::createTempFile ("wav");
     for (int b : { 1, 2, 4, 8 }) bars.addItem (juce::String (b) + (b == 1 ? " Takt" : " Takte"), b); bars.setSelectedId (4, juce::dontSendNotification);
     bars.setColour (juce::ComboBox::backgroundColourId, key); bars.setColour (juce::ComboBox::outlineColourId, key); bars.setColour (juce::ComboBox::textColourId, light); addAndMakeVisible (bars);
-    show.setButtonText ("Im Finder zeigen"); show.setColour (juce::TextButton::buttonColourId, key); show.setColour (juce::TextButton::textColourOffId, light); addAndMakeVisible (show);
+    show.setButtonText (
+       #if JUCE_WINDOWS
+        "Im Explorer zeigen"
+       #else
+        "Im Finder zeigen"
+       #endif
+        ); show.setColour (juce::TextButton::buttonColourId, key); show.setColour (juce::TextButton::textColourOffId, light); addAndMakeVisible (show);
     show.onClick = [this] { if (state == 2) { juce::File f; for (size_t i = 0; i < 9; ++i) if (used[i]) f = save (i); f.revealToUser(); } };
     for (size_t i = 0; i < 9; ++i) { tile[i].main = i == 0; tile[i].file = [this, i] { return save (i); }; addAndMakeVisible (tile[i]); }
 }
@@ -53,10 +59,19 @@ juce::File KreuzEditor::folder()
     d = d.getChildFile ("KREUZBLENDE").getChildFile ("Projekte"); d.createDirectory(); return d;
 }
 
+// Windows zeigt die Oberflaeche mit WebView2, das einen beschreibbaren Ordner braucht
+static juce::WebBrowserComponent::Options webOptions()
+{
+    juce::WebBrowserComponent::Options o;
+   #if JUCE_WINDOWS
+    o = o.withBackend (juce::WebBrowserComponent::Options::Backend::webview2).withWinWebView2Options (juce::WebBrowserComponent::Options::WinWebView2 {}.withUserDataFolder (juce::File::getSpecialLocation (juce::File::windowsLocalAppData).getChildFile ("KREUZBLENDE").getChildFile ("WebView2")).withStatusBarDisabled().withBackgroundColour (juce::Colour (0xff14212a)));
+   #endif
+    return o;
+}
+
 KreuzEditor::KreuzEditor (KreuzProcessor& p)
     : AudioProcessorEditor (p), proc (p),
-      web (juce::WebBrowserComponent::Options {}
-               .withBackend (juce::WebBrowserComponent::Options::Backend::defaultBackend)
+      web (webOptions()
                .withNativeIntegrationEnabled()
                .withEventListener ("ui", [this] (const juce::var& v) { event (v); })
                .withResourceProvider ([] (const juce::String& path) -> std::optional<juce::WebBrowserComponent::Resource>
@@ -102,7 +117,7 @@ void KreuzEditor::event (const juce::var& e)
     if (c[0] == 'h') { const auto t = juce::StringArray::fromTokens (juce::String (c), " ", ""); const int i = t[1].getIntValue(); if (i >= 0 && i < KreuzProcessor::kHost) setHost (i, t[2].getFloatValue()); }
     else if (c[0] == 'c') { if (c.back() == '1' && ! proc.haveHost) reply ("{\"err\":\"Keine DAW mit Tempo gefunden\"}"); else proc.hostSync = c.back() == '1'; }
     else if (c[0] == 'p') { if (proc.hostSync && proc.haveHost) reply ("{\"err\":\"Host ist an: Start und Stop kommen aus der DAW\"}"); else proc.playWanted = c.back() == '1'; }
-    else reply (proc.exec (c));
+    else { if (c[0] == 'w') drawn = true; reply (proc.exec (c)); }
 }
 void KreuzEditor::timerCallback()
 {

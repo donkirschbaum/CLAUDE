@@ -1,6 +1,15 @@
 #include "PluginEditor.h"
 #include "BinaryData.h"
 using namespace ob;
+// Windows zeigt die Oberfläche mit WebView2, das einen beschreibbaren Ordner braucht
+static juce::WebBrowserComponent::Options webOptions()
+{
+    juce::WebBrowserComponent::Options o;
+   #if JUCE_WINDOWS
+    o = o.withBackend (juce::WebBrowserComponent::Options::Backend::webview2).withWinWebView2Options (juce::WebBrowserComponent::Options::WinWebView2 {}.withUserDataFolder (juce::File::getSpecialLocation (juce::File::windowsLocalAppData).getChildFile ("OBERTON").getChildFile ("WebView2")).withStatusBarDisabled().withBackgroundColour (juce::Colour (0xff0f3a3c)));
+   #endif
+    return o;
+}
 juce::File ObertonEditor::userFile()
 {
     auto d = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory);
@@ -11,8 +20,7 @@ juce::File ObertonEditor::userFile()
 }
 ObertonEditor::ObertonEditor (ObertonProcessor& p)
     : AudioProcessorEditor (p), proc (p),
-      web (juce::WebBrowserComponent::Options {}
-               .withBackend (juce::WebBrowserComponent::Options::Backend::defaultBackend)
+      web (webOptions()
                .withNativeIntegrationEnabled()
                .withEventListener ("ui", [this] (const juce::var& v) { event (v); })
                .withResourceProvider ([] (const juce::String& path) -> std::optional<juce::WebBrowserComponent::Resource>

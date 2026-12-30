@@ -1,4 +1,4 @@
-name: Build OBERTON macOS (AU + VST3)
+name: Build OBERTON macOS + Windows
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  macos:
     runs-on: macos-latest
     defaults:
       run:
@@ -56,12 +56,87 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: OBERTON-macOS
-          path: Oberton/OBERTON-macOS.zip
+          path: |
+            Oberton/OBERTON-macOS.zip
+            Oberton/OBERTON-Web.html
 
+  windows:
+    runs-on: windows-2022
+    defaults:
+      run:
+        working-directory: Oberton
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: WebView2 SDK
+        run: |
+          Invoke-WebRequest https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.3485.44 -OutFile "$env:RUNNER_TEMP/wv2.zip"
+          Expand-Archive "$env:RUNNER_TEMP/wv2.zip" "$env:RUNNER_TEMP/nuget/Microsoft.Web.WebView2.1.0.3485.44"
+
+      - name: Configure (x64)
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64 -DOB_TESTS=ON "-DJUCE_WEBVIEW2_PACKAGE_LOCATION=$($env:RUNNER_TEMP -replace '\\','/')/nuget"
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+
+      - name: Plugin test
+        run: |
+          $t = (Get-ChildItem build -Recurse -Filter ObertonTest.exe | Select-Object -First 1).FullName
+          & $t; if ($LASTEXITCODE) { exit 1 }
+
+      - name: Window test with screenshot
+        run: |
+          $t = (Get-ChildItem build -Recurse -Filter ObertonTest.exe | Select-Object -First 1).FullName
+          $p = Start-Process $t fenster -PassThru -NoNewWindow -RedirectStandardOutput window.log; $null = $p.Handle
+          Start-Sleep 12
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$PWD/window.png")
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); Get-Content window.log; exit 1 }
+          Get-Content window.log; if ($p.ExitCode) { exit 1 }
+
+      - name: Package
+        run: |
+          $d = "dist/OBERTON-Windows"; New-Item -ItemType Directory -Force $d | Out-Null; $a = "build/Oberton_artefacts/Release"
+          Copy-Item -Recurse "$a/VST3/OBERTON.vst3" $d
+          Copy-Item "$a/Standalone/OBERTON.exe", packaging/Install.bat $d
+          Copy-Item packaging/INSTALLIEREN-Windows.txt "$d/INSTALLIEREN.txt"; Copy-Item Web/index.html "$d/OBERTON-Web.html"
+          Compress-Archive $d OBERTON-Windows.zip
+
+      - name: Validate VST3 (pluginval)
+        run: |
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile "$env:RUNNER_TEMP/pluginval.zip"
+          Expand-Archive "$env:RUNNER_TEMP/pluginval.zip" "$env:RUNNER_TEMP/pluginval"
+          $e = (Get-ChildItem "$env:RUNNER_TEMP/pluginval" -Recurse -Filter pluginval.exe | Select-Object -First 1).FullName
+          $p = Start-Process $e "--strictness-level 6 --validate-in-process --validate `"$PWD/dist/OBERTON-Windows/OBERTON.vst3`"" -PassThru -NoNewWindow -RedirectStandardOutput pv.log; $null = $p.Handle
+          $done = $p.WaitForExit(600000); Get-Content pv.log | Select-Object -Last 25; if (-not $done -or $p.ExitCode) { exit 1 }
+
+      - name: Install.bat test
+        run: |
+          "" | cmd /c "dist\OBERTON-Windows\Install.bat"
+          if (-not (Test-Path "C:/Program Files/Common Files/VST3/OBERTON.vst3/Contents/x86_64-win/OBERTON.vst3")) { exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: OBERTON-Windows
+          path: |
+            Oberton/OBERTON-Windows.zip
+            Oberton/window.png
+
+  release: # ein Release für beide Systeme, damit kein Build die Datei des anderen entfernt
+    needs: [macos, windows]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
       - name: Publish as release "oberton-latest"
-        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           gh release delete oberton-latest --yes --cleanup-tag || true
-          gh release create oberton-latest OBERTON-macOS.zip OBERTON-Web.html --latest=false --title "OBERTON – neuester Build" --notes "FM-Groovebox: 16 Spuren, 4 Klangmaschinen, 24 Stimmen, 128-Step-Sequencer mit Locks, 1050 Sounds, 128 Grooves. OBERTON-macOS.zip: VST3 + AU + Standalone (Apple Silicon und Intel). OBERTON-Web.html: Browser-Version. Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: ZIP entpacken, Rechtsklick auf Install.command > Öffnen (siehe INSTALLIEREN.txt)." --target "$GITHUB_SHA"
+          gh release create oberton-latest OBERTON-macOS.zip OBERTON-Windows.zip OBERTON-Web.html --latest=false --title "OBERTON – neuester Build" --notes "FM-Groovebox: 16 Spuren, 4 Klangmaschinen, 24 Stimmen, 128-Step-Sequencer mit Locks, 1050 Sounds, 128 Grooves. OBERTON-macOS.zip: VST3 + AU + Standalone (Apple Silicon und Intel). OBERTON-Windows.zip: VST3 + Standalone (64 Bit). OBERTON-Web.html: Browser-Version. Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: ZIP entpacken, Mac: Rechtsklick auf Install.command > Öffnen, Windows: Doppelklick auf Install.bat (siehe INSTALLIEREN.txt)." --target "$GITHUB_SHA"

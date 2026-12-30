@@ -1,8 +1,8 @@
 # KREUZBLENDE
 
-8-Spur-Performance-Sampler mit Szenen und Crossfader. AU, VST3 und Standalone für macOS, dazu eine Browser-Version.
+8-Spur-Performance-Sampler mit Szenen und Crossfader. AU, VST3 und Standalone für macOS, VST3 und Standalone für Windows, dazu eine Browser-Version.
 
-**[Download für den Mac (ZIP)](https://github.com/donkirschbaum/CLAUDE/releases/download/kreuzblende-latest/KREUZBLENDE-macOS.zip)** | **[Browser-Version (HTML)](https://github.com/donkirschbaum/CLAUDE/releases/download/kreuzblende-latest/KREUZBLENDE-Web.html)**
+**[Download für den Mac (ZIP)](https://github.com/donkirschbaum/CLAUDE/releases/download/kreuzblende-latest/KREUZBLENDE-macOS.zip)** | **[Download für Windows (ZIP)](https://github.com/donkirschbaum/CLAUDE/releases/download/kreuzblende-latest/KREUZBLENDE-Windows.zip)** | **[Browser-Version (HTML)](https://github.com/donkirschbaum/CLAUDE/releases/download/kreuzblende-latest/KREUZBLENDE-Web.html)**
 
 ![KREUZBLENDE](docs/screenshot.png)
 
