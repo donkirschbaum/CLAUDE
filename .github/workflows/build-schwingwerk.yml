@@ -59,6 +59,15 @@ jobs:
             Schwingwerk/SCHWINGWERK-macOS.zip
             Schwingwerk/SCHWINGWERK-Web.html
 
+      - name: Upload to release "schwingwerk-latest"
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view schwingwerk-latest >/dev/null 2>&1 || gh release create schwingwerk-latest --latest=false --title "SCHWINGWERK – neuester Build" --notes "Physical-Modelling-Synthesizer: zwei schwingende Objekte, durch eine Feder gekoppelt. 48 Klaenge, Arpeggiator, Effekte. SCHWINGWERK-macOS.zip: VST3 + AU + Standalone (Apple Silicon und Intel). SCHWINGWERK-Windows.zip: VST3 + Standalone (Windows 10/11, 64 Bit). SCHWINGWERK-Web.html: Browser-Version. Installation: siehe INSTALLIEREN.txt im ZIP." --target "$GITHUB_SHA"
+          gh release upload schwingwerk-latest SCHWINGWERK-macOS.zip SCHWINGWERK-Web.html --clobber
+
   windows:
     runs-on: windows-latest
     defaults:
@@ -107,19 +116,11 @@ jobs:
           name: SCHWINGWERK-Windows
           path: Schwingwerk/SCHWINGWERK-Windows.zip
 
-  release:
-    if: github.ref == 'refs/heads/main'
-    needs: [mac, windows]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          merge-multiple: true
-      - name: Publish as release "schwingwerk-latest"
+      - name: Upload to release "schwingwerk-latest"
+        if: github.ref == 'refs/heads/main'
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
         run: |
-          ls -la
-          gh release delete schwingwerk-latest --yes --cleanup-tag || true
-          gh release create schwingwerk-latest SCHWINGWERK-macOS.zip SCHWINGWERK-Windows.zip SCHWINGWERK-Web.html --latest=false --title "SCHWINGWERK – neuester Build" --notes "Physical-Modelling-Synthesizer: zwei schwingende Objekte, durch eine Feder gekoppelt. 48 Klaenge, Arpeggiator, Effekte. SCHWINGWERK-macOS.zip: VST3 + AU + Standalone (Apple Silicon und Intel). SCHWINGWERK-Windows.zip: VST3 + Standalone (Windows 10/11, 64 Bit). SCHWINGWERK-Web.html: Browser-Version. Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: siehe INSTALLIEREN.txt im ZIP." --target "$GITHUB_SHA"
+          gh release view schwingwerk-latest >/dev/null 2>&1 || gh release create schwingwerk-latest --latest=false --title "SCHWINGWERK – neuester Build" --notes "Physical-Modelling-Synthesizer: zwei schwingende Objekte, durch eine Feder gekoppelt. 48 Klaenge, Arpeggiator, Effekte. SCHWINGWERK-macOS.zip: VST3 + AU + Standalone (Apple Silicon und Intel). SCHWINGWERK-Windows.zip: VST3 + Standalone (Windows 10/11, 64 Bit). SCHWINGWERK-Web.html: Browser-Version. Installation: siehe INSTALLIEREN.txt im ZIP." --target "$GITHUB_SHA"
+          gh release upload schwingwerk-latest SCHWINGWERK-Windows.zip --clobber
