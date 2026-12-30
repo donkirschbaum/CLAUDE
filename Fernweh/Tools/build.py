@@ -5,7 +5,7 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 src = open('../Source/Params.h', encoding='utf-8').read()
 D = [dict(id=a, n=b, lo=float(c.rstrip('f')), hi=float(d.rstrip('f')), d=float(e.rstrip('f')), c=f) for a, b, c, d, e, f in
      re.findall(r'\{"(\w+)","([^"]+)",([-.\df]+),([-.\df]+),([-.\df]+),"([^"]*)"\}', src)]
-assert len(D) == 64, len(D)
+assert len(D) == 66, len(D)
 ids = {p['id']: i for i, p in enumerate(D)}
 grab = lambda name, w: [re.findall(r'"([^"]*)"', x) for x in re.findall(r'\{((?:"[^"]*",?){%d})\}' % w, re.search(name + r'.*?= \{(.*?)\};', src, re.S).group(1))]
 macros, fx = grab('macroNames', 4), grab('fxNames', 2); assert len(macros) == 13 and len(fx) == 9
@@ -68,6 +68,45 @@ for rn, r, rate, sw in RH:
         for i in range(15):
             if i + 1 < len(r) and r[i + 1] == '~': st[i][3] = 1
         S.append([rn + ' / ' + mn, dict(srt=rate, ssw=sw, sln=len(r), sgt=.6), st])
+def merge(st):  # alte Schritt-Liste -> Noten [Step, Laenge, Tonhoehe, Anschlag]
+    out, i = [], 0
+    while i < 16:
+        if st[i][0]:
+            l = 1
+            while st[i + l - 1][3]: l += 1
+            out.append([i, l, st[i][1], round(st[i][2] * 127)]); i += l
+        else: i += 1
+    return out
+S = [[n, p, merge(st)] for n, p, st in S]
+# Akkordfolgen (64 Steps, 1/16) und Drum-Patterns; eigene, allgemeine Muster
+CH = {'m': [0, 3, 7], 'M': [0, 4, 7], 'm7': [0, 3, 7, 10], 'M7': [0, 4, 7, 11], 'sus': [0, 5, 7], 'm9': [0, 3, 10, 14], '7': [0, 4, 7, 10], 'add9': [0, 4, 7, 14]}
+PR = [('Slow Dusk', '0m7 8M7 3M7 10add9'), ('Coastline', '0M7 9m7 5M7 7sus'), ('Night Shift', '0m9 5m9 0m9 7m7'), ('Homecoming', '0add9 7M 9m7 5add9'), ('Low Cloud', '0m 10M 8M 7sus'), ('Late Window', '2m7 -57 0M7 -3m7')]
+RY = [('Held', [(0, 16)]), ('Stabs', [(0, 2), (3, 2), (6, 1), (10, 2), (14, 1)]), ('Offbeat', [(2, 2), (6, 2), (10, 2), (14, 2)]), ('Pulse', [(i, 1) for i in range(0, 16, 2)])]
+def chord(t):
+    m = re.fullmatch(r'(-?\d+?)(m7|M7|m9|m|M|sus|7|add9)', t); return int(m[1]), CH[m[2]]
+for pn, pr in PR:
+    for rn, ry in RY:
+        N = []
+        for b, t in enumerate(pr.split()):
+            root, iv = chord(t); root -= 12 if root > 6 else 0
+            for s0, l in ry:
+                for v in iv: N.append([b * 16 + s0, l, root + v, 104 if s0 == 0 else 84])
+        S.append(['Chords ' + pn + ' / ' + rn, dict(srt=3, ssw=0, sln=64, sgt=.9), N])
+K = dict(k=-24, r=-23, s=-22, c=-21, l=-19, h=-18, m=-17, p=-16, t=-15, o=-14, y=-13)
+DR = [('Straight', 0, 'k x...x...x...x... c ....x.......x... h ..x...x...x...x.'), ('Straight Open', 0, 'k x...x...x...x... c ....x.......x... h xx.xxx.xxx.xxx.x o ..x...x...x...x.'),
+      ('Half Time', 0, 'k x.....x...x..... s ........x....... h x.x.x.x.x.x.x.xx'), ('Broken', 0, 'k x..x......x..x.. s ....x.......x... h x.x.x.x.x.x.x.x. r .......x.x.....x'),
+      ('Dusty Swing', .35, 'k x.....xx..x..... s ....x.......x..x h x.x.x.x.x.x.x.x. o ..............x.'), ('Two Step', .2, 'k x.........x..... c ....x.......x... h ..x..xx...x..xx. r ...x.....x......'),
+      ('Fast Break', 0, 'k x.x.......xx.... s ....x..x.x..x..x h x.x.x.x.x.x.x.x.'), ('Tom Parade', 0, 'k x...x...x...x... l ..x.......x..... m .....x.......x.. t .......x......xx h ..x...x...x...x.'),
+      ('Rim Walk', .15, 'k x..x..x...x..... r ..x..x..x..x..x. h x.xxx.xxx.xxx.xx'), ('Rock Steady', 0, 'k x.......x.x..... s ....x.......x... h x.x.x.x.x.x.x.x. y x...............'),
+      ('Trap Door', 0, 'k x......x..x..... c ........x....... h x.x.x.xxx.x.xxxx o ......x.........'), ('Minimal', .1, 'k x...x...x...x... r ...x..x....x..x. h ..x...x...x...x. c ............x...')]
+for n, sw, t in DR:
+    q = t.split(); N = []
+    for v, row in zip(q[::2], q[1::2]):
+        assert len(row) == 16, (n, row)
+        for i, c in enumerate(row):
+            if c == 'x': N.append([i, 1, K[v], 112 if v in 'ksc' else 100 if i % 4 == 2 else 72])
+    S.append(['Drums / ' + n, dict(srt=3, ssw=sw, sln=16, sgt=.5), N])
+assert all(len(x[2]) <= 128 for x in S), [(x[0], len(x[2])) for x in S if len(x[2]) > 128]
 json.dump(dict(p=D, macros=macros, fx=fx, presets=P, seqs=S), open('../Web/data.json', 'w'), separators=(',', ':'))
 with open('presets.txt', 'w') as f:
     for n, c, q in P: f.write('%s|%s|%s\n' % (n, c, ' '.join('%s=%g' % kv for kv in q.items())))

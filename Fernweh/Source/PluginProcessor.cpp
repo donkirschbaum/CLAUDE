@@ -37,7 +37,7 @@ void FernwehProcessor::processBlock (juce::AudioBuffer<float>& b, juce::MidiBuff
     const juce::SpinLock::ScopedTryLockType l (lock); if (! l.isLocked() || b.getNumChannels() < 2) { b.clear(); return; }
     for (int i = 0; i < NP; ++i) engine.p[i] = value (i);
     if (doPanic.exchange (false)) { engine.allOff(); engine.panic(); }
-    if (auto* h = getPlayHead()) if (auto p = h->getPosition()) { if (auto t = p->getBpm(); t && *t > 1) engine.bpm = (float) *t; const bool on = p->getIsPlaying(); if (on) if (auto q = p->getPpqPosition()) { if (std::abs (*q - engine.beat) > .002) { if (*q < engine.beat || ! engine.hostPlay) engine.lastStep = -1; engine.beat = *q; } } if (! on && engine.hostPlay) engine.lastStep = -1; engine.hostPlay = on; }
+    if (auto* h = getPlayHead()) if (auto p = h->getPosition()) { if (auto t = p->getBpm(); t && *t > 1) engine.bpm = (float) *t; const bool on = p->getIsPlaying(); if (on) if (auto q = p->getPpqPosition()) { if (std::abs (*q - engine.beat) > .002) { if (*q < engine.beat || ! engine.hostPlay) engine.lastStep = -1; engine.beat = *q; } } if (! on && engine.hostPlay) { engine.lastStep = -1; if (engine.run) engine.waitHost = true; } if (on) engine.waitHost = false; engine.hostPlay = on; }
     auto* L = b.getWritePointer (0); auto* R = b.getWritePointer (1); int at = 0;
     for (const auto m : midi)
     {
@@ -51,8 +51,6 @@ void FernwehProcessor::processBlock (juce::AudioBuffer<float>& b, juce::MidiBuff
     for (int i = 0; i < n; ++i) if (++scopeSkip >= 12) { scopeSkip = 0; scope[(size_t) scopeAt] = L[i]; scopeAt = (scopeAt + 1) & 63; }
     bpm = engine.bpm; beat = (float) std::fmod (engine.beat, 64.0);
 }
-void FernwehProcessor::setSteps (const std::array<int, 16>& s) { for (size_t i = 0; i < 16; ++i) engine.steps[i] = s[i]; }
-std::array<int, 16> FernwehProcessor::getSteps() const { std::array<int, 16> s; for (size_t i = 0; i < 16; ++i) s[i] = engine.steps[i]; return s; }
 void FernwehProcessor::setSample (std::vector<float> d, double sr, const juce::String& name)
 {
     std::shared_ptr<SampleData> s; if (d.size() > 16 && sr > 1000) { s = std::make_shared<SampleData>(); s->d = std::move (d); s->sr = sr; s->name = name.toStdString(); } else s = builtinSample();
@@ -84,8 +82,8 @@ bool FernwehProcessor::unpackAudio (const juce::MemoryBlock& m, std::vector<floa
 }
 void FernwehProcessor::getStateInformation (juce::MemoryBlock& out)
 {
-    const juce::ScopedLock cl (cacheLock); auto s = apvts.copyState(); juce::StringArray st; for (int x : getSteps()) st.add (juce::String (x));
-    s.setProperty ("steps", st.joinIntoString (","), nullptr); s.setProperty ("ui", uiInfo, nullptr); s.setProperty ("w", editorW, nullptr); s.setProperty ("h", editorH, nullptr);
+    const juce::ScopedLock cl (cacheLock); auto s = apvts.copyState(); juce::StringArray st; for (int i = 0; i < 8; ++i) { juce::String t; for (auto x : getPattern (i)) t << juce::String::toHexString ((int) x).paddedLeft ('0', 8); st.add (t); }
+    s.setProperty ("patterns", st.joinIntoString (","), nullptr); s.setProperty ("run", (bool) engine.run, nullptr); s.setProperty ("pattern", (int) engine.want, nullptr); s.setProperty ("chain", (int) engine.chain, nullptr); s.setProperty ("ui", uiInfo, nullptr); s.setProperty ("w", editorW, nullptr); s.setProperty ("h", editorH, nullptr);
     std::shared_ptr<SampleData> smp; { const juce::SpinLock::ScopedLockType l (lock); smp = engine.sample; }
     if (smp && smp->name.rfind ("Glass (", 0) != 0) { s.setProperty ("sample", juce::var (packAudio (smp->d.data(), (int) smp->d.size(), 1)), nullptr); s.setProperty ("sampleRate", smp->sr, nullptr); s.setProperty ("sampleName", juce::String (smp->name), nullptr); }
     auto& t = engine.tape; if (t.cap > 0 && ! t.empty())
@@ -98,7 +96,11 @@ void FernwehProcessor::getStateInformation (juce::MemoryBlock& out)
 void FernwehProcessor::setStateInformation (const void* d, int n)
 {
     auto s = juce::ValueTree::readFromData (d, (size_t) n); if (! s.hasType (apvts.state.getType())) return; const juce::ScopedLock cl (cacheLock);
-    auto st = juce::StringArray::fromTokens (s["steps"].toString(), ",", ""); if (st.size() == 16) for (int i = 0; i < 16; ++i) engine.steps[(size_t) i] = st[i].getIntValue();
+    for (int i = 0; i < 8; ++i) setPattern (i, {});
+    if (s.hasProperty ("patterns")) { auto st = juce::StringArray::fromTokens (s["patterns"].toString(), ",", ""); for (int i = 0; i < 8; ++i) { std::vector<juce::uint32> v; for (int k = 0; k + 8 <= st[i].length() && v.size() < 128; k += 8) v.push_back ((juce::uint32) st[i].substring (k, k + 8).getHexValue32()); setPattern (i, v); } }
+    else if (auto st = juce::StringArray::fromTokens (s["steps"].toString(), ",", ""); st.size() == 16)      // Projekte aus der ersten Version
+    { std::vector<juce::uint32> v; for (int i = 0; i < 16; ++i) { const int x = st[i].getIntValue(); if (! (x & 1)) continue; Note n; n.step = i; n.pitch = ((x >> 2) & 127) - 64; n.vel = std::max (1, (x >> 9) & 127); while (i < 15 && (st[i].getIntValue() & 2) && (st[i + 1].getIntValue() & 1)) { ++n.len; ++i; } v.push_back (packNote (n)); } setPattern (0, v); }
+    engine.want = (int) s["pattern"] & 7; engine.chain = (int) s["chain"] & 255; engine.rec = false; engine.waitHost = (bool) s["run"]; engine.run = (bool) s["run"];
     uiInfo = s["ui"].toString(); editorW = juce::jlimit (420, 2400, (int) s.getProperty ("w", 1240)); editorH = juce::jlimit (480, 1600, (int) s.getProperty ("h", 900));
     if (auto* m = s["sample"].getBinaryData()) { std::vector<float> a; if (unpackAudio (*m, a, 1)) setSample (std::move (a), (double) s["sampleRate"], s["sampleName"].toString()); } else setSample ({}, 0, {});
     { std::vector<float> a[4]; int len = 0; const double tr = s.getProperty ("tapeRate", 44100.0); bool any = false; for (int i = 0; i < 4; ++i) if (auto* m = s["tape" + juce::String (i)].getBinaryData()) if (unpackAudio (*m, a[i], 2)) { any = true; len = std::max (len, (int) a[i].size() / 2); }

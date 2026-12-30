@@ -18,12 +18,14 @@ public:
 
     juce::RangedAudioParameter* param (int i) const { return pars[(size_t) i]; }
     float value (int i) const { return raw[(size_t) i]->load(); }
-    void setSteps (const std::array<int, 16>&); std::array<int, 16> getSteps() const;
+    void setPattern (int i, const std::vector<juce::uint32>& d) { engine.pats[(size_t) (i & 7)].set (d.data(), (int) d.size()); }
+    std::vector<juce::uint32> getPattern (int i) const { const auto& q = engine.pats[(size_t) (i & 7)]; std::vector<juce::uint32> d ((size_t) (int) q.c); for (size_t k = 0; k < d.size(); ++k) d[k] = q.n[k]; return d; }
+    void control (bool run, bool rec, int sel, int chain) { if (run && ! engine.run) engine.restart = true; engine.run = run; engine.rec = rec; engine.want = sel & 7; engine.chain = chain & 255; }
     void note (int n, float v) { auto m = v > 0 ? juce::MidiMessage::noteOn (1, n, v) : juce::MidiMessage::noteOff (1, n); m.setTimeStamp (juce::Time::getMillisecondCounterHiRes() * .001); keys.addMessageToQueue (m); }
     void setSample (std::vector<float>, double rate, const juce::String& name);
     void tape (bool play, bool rec, int arm);
     bool exportTape (const juce::File&);                 // Mischung der Spuren als WAV
-    void panic() { doPanic = true; }
+    void panic() { engine.run = false; engine.rec = false; doPanic = true; }
 
     fw::Engine engine; juce::String uiInfo; std::atomic<int> stateVersion { 0 }; std::array<std::atomic<float>, 64> scope {}; std::atomic<float> bpm { 120 }, beat { 0 }; int editorW = 1240, editorH = 900;
 private:

@@ -22,11 +22,23 @@ Regler           ziehen; Shift = fein; Doppelklick = Grundwert
 Load sample      erscheint bei der Engine "Sample"; C4 (MIDI 60) ist die Originaltonhöhe
 Kit              Drums ab C2 (MIDI 36): Kick, Rim, Snare, Clap, ...
 
-Sequencer        Taste halten, "Hold" hält sie fest. Folgt dem Tempo der DAW.
-  Arp            spielt die gehaltenen Tasten nacheinander
-  Steps          Step tippen = an/aus, senkrecht ziehen = Tonhöhe, Shift+Klick = binden
-  Euclid         verteilt Schläge gleichmäßig, "Density" bestimmt die Anzahl
-  Wander         zufällige Melodie in Moll-Pentatonik über dem Grundton
+Reiter           Sound, Sequencer und Tape. "Play" (oder Leertaste) startet den
+                 Sequencer, auch ohne gedrückte Taste. Läuft die DAW, folgt er ihr.
+
+Sequencer (Grid)
+  Draw           tippen = Note setzen oder löschen, ziehen = verschieben,
+                 am rechten Rand ziehen = Länge
+  Select         Rahmen um mehrere Noten ziehen und gemeinsam bearbeiten
+  Untere Spur    Velocity = Anschlag, Chance = Wahrscheinlichkeit, Repeat = Wiederholungen
+  1-8, Chain     acht Patterns; mit Chain laufen mehrere nacheinander
+  Record         schreibt dein Spiel auf den Tasten gerastert ins Grid
+  Tonleiter      blendet unpassende Zeilen aus und gilt auch für Random
+  Transpose      gehaltene Taste versetzt die Sequenz; Chord spielt sie für jede
+                 gehaltene Taste; Play along lässt dich frei dazu spielen
+  Keep           behält die Sequenz beim Wechsel des Klangs
+  Export MIDI    speichert das Pattern (oder die Kette) unter Musik/Fernweh
+  Tastatur       Cmd+Z, Cmd+C, Cmd+V, Cmd+A, Entf und Pfeile
+  Arp, Euclid, Wander: Tasten halten oder Play drücken; "Hold" hält Tasten fest
 
 Tape             Spur 1-4 wählen, "Record" drücken und spielen. Weitere Durchgänge
                  kommen dazu. "Speed" und "Reverse" wirken auf das ganze Band.

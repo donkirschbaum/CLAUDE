@@ -146,38 +146,64 @@ struct Tape { static constexpr int TR=4; std::vector<float> d[TR]; int len=0; do
   void allocate(int capacity){ cap=capacity; for(auto& x:d) x.assign((size_t)capacity*2,0.f); len=0; pos=0; for(int i=0;i<TR;++i){ used[i]=false; filled[i]=false; } }
   bool empty() const { return !(used[0]||used[1]||used[2]||used[3]); } };
 
+struct Pattern { std::array<std::atomic<uint32_t>,128> n; std::atomic<int> c{0}; Pattern(){ for(auto& x:n) x=0; }
+  void set(const uint32_t* d,int k){ k=std::max(0,std::min(128,k)); for(int i=0;i<k;++i) n[(size_t)i]=d[i]; c=k; } };
+
 struct Engine {
-  static constexpr int NV=16; float sr=44100; float p[NP]; Voice v[NV]; Fx fx[2]; Lfo lfo[2]; std::array<std::atomic<int>,16> steps; Tape tape;
+  static constexpr int NV=16; float sr=44100; float p[NP]; Voice v[NV]; Fx fx[2]; Lfo lfo[2]; std::array<Pattern,8> pats;
+  // Bedienung des Sequencers (von der Oberflaeche gesetzt)
+  std::atomic<bool> run{false},restart{false},waitHost{false},rec{false}; std::atomic<int> want{0},chain{0},curPat{0};
+  std::array<std::atomic<uint32_t>,64> ring; std::atomic<int> ringW{0},ringR{0};   // eingespielte Noten fuer die Oberflaeche
+  struct Gate { int note; double off; }; struct Hit { int note; float vel; double at,off; }; std::array<Gate,32> gates{}; int gc=0; std::array<Hit,64> hits{}; int hc=0; double lastPos=-1e9; std::array<bool,128> direct{}; std::array<double,128> recAt{}; Tape tape;
   std::shared_ptr<SampleData> sample=builtinSample(); float bpm=120; bool hostPlay=false; double beat=0; uint64_t clock=0; float bend=0,wheel=0; bool pedal=false; float last=0;
-  std::vector<int> held,order; std::vector<float> hvel; std::array<float,128> kv{}; std::vector<int> mono; std::array<int,8> sn{}; int snc=0; double gateEnd=0; long lastStep=-1; long count=0; Rng rng; int walk=0; float eq[4]{},hpL=0,hpR=0; std::atomic<int> curStep{-1}; float volS=.5f; float lim=1; std::atomic<int> active{0}; bool freeRun=true;
-  static int pack(const Step& s){ return (s.on?1:0)|(s.tie?2:0)|((s.pitch+64)<<2)|((int)(s.vel*127+.5f)<<9); } static Step unpack(int i){ Step s; s.on=i&1; s.tie=i&2; s.pitch=((i>>2)&127)-64; s.vel=((i>>9)&127)/127.f; return s; }
-  Engine(){ for(int i=0;i<NP;++i) p[i]=defs[i].def; for(auto& s:steps) s=pack(Step{}); held.reserve(128); order.reserve(512); mono.reserve(128); }
+  std::vector<int> held,order; std::vector<float> hvel; std::array<float,128> kv{}; std::vector<int> mono; long lastStep=-1; long count=0; Rng rng; int walk=0; float eq[4]{},hpL=0,hpR=0; std::atomic<int> curStep{-1}; float volS=.5f; float lim=1; std::atomic<int> active{0}; bool freeRun=true;
+  Engine(){ for(int i=0;i<NP;++i) p[i]=defs[i].def; for(auto& x:ring) x=0; held.reserve(128); order.reserve(512); mono.reserve(128); }
   void prepare(float s){ sr=s; sine(); tables(); for(int i=0;i<NV;++i){ v[i].prepare(s); v[i].rng.s=1000+(uint32_t)i*7717; } for(auto& f:fx) f.prepare(s); lfo[0].r.s=99; lfo[1].r.s=4242; panic(); }
-  void panic(){ for(auto& x:v){ x.on=false; x.held=x.pedal=false; } held.clear(); mono.clear(); snc=0; pedal=false; for(auto& f:fx) f.reset(); lastStep=-1; }
+  void panic(){ for(auto& x:v){ x.on=false; x.held=x.pedal=false; } held.clear(); mono.clear(); direct.fill(false); gc=hc=0; lastPos=IDLE; pedal=false; for(auto& f:fx) f.reset(); lastStep=-1; }
   void voiceOn(int n,float vel){ int m=(int)p[VOI]; if(p[ENG]==11) m=0; ++clock; 
     if(m==0){ Voice* b=nullptr; for(auto& x:v) if(x.on&&x.note==n) { b=&x; break; } if(!b) for(auto& x:v) if(!x.on){ b=&x; break; } if(!b){ for(auto& x:v) if(!x.held&&(!b||x.age<b->age)) b=&x; if(!b) for(auto& x:v) if(!b||x.age<b->age) b=&x; } b->detune=0; b->panOff=((n%5)-2)*.12f*p[WID]; b->age=clock; b->start(n,vel,true,last,p); if(p[ENG]==11&&(n%12==6||n%12==8)) for(auto& x:v) if(x.on && &x!=b&&x.drum==10) x.stage=3; }
     else { bool leg=m==2; int k=m==3?6:1; for(int i=0;i<NV;++i) if(i>=k&&v[i].on){ v[i].release(); v[i].pedal=false; } bool was=v[0].on&&v[0].held; for(int i=0;i<k;++i){ v[i].detune=k>1?(i-(k-1)*.5f)*.07f:0; v[i].panOff=k>1?(i-(k-1)*.5f)*.36f*p[WID]:0; v[i].age=clock; v[i].start(n,vel*(k>1?.55f:1.f),!(leg&&was),(m==2&&!was)?0:last,p); } }
     last=(float)n; }
   void voiceOff(int n){ for(auto& x:v) if(x.on&&x.held&&x.note==n){ x.held=false; if(pedal) x.pedal=true; } }
-  void noteOn(int n,float vel){ kv[(size_t)n]=vel; int sm=(int)p[SEQ]; if(sm){ if(p[SHO]>.5f&&std::none_of(held.begin(),held.end(),[&](int h){ return down[(size_t)h]; })) held.clear(); if(held.empty()&&!hostPlay){ beat=0; lastStep=-1; } if(held.empty()) count=0; down[(size_t)n]=true; if(std::find(held.begin(),held.end(),n)==held.end()) held.push_back(n); return; }
-    down[(size_t)n]=true; if((int)p[VOI]&&p[ENG]!=11){ mono.erase(std::remove(mono.begin(),mono.end(),n),mono.end()); mono.push_back(n); } voiceOn(n,vel); }
   std::array<bool,128> down{};
-  void noteOff(int n){ down[(size_t)n]=false; if((int)p[SEQ]){ if(p[SHO]<.5f) held.erase(std::remove(held.begin(),held.end(),n),held.end()); voiceOff(n); return; } held.clear(); 
+  static constexpr double IDLE=-1e9; bool playing() const { return run&&!waitHost; }
+  double stepBeats() const { static const float R[7]={1,.5f,1/3.f,.25f,1/6.f,.125f,2}; return R[(int)p[SRT]]; }
+  bool keysDirect() const { int m=(int)p[SEQ]; return !m||(m==2&&((int)p[SKM]==2||p[ENG]==11||rec)); }
+  void noteOn(int n,float vel){ kv[(size_t)n]=vel;
+    if(!keysDirect()){ if(p[SHO]>.5f&&std::none_of(held.begin(),held.end(),[&](int h){ return down[(size_t)h]; })) held.clear();
+      if(held.empty()){ count=0; if(!playing()&&!hostPlay&&!tape.play){ beat=0; lastStep=-1; } } down[(size_t)n]=true; held.erase(std::remove(held.begin(),held.end(),n),held.end()); held.push_back(n); return; }
+    down[(size_t)n]=direct[(size_t)n]=true; recAt[(size_t)n]=rec&&playing()&&lastPos>IDLE?beat/stepBeats():-1;
+    if((int)p[VOI]&&p[ENG]!=11){ mono.erase(std::remove(mono.begin(),mono.end(),n),mono.end()); mono.push_back(n); } voiceOn(n,vel); }
+  void noteOff(int n){ down[(size_t)n]=false; if(p[SHO]<.5f||!(int)p[SEQ]) held.erase(std::remove(held.begin(),held.end(),n),held.end()); if(!direct[(size_t)n]) return; direct[(size_t)n]=false;
+    if(recAt[(size_t)n]>=0&&(int)p[SEQ]==2){ double a=recAt[(size_t)n]; int L=(int)p[SLN]; Note q; q.step=(int)((long)std::floor(a+.5)%L); q.len=std::max(1,std::min(L-q.step,(int)std::lround(beat/stepBeats()-a))); q.pitch=std::max(-60,std::min(60,n-60)); q.vel=std::max(1,(int)(kv[(size_t)n]*127)); int w=ringW; if(w-ringR<64){ ring[(size_t)(w&63)]=packNote(q); ringW=w+1; } } recAt[(size_t)n]=-1;
     if((int)p[VOI]&&p[ENG]!=11){ bool top=!mono.empty()&&mono.back()==n; mono.erase(std::remove(mono.begin(),mono.end(),n),mono.end()); if(top&&!mono.empty()){ voiceOn(mono.back(),kv[(size_t)mono.back()]); return; } if(!mono.empty()) return; } voiceOff(n); }
   void sustain(bool s){ pedal=s; if(!s) for(auto& x:v) x.pedal=false; }
-  void allOff(){ held.clear(); mono.clear(); down.fill(false); pedal=false; for(auto& x:v) x.held=x.pedal=false; snc=0; }
+  void allOff(){ held.clear(); mono.clear(); down.fill(false); direct.fill(false); pedal=false; for(auto& x:v) x.held=x.pedal=false; gc=hc=0; }
   static bool euclid(int i,int hits,int len){ return hits>0&&((i*hits)%len)<hits; }
-  void seqOff(){ for(int i=0;i<snc;++i) voiceOff(sn[(size_t)i]); snc=0; }
-  void emit(int n,float vel){ n=std::max(0,std::min(127,n)); if(snc<8){ sn[(size_t)snc++]=n; voiceOn(n,vel); } }
-  void tickSeq(){ int m=(int)p[SEQ]; if(!m||held.empty()){ if(snc) seqOff(); if(!m) held.clear(); curStep=-1; return; }
-    static const float R[7]={1,.5f,1/3.f,.25f,1/6.f,.125f,2}; double pos=beat/R[(int)p[SRT]]; long idx=(long)std::floor(pos); double fr=pos-idx; if(snc&&(pos>=gateEnd||pos<gateEnd-20)) seqOff(); if(idx==lastStep||fr<((idx&1)?p[SSW]*.66f:0)) return; lastStep=idx; int L=(int)p[SLN]; int st=(int)(((idx%L)+L)%L); curStep=st;
-    order=held; if((int)p[SDR]!=3) std::sort(order.begin(),order.end()); size_t bn=order.size(); for(int o=1;o<(int)p[SOC];++o) for(size_t i=0;i<bn&&order.size()<500;++i) order.push_back(order[i]+12*o); int N=(int)order.size(); auto pick=[&](){ long c=count++; switch((int)p[SDR]){ case 1:return order[(size_t)(N-1-c%N)]; case 2:{ int q=std::max(1,2*N-2); int k=(int)(c%q); return order[(size_t)(k<N?k:q-k)]; } case 4:return order[(size_t)(rng.u()%(uint32_t)N)]; default:return order[(size_t)(c%N)]; } };
-    float acc=(st%4==0)?1.f:.78f; Step s=unpack(steps[(size_t)st]);
-    if(m==1){ seqOff(); emit(pick(),kv[(size_t)held[0]]*acc); }
-    else if(m==2){ if(!s.on) return; bool tie=s.tie&&snc; if(!tie) seqOff(); if(!tie) for(int n:held) if(snc<8) emit(n+s.pitch,s.vel); }
-    else if(m==3){ int h=std::max(1,(int)std::round(p[SDN]*L)); if(!euclid(st,h,L)) return; seqOff(); emit(pick(),kv[(size_t)held[0]]*acc); }
-    else { if(rng.uni()>.25f+.75f*p[SDN]) return; seqOff(); static const int pen[5]={0,3,5,7,10}; walk+=(int)(rng.u()%5)-2; int hi=5*(int)p[SOC]; if(walk<0) walk=-walk; if(walk>hi) walk=2*hi-walk; walk=std::max(0,std::min(hi,walk)); emit(order[rng.u()%bn]+pen[walk%5]+12*(walk/5),(.55f+.45f*rng.uni())); }
-    gateEnd=idx+((idx&1)?p[SSW]*.66f:0)+(m==2&&s.tie?1.02:(double)p[SGT]*(1-((idx&1)?.5f*p[SSW]:0))); }
+  void seqOff(){ for(int i=0;i<gc;++i) voiceOff(gates[(size_t)i].note); gc=hc=0; }
+  void dropGate(int i){ voiceOff(gates[(size_t)i].note); gates[(size_t)i]=gates[(size_t)--gc]; }
+  void emit(int n,float vel,double off){ n=std::max(0,std::min(127,n)); for(int i=gc;--i>=0;) if(gates[(size_t)i].note==n) dropGate(i); if(gc==32) dropGate(0); gates[(size_t)gc++]={n,off}; voiceOn(n,vel); }
+  void choosePattern(long cycle){ int m=chain&255; if(!m){ curPat=want&7; return; } int k=0; for(int i=0;i<8;++i) k+=(m>>i)&1; long q=((cycle%k)+k)%k; for(int i=0;i<8;++i) if((m>>i)&1){ if(!q--){ curPat=i; return; } } }
+  void tickSeq(){ int m=(int)p[SEQ];
+    if(restart.exchange(false)){ waitHost=false; seqOff(); if(!hostPlay&&!tape.play) beat=0; lastStep=-1; lastPos=IDLE; count=0; }
+    if(!m||(held.empty()&&!playing())){ if(gc||hc) seqOff(); if(!m) held.clear(); curStep=-1; lastPos=IDLE; lastStep=-1; return; }
+    double pos=beat/stepBeats(); bool first=lastPos<=IDLE; if(!first&&(pos<lastPos-.05||pos>lastPos+2)){ seqOff(); lastStep=-1; first=true; } lastPos=pos;
+    for(int i=gc;--i>=0;) if(pos>=gates[(size_t)i].off) dropGate(i);
+    for(int i=0;i<hc;) if(pos>=hits[(size_t)i].at){ Hit h=hits[(size_t)i]; hits[(size_t)i]=hits[(size_t)--hc]; emit(h.note,h.vel,h.off); } else ++i;
+    long idx=(long)std::floor(pos+1e-7); double fr=pos-idx, sw=(idx&1)?p[SSW]*.66:0; if(idx==lastStep||fr<sw-1e-7) return; lastStep=idx;
+    int L=(int)p[SLN]; long cyc=(long)std::floor((double)idx/L); int st=(int)(idx-cyc*L); double end=idx+sw+p[SGT]*(1-sw); 
+    if(m==2){ if(st==0||first) choosePattern(cyc); int dir=(int)p[SDI]; if(dir==1) st=L-1-st; else if(dir==2){ int q=std::max(1,2*L-2); int k=(int)(((idx%q)+q)%q); st=k<L?k:q-k; } else if(dir==3) st=(int)(rng.u()%(uint32_t)L); curStep=st;
+      const Pattern& P=pats[(size_t)curPat]; int c=P.c; bool kit=p[ENG]==11, chord=(int)p[SKM]==1&&!kit&&held.size()>1; size_t roots=chord?held.size():1;
+      for(int i=0;i<c;++i){ Note n=unpackNote(P.n[(size_t)i]); if(n.step!=st||(n.chance<10&&rng.uni()*10>=n.chance)) continue; float v=n.vel/127.f; double len=(n.len-1)+(p[SGT]>=.995f?1.04:(double)p[SGT])*(n.len>1?1:(1-sw));
+        for(size_t k=0;k<roots;++k){ int root=kit||held.empty()?60:chord?held[k]:held.back(); int note=root+n.pitch; if(n.rep<2){ emit(note,v,idx+sw+len); continue; }
+          double sp=(n.len-sw)/n.rep; for(int j=0;j<n.rep;++j){ double at=idx+sw+j*sp, off=at+sp*std::min(.9,(double)p[SGT]); if(!j) emit(note,v,off); else if(hc<64) hits[(size_t)hc++]={note,v*(1-.08f*j),at,off}; } } }
+      return; }
+    curStep=st; order=held; if(order.empty()){ order.push_back(60); kv[60]=.8f; } float v0=kv[(size_t)order[0]]; if((int)p[SDR]!=3) std::sort(order.begin(),order.end()); size_t bn=order.size(); for(int o=1;o<(int)p[SOC];++o) for(size_t i=0;i<bn&&order.size()<500;++i) order.push_back(order[i]+12*o); int N=(int)order.size();
+    auto pick=[&](){ long c=count++; switch((int)p[SDR]){ case 1:return order[(size_t)(N-1-c%N)]; case 2:{ int q=std::max(1,2*N-2); int k=(int)(c%q); return order[(size_t)(k<N?k:q-k)]; } case 4:return order[(size_t)(rng.u()%(uint32_t)N)]; default:return order[(size_t)(c%N)]; } };
+    float acc=(st%4==0)?1.f:.78f;
+    if(m==1){ seqOff(); emit(pick(),v0*acc,end); }
+    else if(m==3){ int h=std::max(1,(int)std::round(p[SDN]*L)); if(!euclid(st,h,L)) return; seqOff(); emit(pick(),v0*acc,end); }
+    else { if(rng.uni()>.25f+.75f*p[SDN]) return; seqOff(); static const int pen[5]={0,3,5,7,10}; walk+=(int)(rng.u()%5)-2; int hi=5*(int)p[SOC]; if(walk<0) walk=-walk; if(walk>hi) walk=2*hi-walk; walk=std::max(0,std::min(hi,walk)); emit(order[rng.u()%bn]+pen[walk%5]+12*(walk/5),.55f+.45f*rng.uni(),end); } }
   float lfoHz(int i){ int o=i?L2S-L1S:0; float r=p[L1R+o]; return p[L1Y+o]>.5f?bpm/60/divs[(int)(r*9.99f)]:.03f*std::pow(700.f,r); }
   void process(float* L,float* R,int n){ int done=0; while(done<n){ int k=std::min(CTL,n-done); block(L+done,R+done,k); done+=k; } }
   void block(float* L,float* R,int n){
