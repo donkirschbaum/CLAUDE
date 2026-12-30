@@ -1,0 +1,42 @@
+OBERTON – Installation auf dem Mac
+==================================
+
+1. ZIP entpacken.
+2. Rechtsklick auf "Install.command" > Öffnen > Öffnen.
+   Das Skript kopiert OBERTON.vst3 und OBERTON.component (AU) nach
+   ~/Library/Audio/Plug-Ins/, die Standalone-App nach Programme und entfernt
+   die macOS-Sperre (das Plugin ist nicht bei Apple notarisiert).
+   Blockt macOS das Skript: Terminal öffnen, "bash " tippen, die Datei
+   Install.command hineinziehen, Enter.
+3. Ableton Live: Einstellungen > Plug-Ins > VST3 bzw. Audio Units einschalten > Neu scannen.
+4. Plug-Ins > donkirschbaum > OBERTON auf eine MIDI-Spur ziehen.
+
+
+Bedienung (alle Beschriftungen im Plugin sind englisch)
+-------------------------------------------------------
+Grooves          Oben neben Play: 128 fertige Projekte in 16 Stilen, je mit Pattern A und B.
+                 Klick auf den Namen öffnet die Liste mit Suche und "Save Current as Own".
+Spuren           16 Spuren. Klick wählt die Spur, Alt-Klick schaltet sie stumm.
+Sounds           1050 Klänge in 21 Kategorien, jeder passt auf jede Spur. "Save Sound" speichert eigene.
+                 "Random Sound" würfelt einen neuen Klang in derselben Kategorie.
+Klangmaschinen   Operator   FM mit vier Operatoren, zehn Verschaltungen, X-Y-Mischung
+                 Strike     Trommeln und Becken
+                 Duo Wave   zwei Wellenform-Oszillatoren mit Warp, Ring, Sync und FM
+                 Flock      Hauptstimme mit sechs verstimmten Begleitern
+Steps            Klick setzt einen Step und wählt ihn aus, zweiter Klick löscht ihn.
+                 Ein gewählter Step übernimmt Noten von der Tastatur, bis zu sechs für Akkorde.
+                 Darunter: Velocity, Length, Timing, Chance, Retrig und "Plays" (z. B. 1 of 4, Only in Fill).
+Locks            Step wählen, "Lock Knobs to Step" einschalten, Regler drehen: Der Wert gilt nur für
+                 diesen Step (gelb). Bis zu 8 je Step. Klick auf das gelbe Feld entfernt ihn.
+Track Steps      1 bis 128 je Spur, dazu eine eigene Geschwindigkeit. So entstehen Polyrhythmen.
+Pattern          A bis H, Wechsel am Ende des laufenden Patterns. "Chain": Reihenfolge anklicken.
+Record           Bei laufendem Sequencer spielen, die Noten landen auf dem nächsten Step.
+Fill             Gedrückt halten: Steps mit "Only in Fill" spielen mit.
+Host Sync        An: Tempo, Start und Position kommen aus der DAW. Aus: eigenes Tempo.
+MIDI             Tasten spielen die gewählte Spur. "Keys Play" im Tab "Master and Keys" auf
+                 "MIDI Channel = Track" stellen, dann spielt Kanal 1 bis 16 die Spuren 1 bis 16.
+Automation       Pro Spur 18 wichtige Regler plus Global. In Ableton am Gerät auf "Configure"
+                 klicken und den Regler im Plugin bewegen, dann ist er für MIDI und Automation da.
+Doppelklick auf einen Regler = Grundwert. Umschalt + Ziehen = fein.
+
+Eigene Sounds und Grooves: ~/Library/Application Support/OBERTON/Eigene.json
