@@ -92,15 +92,19 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: WebView2 SDK
+        shell: pwsh
         run: |
-          mkdir -p "$RUNNER_TEMP/nuget/Microsoft.Web.WebView2.1.0.2903.40"
-          curl -sSL -o wv.zip https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.2903.40
-          unzip -qo wv.zip -d "$RUNNER_TEMP/nuget/Microsoft.Web.WebView2.1.0.2903.40"
-          ls "$RUNNER_TEMP/nuget/Microsoft.Web.WebView2.1.0.2903.40/build/native/x64"
+          $v = "1.0.1901.177"
+          $d = "$env:RUNNER_TEMP\nuget\Microsoft.Web.WebView2.$v"
+          New-Item -ItemType Directory -Force -Path $d | Out-Null
+          Invoke-WebRequest -Uri "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/$v" -OutFile "$env:RUNNER_TEMP\wv.zip"
+          Expand-Archive -Force -Path "$env:RUNNER_TEMP\wv.zip" -DestinationPath $d
+          Get-ChildItem "$d\build\native\x64"
 
       - name: Configure and build (x64, static runtime)
         run: |
           set -o pipefail
+          touch ci.log
           { cmake -B build -A x64 -DJUCE_WEBVIEW2_PACKAGE_LOCATION="$(cygpath -m "$RUNNER_TEMP/nuget")" -DCMAKE_MSVC_RUNTIME_LIBRARY="MultiThreaded" &&
             cmake --build build --config Release --parallel 4 --target SixSkins_VST3 SixSkins_Standalone; } 2>&1 | tee ci.log
 
@@ -128,8 +132,9 @@ jobs:
       - name: Show the end of the log on failure
         if: failure()
         run: |
+          touch ci.log
           m=$( { grep -iE " error |error C|error LNK|fatal|FAIL" ci.log | head -25; echo ----; tail -35 ci.log; } | cut -c1-220 | tr -d '\r' | sed -e 's/%/%25/g' | awk '{printf "%s%%0A",$0}')
-          echo "::error title=windows log::$m"
+          echo "::error title=windows log::$m" || true
 
   release:
     if: github.ref == 'refs/heads/main'
