@@ -1,0 +1,97 @@
+#pragma once
+// Automatisch erzeugt von Tools/build.js - nicht von Hand aendern.
+namespace hw {
+struct Def { const char* id; const char* name; float lo, hi, def; char kind; const char* choices; };
+enum { MACH, TUNE, DEC, MA, MB, MC, MD, ME, SLV, SMP, SPT, SBR, SST, SEN, SLP, SML, FTY, CUT, RES, FEN, FAT, FDC, AAT, AHO, ADC, DRV, DLY, REV, PAN, VOL, LRT, LWV, LMD, LDS, LDP, LFD, CHK, MUT, NT };
+enum { BPM, SWG, MVL, DTM, DFB, DHP, DLP, DWD, DTR, DLV, RPD, RDC, RHP, RLP, RLV, DST, DSY, CTH, CAT, CRL, CRT, CMU, CSC, CMX, XRT, XWV, XDS, XDP, HST, FIL, SCN, PF1, PF2, PF3, PF4, PF5, PF6, PF7, PF8, PF9, PF10, PF11, PF12, NM };
+constexpr int Base = 12 * NT, NP = Base + NM, NumMach = 40;
+inline const Def tdefs[NT] = {
+  { "mach", "Maschine", 0, 39, 0, 'c', "Kick Hart|Kick Klassik|Kick FM|Kick Plastik|Kick Seide|Kick Spitz|Kick Akustik|Snare Hart|Snare Klassik|Snare FM|Snare Natur|Snare Akustik|Snare Neun|Clap|Schnipp|Rim Hart|Rim Klassik|Holz|Tom Tief|Tom Klassik|Conga|Hat Klassik|Hat Metall|Hat Labor|Hat Offen|Hat Offen Metall|Becken Klassik|Becken Metall|Ride|Glocke Klassik|Glocke Metall|Rauschen|Impuls|Shaker|Synth Doppel|Synth Chip|Synth Roh|Zap|FM-Glocke|Akkord" },
+  { "tune", "Tonhöhe", -24, 24, 0, 'f', "" },
+  { "dec", "Ausklang", 0, 1, 0.45f, 'f', "" },
+  { "ma", "Makro A", 0, 1, 0.5f, 'f', "" },
+  { "mb", "Makro B", 0, 1, 0.4f, 'f', "" },
+  { "mc", "Makro C", 0, 1, 0.3f, 'f', "" },
+  { "md", "Makro D", 0, 1, 0.3f, 'f', "" },
+  { "me", "Makro E", 0, 1, 0.2f, 'f', "" },
+  { "slv", "Synth-Pegel", 0, 1, 0.8f, 'f', "" },
+  { "smp", "Sample", 0, 45, 0, 'c', "Aus|Eigenes|Klick|Knack|Stock|Stoß|Vinyl|Bandrauschen|Regen|Kette|Tamburin|Schellen|Glas|Stahlrohr|Blech|Tropfen|Atem|Ah|Oh|Hu|Moll-Stab|Dur-Stab|Septakkord|Nonakkord|Orgel|Streicher|Zupfbass|Subbass|Reese|Subfall|Anstieg|Rückwärts|Crash|Gong|Laser|Alarm|Funkgerät|Echte Kick|Echte Snare|Raumklatschen|Break Eins|Break Zwei|Break Drei|Conga-Loop|Shaker-Loop|Kistenschlag" },
+  { "spt", "Sample-Tonhöhe", -24, 24, 0, 'f', "" },
+  { "sbr", "Bitcrush", 0, 1, 0, 'f', "" },
+  { "sst", "Start", 0, 1, 0, 'f', "" },
+  { "sen", "Ende", 0, 1, 1, 'f', "" },
+  { "slp", "Loop", 0, 1, 0, 'b', "" },
+  { "sml", "Sample-Pegel", 0, 1, 0.7f, 'f', "" },
+  { "fty", "Filter", 0, 6, 0, 'c', "Tiefpass 12|Tiefpass 6|Bandpass|Hochpass 6|Hochpass 12|Bandsperre|Peak" },
+  { "cut", "Cutoff", 0, 1, 1, 'f', "" },
+  { "res", "Resonanz", 0, 1, 0.1f, 'f', "" },
+  { "fen", "Filter-Hülle", -1, 1, 0, 'f', "" },
+  { "fat", "Filter-Attack", 0, 1, 0, 'f', "" },
+  { "fdc", "Filter-Decay", 0, 1, 0.4f, 'f', "" },
+  { "aat", "Attack", 0, 1, 0, 'f', "" },
+  { "aho", "Hold", 0, 1, 0.2f, 'f', "" },
+  { "adc", "Decay", 0, 1, 1, 'f', "" },
+  { "drv", "Drive", 0, 1, 0, 'f', "" },
+  { "dly", "Delay-Send", 0, 1, 0, 'f', "" },
+  { "rev", "Hall-Send", 0, 1, 0, 'f', "" },
+  { "pan", "Pan", -1, 1, 0, 'f', "" },
+  { "vol", "Volume", 0, 1, 0.8f, 'f', "" },
+  { "lrt", "LFO-Tempo", 0, 12, 5, 'c', "8 Takte|4 Takte|2 Takte|1 Takt|1/2|1/4|1/4T|1/8|1/8T|1/16|1/16T|1/32|1/64" },
+  { "lwv", "LFO-Welle", 0, 6, 0, 'c', "Sinus|Dreieck|Säge|Rechteck|Zufall|Rampe|Drift" },
+  { "lmd", "LFO-Modus", 0, 4, 0, 'c', "Frei|Trig|Halten|Einmal|Halb" },
+  { "lds", "LFO-Ziel", 0, 19, 0, 'c', "Aus|Tonhöhe|Ausklang|Makro A|Makro B|Makro C|Makro D|Makro E|Synth-Pegel|Sample-Tonhöhe|Bitcrush|Sample-Start|Cutoff|Resonanz|Filter-Hülle|Drive|Pan|Volume|Delay-Send|Hall-Send" },
+  { "ldp", "LFO-Tiefe", -1, 1, 0, 'f', "" },
+  { "lfd", "LFO-Fade", -1, 1, 0, 'f', "" },
+  { "chk", "Choke-Gruppe", 0, 4, 0, 'i', "" },
+  { "mut", "Stumm", 0, 1, 0, 'b', "" } };
+inline const Def mdefs[NM] = {
+  { "bpm", "Tempo", 40, 240, 125, 'f', "" },
+  { "swg", "Swing", 0, 1, 0, 'f', "" },
+  { "mvl", "Master", 0, 1, 0.75f, 'f', "" },
+  { "dtm", "Delay-Zeit", 0, 9, 4, 'c', "1/32|1/16T|1/16|1/8T|1/16.|1/8|1/4T|1/8.|1/4|1/2" },
+  { "dfb", "Delay-Feedback", 0, 1, 0.4f, 'f', "" },
+  { "dhp", "Delay-Hochpass", 0, 1, 0.25f, 'f', "" },
+  { "dlp", "Delay-Tiefpass", 0, 1, 0.7f, 'f', "" },
+  { "dwd", "Delay-Breite", 0, 1, 0.7f, 'f', "" },
+  { "dtr", "Delay in Hall", 0, 1, 0.1f, 'f', "" },
+  { "dlv", "Delay-Pegel", 0, 1, 0.7f, 'f', "" },
+  { "rpd", "Vorverzögerung", 0, 1, 0.1f, 'f', "" },
+  { "rdc", "Hall-Länge", 0, 1, 0.45f, 'f', "" },
+  { "rhp", "Hall-Hochpass", 0, 1, 0.3f, 'f', "" },
+  { "rlp", "Hall-Tiefpass", 0, 1, 0.65f, 'f', "" },
+  { "rlv", "Hall-Pegel", 0, 1, 0.7f, 'f', "" },
+  { "dst", "Verzerrer", 0, 1, 0.1f, 'f', "" },
+  { "dsy", "Symmetrie", -1, 1, 0, 'f', "" },
+  { "cth", "Schwelle", 0, 1, 0.3f, 'f', "" },
+  { "cat", "Komp-Attack", 0, 1, 0.4f, 'f', "" },
+  { "crl", "Komp-Release", 0, 1, 0.4f, 'f', "" },
+  { "crt", "Verhältnis", 0, 1, 0.35f, 'f', "" },
+  { "cmu", "Aufholpegel", 0, 1, 0.2f, 'f', "" },
+  { "csc", "Sidechain-Hochpass", 0, 1, 0.3f, 'f', "" },
+  { "cmx", "Komp-Mix", 0, 1, 1, 'f', "" },
+  { "xrt", "FX-LFO-Tempo", 0, 12, 3, 'c', "8 Takte|4 Takte|2 Takte|1 Takt|1/2|1/4|1/4T|1/8|1/8T|1/16|1/16T|1/32|1/64" },
+  { "xwv", "FX-LFO-Welle", 0, 6, 0, 'c', "Sinus|Dreieck|Säge|Rechteck|Zufall|Rampe|Drift" },
+  { "xds", "FX-LFO-Ziel", 0, 7, 0, 'c', "Aus|Delay-Feedback|Delay-Pegel|Hall-Länge|Hall-Pegel|Verzerrer|Kompressor|Master" },
+  { "xdp", "FX-LFO-Tiefe", -1, 1, 0, 'f', "" },
+  { "hst", "DAW-Sync", 0, 1, 1, 'b', "" },
+  { "fil", "Fill", 0, 1, 0, 'b', "" },
+  { "scn", "Szene", 0, 12, 0, 'i', "" },
+  { "pf1", "Performance 1", 0, 1, 0, 'f', "" },
+  { "pf2", "Performance 2", 0, 1, 0, 'f', "" },
+  { "pf3", "Performance 3", 0, 1, 0, 'f', "" },
+  { "pf4", "Performance 4", 0, 1, 0, 'f', "" },
+  { "pf5", "Performance 5", 0, 1, 0, 'f', "" },
+  { "pf6", "Performance 6", 0, 1, 0, 'f', "" },
+  { "pf7", "Performance 7", 0, 1, 0, 'f', "" },
+  { "pf8", "Performance 8", 0, 1, 0, 'f', "" },
+  { "pf9", "Performance 9", 0, 1, 0, 'f', "" },
+  { "pf10", "Performance 10", 0, 1, 0, 'f', "" },
+  { "pf11", "Performance 11", 0, 1, 0, 'f', "" },
+  { "pf12", "Performance 12", 0, 1, 0, 'f', "" } };
+inline const Def& defOfP (int i) { return i < Base ? tdefs[i % NT] : mdefs[i - Base]; }
+inline float loOf (int i) { return defOfP (i).lo; }
+inline float hiOf (int i) { return defOfP (i).hi; }
+inline float defOf (int i) { return defOfP (i).def; }
+constexpr int lfoTo[20] = { 0, TUNE, DEC, MA, MB, MC, MD, ME, SLV, SPT, SBR, SST, CUT, RES, FEN, DRV, PAN, VOL, DLY, REV };
+constexpr float mgain[NumMach] = { 0.345f, 0.26f, 0.668f, 0.523f, 0.509f, 0.488f, 0.574f, 0.584f, 0.554f, 0.52f, 0.37f, 0.331f, 0.793f, 0.742f, 0.804f, 0.568f, 0.669f, 0.599f, 0.471f, 0.603f, 0.497f, 0.476f, 0.545f, 0.435f, 0.476f, 0.435f, 0.317f, 0.366f, 0.725f, 0.426f, 0.55f, 0.935f, 0.686f, 0.428f, 0.758f, 0.794f, 0.924f, 0.905f, 0.502f, 0.476f };
+}

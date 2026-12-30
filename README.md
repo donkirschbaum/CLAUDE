@@ -49,3 +49,4 @@ GPL v3.0 – siehe `LICENSE`. Werksdaten aus der Shruthi-1-Firmware von Émilie 
 - [`Kernschlag/`](Kernschlag/) – **KERNSCHLAG 8**, 8-Spur-Drummachine mit Sequencer, Locks, Morph und vielen Würfeln (AU/VST3 und Web-Version, Release `kernschlag-latest`)
 - [`Fernweh/`](Fernweh/) – **FERNWEH**, Mehr-Engine-Synth mit 13 Engines, 1020 Klängen, Grid-Sequencer, Sampler und Vierspur-Tape (AU/VST3 und Web-Version, Release `fernweh-latest`)
 - [`Kreuzblende/`](Kreuzblende/) – **KREUZBLENDE**, 8-Spur-Performance-Sampler mit Parameter-Locks, 16 Szenen und Crossfader, 512 Sets und 384 Klängen (AU/VST3 und Browser-Version, Release `kreuzblende-latest`)
+- [`Hammerwerk/`](Hammerwerk/) – **HAMMERWERK**, 12-Spur-Drum-Maschine mit 40 Klangmaschinen, Parameter-Locks, Szenen, Makros, 576 Kits und 1280 Klängen (AU/VST3 und Browser-Version, Release `hammerwerk-latest`)
