@@ -137,7 +137,7 @@ jobs:
           echo "::error title=windows log::$m" || true
 
   release:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/six-skins'
     needs: [mac, windows]
     runs-on: ubuntu-latest
     steps:
