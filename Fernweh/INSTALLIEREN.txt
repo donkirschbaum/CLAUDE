@@ -32,3 +32,11 @@ Tape             Spur 1-4 wählen, "Record" drücken und spielen. Weitere Durchg
                  kommen dazu. "Speed" und "Reverse" wirken auf das ganze Band.
                  Takte wählst du vor der ersten Aufnahme. "Export WAV" speichert die
                  Mischung unter Musik/Fernweh. Aufnahmen liegen im DAW-Projekt.
+
+Kein Ton?
+---------
+Browser          "Start sound" antippen, dann eine Taste spielen. Medienlautstärke
+                 aufdrehen, beim iPhone den Stummschalter lösen und Bluetooth prüfen.
+Ableton Live     FERNWEH auf eine MIDI-Spur laden und die Spur scharf schalten
+                 (oder Monitor auf "In"), dann spielen.
+Standalone-App   Options > Audio/MIDI Settings: richtigen Ausgang wählen.
