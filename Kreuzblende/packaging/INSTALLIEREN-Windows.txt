@@ -1,0 +1,16 @@
+﻿KREUZBLENDE - Installation unter Windows (64 Bit, Windows 10 oder 11)
+
+1. ZIP entpacken (Rechtsklick > Alle extrahieren).
+2. Doppelklick auf "Install.bat" und die Änderung erlauben. Das Skript kopiert
+   KREUZBLENDE.vst3 nach C:\Program Files\Common Files\VST3
+   Du kannst den Ordner KREUZBLENDE.vst3 auch selbst dorthin kopieren.
+   Warnt SmartScreen (die Dateien sind nicht signiert): Weitere Informationen > Trotzdem ausführen.
+3. DAW neu starten und Plug-ins neu scannen. Ableton Live: Einstellungen > Plug-Ins > VST3 einschalten.
+4. Zu finden unter Plug-Ins > donkirschbaum > KREUZBLENDE (Instrument).
+
+KREUZBLENDE.exe ist die Standalone-App und läuft ohne Installation.
+KREUZBLENDE-Web.html ist die Browser-Version.
+Bleibt das Fenster leer, fehlt die kostenlose "WebView2 Runtime" von Microsoft
+(bei Windows 11 und den meisten Windows-10-Rechnern schon dabei).
+
+Eigene Projekte liegen in %APPDATA%\KREUZBLENDE\Projekte

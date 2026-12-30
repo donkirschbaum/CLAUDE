@@ -37,6 +37,7 @@ public:
     ~KreuzEditor() override;
     void resized() override;
     void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff14212a)); }
+    bool drawn = false;                                    // Seite hat ein Projekt erhalten und gezeichnet (fuer den Test)
 private:
     void timerCallback() override;
     void event (const juce::var&);
