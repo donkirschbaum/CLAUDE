@@ -2,7 +2,7 @@
 
 Percussion-Groovebox mit sechs Spuren: 29 synthetische Engines plus Sampler, Step-Sequencer mit eigener Länge je Spur, 200 Global-Presets und 200 Sequencer-Presets. Dieselbe C++-Soundengine und dieselbe Oberfläche laufen im Browser und als Mac-Plugin (VST3, AU, Standalone).
 
-Installation und Bedienung: [INSTALLIEREN.txt](INSTALLIEREN.txt). Release: `sixskins-latest`.
+Installation und Bedienung: [INSTALLIEREN.txt](INSTALLIEREN.txt). Release: `sixskins-latest` (Mac und Windows).
 
 ## Aufbau
 

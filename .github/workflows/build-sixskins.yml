@@ -1,4 +1,4 @@
-name: Build Six Skins macOS (AU + VST3)
+name: Build Six Skins macOS + Windows (AU + VST3)
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
   pull-requests: write
 
 jobs:
-  build:
+  mac:
     runs-on: macos-latest
     defaults:
       run:
@@ -63,6 +63,11 @@ jobs:
           name: SixSkins-macOS
           path: SixSkins/SixSkins-macOS.zip
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SixSkins-Web
+          path: SixSkins/SixSkins-Web.html
+
       - name: Post the end of the log to the pull request on failure
         if: failure() && github.ref != 'refs/heads/main'
         env:
@@ -71,10 +76,72 @@ jobs:
           { echo '```'; grep -iE "error|fail|\*\*\*" ci.log | tail -40 | cut -c1-300; echo ----; tail -40 ci.log | cut -c1-300; echo '```'; } > c.md
           gh pr comment "$GITHUB_REF_NAME" --body-file c.md || true
 
+      - name: Show the end of the log on failure
+        if: failure()
+        run: |
+          m=$(tail -60 ci.log | cut -c1-220 | tr -d '\r' | sed -e 's/%/%25/g' | awk '{printf "%s%%0A",$0}')
+          echo "::error title=mac log::$m"
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: SixSkins
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: WebView2 SDK
+        run: |
+          mkdir -p "$RUNNER_TEMP/nuget/Microsoft.Web.WebView2.1.0.2903.40"
+          curl -sSL -o wv.zip https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.2903.40
+          unzip -qo wv.zip -d "$RUNNER_TEMP/nuget/Microsoft.Web.WebView2.1.0.2903.40"
+          ls "$RUNNER_TEMP/nuget/Microsoft.Web.WebView2.1.0.2903.40/build/native/x64"
+
+      - name: Configure and build (x64, static runtime)
+        run: |
+          set -o pipefail
+          { cmake -B build -A x64 -DJUCE_WEBVIEW2_PACKAGE_LOCATION="$(cygpath -m "$RUNNER_TEMP/nuget")" -DCMAKE_MSVC_RUNTIME_LIBRARY="MultiThreaded" &&
+            cmake --build build --config Release --parallel 4 --target SixSkins_VST3 SixSkins_Standalone; } 2>&1 | tee ci.log
+
+      - name: Package
+        run: |
+          A="build/SixSkins_artefacts/Release"; D="pack/SixSkins-Windows"
+          mkdir -p "$D"
+          cp -R "$A/VST3/Six Skins.vst3" "$D/"
+          cp "$A/Standalone/Six Skins.exe" "$D/"
+          cp packaging/Install-Windows.bat packaging/INSTALLIEREN-Windows.txt "$D/"
+          find "$D" -maxdepth 4 | tee -a ci.log
+          cd pack && 7z a -tzip -bso0 ../SixSkins-Windows.zip SixSkins-Windows
+
+      - name: Validate (pluginval)
+        run: |
+          set -o pipefail
+          curl -sSL -o pv.zip https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip && unzip -qo pv.zip
+          ./pluginval.exe --strictness-level 5 --skip-gui-tests --timeout-ms 300000 --validate "$(cygpath -w "$PWD/pack/SixSkins-Windows/Six Skins.vst3")" 2>&1 | tee -a ci.log
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SixSkins-Windows
+          path: SixSkins/SixSkins-Windows.zip
+
+      - name: Show the end of the log on failure
+        if: failure()
+        run: |
+          m=$( { grep -iE " error |error C|error LNK|fatal|FAIL" ci.log | head -25; echo ----; tail -35 ci.log; } | cut -c1-220 | tr -d '\r' | sed -e 's/%/%25/g' | awk '{printf "%s%%0A",$0}')
+          echo "::error title=windows log::$m"
+
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: [mac, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
       - name: Publish as release "sixskins-latest"
-        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete sixskins-latest --yes --cleanup-tag || true
-          gh release create sixskins-latest SixSkins-macOS.zip SixSkins-Web.html --latest=false --title "Six Skins – neuester Build" --notes "Percussion-Groovebox mit sechs Spuren, 29 Engines plus Sampler, 200 Presets und 200 Sequenzen. SixSkins-macOS.zip: VST3 + AU + Standalone (Apple Silicon und Intel). SixSkins-Web.html: Browser-Version. Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: ZIP entpacken, Rechtsklick auf Install.command > Öffnen (siehe INSTALLIEREN.txt)." --target "$GITHUB_SHA"
+          gh release delete sixskins-latest --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh release create sixskins-latest SixSkins-macOS.zip SixSkins-Windows.zip SixSkins-Web.html --repo "$GITHUB_REPOSITORY" --latest=false --title "Six Skins – neuester Build" --notes "Percussion-Groovebox mit sechs Spuren, 29 Engines plus Sampler, 200 Presets und 200 Sequenzen. SixSkins-macOS.zip: VST3 + AU + Standalone (Apple Silicon und Intel). SixSkins-Windows.zip: VST3 + Standalone (64 Bit). SixSkins-Web.html: Browser-Version. Automatisch gebaut aus ${GITHUB_SHA::7}." --target "$GITHUB_SHA"

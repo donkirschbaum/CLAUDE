@@ -126,13 +126,15 @@ struct Web : juce::WebBrowserComponent { using WebBrowserComponent::WebBrowserCo
 class Editor : public juce::AudioProcessorEditor, juce::Timer {
   SixSkins& pr; Web web; DragTile a{"Drag Mix WAV to DAW", 0, pr}, b{"Drag 6 Stems", 1, pr}, c{"Drag MIDI", 2, pr}; std::unique_ptr<juce::FileChooser> fc; bool ready = false;
   static std::optional<juce::WebBrowserComponent::Resource> page(const String& u) { if (u != "/" && u != "/index.html") return std::nullopt; auto* d = reinterpret_cast<const std::byte*>(BinaryData::index_html); return juce::WebBrowserComponent::Resource{std::vector<std::byte>(d, d + BinaryData::index_htmlSize), "text/html"}; }
-  juce::WebBrowserComponent::Options opts() { return juce::WebBrowserComponent::Options{}.withNativeIntegrationEnabled().withKeepPageLoadedWhenBrowserIsHidden().withBackend(
-     #if JUCE_WINDOWS
-      juce::WebBrowserComponent::Options::Backend::webview2
-     #else
-      juce::WebBrowserComponent::Options::Backend::defaultBackend
-     #endif
-      ).withResourceProvider([](const auto& u) { return page(u); }).withEventListener("msg", [this](var m) { msg(m); }).withEventListener("store", [this](var m) { store(m); }); }
+  juce::WebBrowserComponent::Options opts() {
+    auto o = juce::WebBrowserComponent::Options{}.withNativeIntegrationEnabled().withKeepPageLoadedWhenBrowserIsHidden();
+   #if JUCE_WINDOWS
+    // the DAW's own folder is often read-only, so WebView2 keeps its data in the user's temp folder
+    o = o.withBackend(juce::WebBrowserComponent::Options::Backend::webview2)
+         .withWinWebView2Options(juce::WebBrowserComponent::Options::WinWebView2{}.withUserDataFolder(File::getSpecialLocation(File::tempDirectory).getChildFile("SixSkinsWebView2")));
+   #endif
+    return o.withResourceProvider([](const auto& u) { return page(u); }).withEventListener("msg", [this](var m) { msg(m); }).withEventListener("store", [this](var m) { store(m); });
+  }
   void setP(int i, float v, bool notify) { if (i < 0 || i >= gb::NP) return; auto* p = pr.ps[(size_t)i]; v = juce::jlimit(p->p.min, p->p.max, v); if (std::abs(p->v.load() - v) < 1e-7f) return; if (notify) { p->beginChangeGesture(); p->setValueNotifyingHost(toNorm(p->p, v)); p->endChangeGesture(); } p->v = v; p->toUi = false; }
   void sendInit() { auto* o = new juce::DynamicObject(); juce::Array<var> p, s, w; for (auto* q : pr.ps) { p.add(q->v.load()); q->toUi = false; } for (auto& x : pr.steps) s.add((juce::int64)x.load()); for (auto& x : pr.smp) w.add(x ? var(x->id) : var()); o->setProperty("p", p); o->setProperty("s", s); o->setProperty("smp", w); o->setProperty("name", pr.presetName); o->setProperty("play", pr.isPlaying.load()); web.emitEventIfBrowserIsVisible("init", var(o)); }
   void msg(const var& m) {

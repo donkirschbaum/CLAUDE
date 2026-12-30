@@ -1,0 +1,25 @@
+Six Skins – Installation unter Windows
+======================================
+
+Voraussetzung: Windows 10 oder 11 (64 Bit). Die Oberfläche nutzt Microsoft
+WebView2, das bei aktuellem Windows schon dabei ist.
+
+1. ZIP entpacken (Rechtsklick > Alle extrahieren).
+2. Doppelklick auf "Install-Windows.bat" und die Admin-Abfrage bestätigen.
+   Zeigt Windows "Der Computer wurde durch Windows geschützt":
+   "Weitere Informationen" > "Trotzdem ausführen" (das Plugin ist nicht signiert).
+   Das Skript kopiert:
+   - Six Skins.vst3  ->  C:\Program Files\Common Files\VST3\
+   - Six Skins.exe   ->  C:\Program Files\Six Skins\ (mit Startmenü-Eintrag)
+3. In der DAW die Plug-Ins neu scannen (Ableton: Einstellungen > Plug-Ins >
+   "VST3-Plug-In-Systemordner verwenden" an > Neu scannen).
+4. Plug-Ins > donkirschbaum > Six Skins auf eine MIDI-Spur ziehen.
+
+Ohne Skript: den Ordner "Six Skins.vst3" von Hand nach
+C:\Program Files\Common Files\VST3\ kopieren.
+
+Bleibt das Plugin-Fenster leer: Microsoft Edge WebView2 Runtime installieren
+(https://developer.microsoft.com/microsoft-edge/webview2/).
+
+Bedienung wie auf dem Mac, siehe INSTALLIEREN.txt.
+Eigene Presets und Samples: %APPDATA%\Six Skins
