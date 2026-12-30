@@ -1,0 +1,34 @@
+FERNWEH - Installation auf dem Mac
+==================================
+
+1. ZIP entpacken.
+2. Rechtsklick auf "Install.command" > Öffnen > Öffnen.
+   Das Skript kopiert FERNWEH.vst3 und FERNWEH.component (AU) nach
+   ~/Library/Audio/Plug-Ins/, die App nach Programme und entfernt die
+   macOS-Sperre (das Plugin ist nicht bei Apple notarisiert).
+   Blockiert macOS das Skript: Systemeinstellungen > Datenschutz & Sicherheit >
+   "Dennoch öffnen".
+3. In der DAW die Plug-Ins neu scannen. In Ableton Live:
+   Einstellungen > Plug-Ins > VST3 einschalten > Neu scannen.
+4. FERNWEH auf eine MIDI-Spur ziehen (Hersteller: donkirschbaum).
+
+Bedienung
+---------
+Name oben        öffnet die Klangliste mit Suche und Kategorien, Pfeile blättern
+Drift            verschiebt den aktuellen Klang ein wenig
+Save             speichert unter "Mine"
+Haltestellen     wechseln die Engine, die vier großen Regler ändern sich mit
+Regler           ziehen; Shift = fein; Doppelklick = Grundwert
+Load sample      erscheint bei der Engine "Sample"; C4 (MIDI 60) ist die Originaltonhöhe
+Kit              Drums ab C2 (MIDI 36): Kick, Rim, Snare, Clap, ...
+
+Sequencer        Taste halten, "Hold" hält sie fest. Folgt dem Tempo der DAW.
+  Arp            spielt die gehaltenen Tasten nacheinander
+  Steps          Step tippen = an/aus, senkrecht ziehen = Tonhöhe, Shift+Klick = binden
+  Euclid         verteilt Schläge gleichmäßig, "Density" bestimmt die Anzahl
+  Wander         zufällige Melodie in Moll-Pentatonik über dem Grundton
+
+Tape             Spur 1-4 wählen, "Record" drücken und spielen. Weitere Durchgänge
+                 kommen dazu. "Speed" und "Reverse" wirken auf das ganze Band.
+                 Takte wählst du vor der ersten Aufnahme. "Export WAV" speichert die
+                 Mischung unter Musik/Fernweh. Aufnahmen liegen im DAW-Projekt.

@@ -1,0 +1,86 @@
+# Name|Kategorie|Engine|m1 m2 m3 m4|weitere Werte
+Coal Tender|Bass|0|.2 .15 .6 .3|voi=1 cut=.42 res=.3 fen=.35 fdc=.45 dec=.6 sus=.6 rel=.3 oct=-1 fty=1 f2m=.05
+Rubber Sleeper|Bass|0|.8 .1 .4 .5|voi=2 gli=.25 cut=.4 res=.4 fen=.3 fdc=.4 oct=-1 rel=.3 f2m=.05
+Freight Yard|Bass|7|.3 .5 .5 .7|voi=1 cut=.6 fty=1 fen=.2 oct=-1 drv=.3 rel=.25 f2m=.04
+Undertow|Bass|1|.1 .45 .3 .7|voi=1 oct=-1 cut=.7 dec=.55 sus=.5 rel=.3 low=3 f2m=.04
+Diesel Hum|Bass|5|.35 .6 .6 .3|voi=1 oct=-1 cut=.38 res=.25 fty=1 drv=.4 rel=.3 f2m=.05
+Copper Floor|Bass|2|.35 .45 .2 0|voi=1 oct=-1 sus=1 rel=.35 low=4 f2m=.06
+Acid Platform|Bass|0|0 0 .1 .2|voi=2 gli=.3 cut=.3 res=.78 fen=.5 fdc=.42 fty=1 drv=.35 dec=.5 sus=.2 rel=.2 f1t=1 f1a=.45 f1b=.35 f1m=.15 f2m=0
+Iron Bridge|Bass|8|.6 .1 .5 .1|voi=1 oct=-1 cut=.5 fty=1 drv=.3 rel=.25 f2m=.04
+Tunnel Sub|Bass|3|.03 .05 0 0|voi=1 oct=-1 cut=.6 rel=.35 low=4 f2m=0 f2t=0
+Points Lever|Bass|1|.35 .6 .5 .85|voi=1 oct=-1 dec=.45 sus=.15 rel=.25 cut=.75 f2m=.05
+Slow Goods|Bass|3|.45 .3 .5 .3|voi=2 gli=.35 oct=-1 cut=.45 res=.3 fen=.3 fty=1 f2m=.06
+Ballast|Bass|6|0 .5 0 .6|voi=1 oct=-1 cut=.6 drv=.25 rel=.2 f2m=.05
+Signal Red|Lead|7|.45 .6 .3 .4|voi=2 gli=.2 cut=.85 rel=.35 f1t=1 f1a=.45 f1b=.45 f1m=.25 l1t=1 l1r=.72 l1d=.12
+Night Whistle|Lead|0|.1 .25 0 .1|voi=2 gli=.3 cut=.65 res=.2 rel=.4 f1t=1 f1a=.55 f1b=.5 f1m=.3 l1t=1 l1r=.72 l1d=.13
+Express|Lead|5|.45 .75 0 .2|voi=1 cut=.85 rel=.35 f1t=1 f1a=.45 f1b=.4 f1m=.2 f2m=.25
+Glass Conductor|Lead|1|.35 .3 0 .2|voi=2 gli=.15 rel=.4 f1t=3 f1a=.3 f1b=.4 f1m=.4 f2m=.3 l1t=1 l1r=.7 l1d=.12
+Square Mile|Lead|0|1 .1 .2 .4|voi=1 gli=.12 cut=.7 rel=.3 f1t=1 f1a=.6 f1b=.4 f1m=.22
+Last Call|Lead|4|.5 .5 .1 .3|voi=2 gli=.25 atk=.25 rel=.4 f1t=1 f1a=.45 f1b=.4 f1m=.2 f2m=.3
+Pocket Radio|Lead|8|.5 .35 .2 0|voi=1 cut=.7 fty=2 res=.2 rel=.3 f1t=1 f1a=.55 f1b=.4 f1m=.2
+Wire Song|Lead|3|.7 .25 .3 .2|voi=2 gli=.2 cut=.8 rel=.35 f1t=4 f1a=.2 f1b=.6 f1m=.4 f2m=.25
+Border Guard|Lead|7|.2 .85 .2 .8|voi=1 cut=.75 drv=.25 fdc=.5 rel=.3 f1t=1 f1a=.65 f1b=.45 f1m=.25
+Reed Valley|Lead|10|.85 .1 .3 .15|voi=2 gli=.15 atk=.2 rel=.4 f1t=1 f1a=.5 f1b=.35 f1m=.18 f2m=.3
+Sleeping Car|Pad|5|.4 .7 0 .5|atk=.6 rel=.75 cut=.6 sus=.9 f1t=3 f1a=.2 f1b=.5 f1m=.4 f2a=.75 f2m=.4
+Window Seat|Pad|3|.35 .5 .2 .1|atk=.6 rel=.75 cut=.65 sus=.9 l1t=3 l1r=.2 l1d=.4 f2a=.7 f2m=.4
+Snowfield|Pad|10|.8 .15 0 .2|atk=.6 rel=.75 sus=.95 f1t=3 f1a=.15 f1b=.6 f1m=.4 f2a=.85 f2m=.5
+Border Lights|Pad|0|.4 .5 .2 .4|atk=.58 rel=.72 cut=.52 res=.2 sus=.9 l1t=2 l1r=.22 l1d=.25 f1t=4 f1a=.12 f1b=.5 f1m=.4 f2a=.75 f2m=.4
+Choir Loft|Pad|4|.1 .5 .15 .9|atk=.55 rel=.7 sus=.95 l1t=3 l1r=.18 l1d=.3 f2a=.85 f2m=.45
+Slow Aurora|Pad|3|.6 .6 .3 .3|atk=.68 fdc=.85 rel=.8 cut=.6 l1t=2 l1r=.15 l1d=.3 f1t=4 f1a=.1 f1b=.7 f1m=.4 f2a=.9 f2m=.5
+Warm Compartment|Pad|0|0 .4 .3 0|atk=.52 rel=.68 cut=.45 fty=1 sus=.9 f1t=3 f1a=.2 f1b=.5 f1m=.45 f2a=.6 f2m=.3
+Fjord|Pad|1|.2 .3 .1 0|atk=.6 rel=.75 sus=.9 l1t=4 l1r=.2 l1d=.25 f1t=3 f1a=.15 f1b=.6 f1m=.4 f2a=.85 f2m=.45
+High Plateau|Pad|5|.6 .8 .3 .6|atk=.62 rel=.78 cut=.5 l1t=2 l1r=.2 l1d=.2 f2a=.8 f2m=.45
+Mist Line|Pad|12|.05 .8 1 .5|atk=.55 rel=.75 sus=.95 cut=.7 f2a=.8 f2m=.45
+Old Observatory|Pad|6|.3 0 .7 .1|atk=.5 rel=.7 sus=.95 cut=.65 f1t=3 f1a=.2 f1b=.4 f1m=.35 f2a=.8 f2m=.45
+Violet Hour|Pad|7|.15 .2 .4 .2|atk=.6 rel=.72 cut=.55 sus=.9 l1t=3 l1r=.2 l1d=.3 f1t=3 f1a=.2 f1b=.6 f1m=.5 f2a=.75 f2m=.4
+Dining Car|Keys|1|.1 .28 .1 .7|dec=.72 sus=.3 rel=.45 f1t=3 f1a=.35 f1b=.35 f1m=.35 f2m=.18 l1t=8 l1r=.65 l1d=.25
+Felt Suitcase|Keys|2|.25 .6 .5 0|sus=1 rel=.4 cut=.7 f1t=6 f1a=.25 f1b=.25 f1m=.5 f2m=.2
+Waiting Room|Keys|9|.05 .5 .15 .1|sus=1 dec=.7 rel=.45 cut=.75 f2m=.25
+Tin Piano|Keys|1|.35 .4 .2 .85|dec=.65 sus=.2 rel=.4 f1t=3 f1a=.3 f1b=.3 f1m=.3 f2m=.2
+Lounge Tines|Keys|1|.5 .22 0 .8|dec=.72 sus=.25 rel=.45 drv=.15 l1t=7 l1r=.62 l1d=.3 f2m=.2
+Clav Corridor|Keys|2|.85 .3 .15 0|sus=1 rel=.2 cut=.75 fen=.2 fdc=.35 res=.35 f1t=4 f1a=.35 f1b=.5 f1m=.35 f2m=.1
+Paper Keys|Keys|8|.55 .1 .1 0|dec=.55 sus=.2 rel=.35 cut=.65 f1t=6 f1a=.4 f1b=.3 f1m=.6 f2m=.2
+Village Hall|Keys|0|.7 .15 .2 .3|dec=.6 sus=.25 rel=.4 cut=.5 fen=.25 fdc=.5 f1t=3 f1a=.25 f1b=.4 f1m=.3 f2a=.55 f2m=.28
+Station Organ|Organ|6|.35 .3 .8 .15|sus=1 atk=.02 rel=.2 f2m=.2
+Chapel Stop|Organ|6|.6 0 .1 0|sus=1 atk=.2 rel=.45 f2a=.9 f2m=.45
+Steam Organ|Organ|6|.8 .2 .9 .6|sus=1 rel=.2 drv=.2 f2m=.2
+Sunday Service|Organ|6|.2 .6 .3 .1|sus=1 atk=.02 rel=.25 f1t=3 f1a=.4 f1b=.4 f1m=.3 f2m=.25
+Tiny Harmonium|Organ|7|.1 0 .6 .1|sus=1 atk=.3 rel=.35 cut=.6 l1t=7 l1r=.6 l1d=.15 f2m=.25
+Pipe Dream|Organ|10|.95 .05 .4 .2|sus=1 atk=.15 rel=.45 f2a=.85 f2m=.45
+Ticket Punch|Pluck|0|.1 .2 .2 .2|dec=.42 sus=0 rel=.38 cut=.4 fen=.45 fdc=.38 res=.25 f1t=1 f1a=.55 f1b=.45 f1m=.28
+Raindrop Rail|Pluck|2|.7 .4 .35 0|sus=1 rel=.5 f1t=1 f1a=.45 f1b=.5 f1m=.3 f2m=.3
+Dry Twig|Pluck|2|.45 .12 .1 0|sus=1 rel=.3 f2m=.15
+Harp Junction|Pluck|2|.55 .7 .45 0|sus=1 rel=.6 f1t=3 f1a=.2 f1b=.4 f1m=.25 f2a=.65 f2m=.32
+Small Change|Pluck|3|.4 .1 .5 .2|dec=.42 sus=0 rel=.4 fdc=.4 cut=.7 f1t=1 f1a=.6 f1b=.5 f1m=.3 f2m=.25
+Zipper|Pluck|7|.25 .7 .1 .3|dec=.45 sus=0 rel=.35 fdc=.35 f1t=1 f1a=.45 f1b=.4 f1m=.25
+Bamboo Track|Pluck|9|.35 .12 .7 0|sus=1 rel=.4 f2m=.25
+Postcard|Pluck|1|.42 .35 .1 .9|dec=.45 sus=0 rel=.42 f1t=1 f1a=.55 f1b=.5 f1m=.32 f2m=.3
+Swiss Clock|Bell|9|.5 .6 .5 .2|sus=1 rel=.6 f2a=.7 f2m=.35
+Frozen Lake|Bell|9|.55 .8 .3 .6|sus=1 rel=.72 f1t=1 f1a=.35 f1b=.5 f1m=.25 f2a=.85 f2m=.45
+Level Crossing|Bell|9|.8 .4 .8 .1|sus=1 rel=.5 f2m=.25
+Music Box|Bell|9|.6 .3 .4 0|sus=1 oct=1 rel=.5 f1t=6 f1a=.4 f1b=.2 f1m=.5 f2m=.3
+Alpine Bowl|Bell|9|.9 .95 .1 .5|sus=1 atk=.2 rel=.75 f2a=.85 f2m=.4
+Chrome Bell|Bell|1|.9 .45 0 .5|dec=.75 sus=0 rel=.65 f2a=.7 f2m=.35
+Gondola|Bell|1|.8 .3 .1 .4|dec=.7 sus=.1 rel=.6 f1t=1 f1a=.45 f1b=.45 f1m=.25 f2a=.7 f2m=.35
+Bow Window|Strings|2|.6 .85 .4 .8|sus=1 atk=.4 rel=.5 f1t=3 f1a=.25 f1b=.5 f1m=.4 f2a=.7 f2m=.35
+Grand Terminus|Strings|5|.38 .65 0 .4|atk=.42 rel=.58 cut=.68 sus=.95 f1t=3 f1a=.25 f1b=.5 f1m=.35 f2a=.7 f2m=.35
+Paper Quartet|Strings|0|0 .35 0 0|atk=.4 rel=.5 cut=.6 sus=.95 l1t=1 l1r=.7 l1d=.1 f2a=.6 f2m=.3
+Eastern Line|Strings|2|.75 .6 .15 .5|sus=1 atk=.1 rel=.45 f1t=7 f1a=.33 f1b=.6 f1m=.2 f2m=.3
+Velvet Section|Strings|5|.5 .7 .2 .5|atk=.5 rel=.62 cut=.5 fty=1 sus=.95 f2a=.75 f2m=.4
+Two Tenors|Vox|4|.3 .4 .1 .35|atk=.35 rel=.5 sus=.95 f2a=.6 f2m=.3
+Children of Fog|Vox|4|.55 .8 .3 .8|atk=.5 rel=.65 oct=1 cut=.75 f2a=.85 f2m=.45
+Talking Engine|Vox|4|.5 .4 .05 0|voi=2 gli=.2 l1t=3 l1s=1 l1r=.5 l1d=.8 l1y=1 f1t=1 f1a=.45 f1b=.35 f1m=.2
+Breath Mark|Vox|4|.8 .55 .75 .5|atk=.4 rel=.6 f2a=.8 f2m=.45
+Overtone Man|Vox|4|.95 .3 0 .1|atk=.3 rel=.5 l1t=3 l1r=.25 l1d=.6 f1t=7 f1a=.33 f1b=.5 f1m=.2 f2a=.7 f2m=.35
+Blue Kit|Drums|11|.5 .4 .1 .5|f2m=.06 f2a=.3 cut=1
+Heavy Kit|Drums|11|.35 .55 .5 .5|drv=.25 low=3 f2m=.05 f2a=.3 cut=1
+Matchbox Kit|Drums|11|.65 .15 .2 .4|f1t=5 f1a=.4 f1b=.35 f1m=.5 f2t=0 cut=1
+Depot Kit|Drums|11|.45 .6 .3 .7|f2a=.6 f2b=.4 f2m=.22 cut=1
+Rust Kit|Drums|11|.4 .35 .8 .6|f1t=6 f1a=.3 f1b=.6 f1m=.6 f2m=.08 cut=1
+Whisper Kit|Drums|11|.55 .25 0 .25|cut=.75 f2m=.12 f2a=.4
+Echo Kit|Drums|11|.5 .3 .2 .5|f1t=1 f1a=.6 f1b=.5 f1m=.25 f2m=.1 cut=1
+Black Ice|Texture|12|.1 .5 1 .9|atk=.55 rel=.8 f1t=1 f1a=.3 f1b=.6 f1m=.3 f2a=.95 f2m=.55
+Wind Farm|Texture|10|.5 .6 0 .5|atk=.6 rel=.8 l1t=2 l1s=5 l1r=.3 l1d=.5 f1t=4 f1a=.1 f1b=.8 f1m=.5 f2a=.9 f2m=.5
+Static Border|Texture|8|.7 .7 .4 .5|atk=.45 rel=.7 cut=.6 l1t=4 l1s=5 l1r=.35 l1d=.6 f1t=1 f1a=.35 f1b=.6 f1m=.35 f2a=.85 f2m=.5
+Pylon Choir|Texture|1|.75 .4 .5 0|atk=.55 rel=.8 l1t=4 l1s=5 l1r=.25 l1d=.5 f1t=7 f1a=.4 f1b=.8 f1m=.3 f2a=.9 f2m=.5
+Gate Closing|Texture|5|.55 .7 .3 .5|atk=.3 rel=.6 cut=.6 l1t=2 l1r=.2 l1d=.4 f1t=8 f1a=.4 f1b=.2 f1m=.9 f2a=.8 f2m=.4
