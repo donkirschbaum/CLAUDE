@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   macos:
-    runs-on: macos-latest
+    runs-on: macos-15-intel   # gebaut wird universal; Apple-Silicon-Runner sind oft belegt
     defaults:
       run:
         working-directory: Oberton
@@ -59,6 +59,18 @@ jobs:
           path: |
             Oberton/OBERTON-macOS.zip
             Oberton/OBERTON-Web.html
+
+      # Jedes System lädt nur seine eigenen Dateien hoch, damit keines auf das andere warten muss
+      - name: Publish to release "oberton-latest"
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: "FM-Groovebox: 16 Spuren, 4 Klangmaschinen, 24 Stimmen, 128-Step-Sequencer mit Locks, 1050 Sounds, 128 Grooves. OBERTON-macOS.zip: VST3 + AU + Standalone (Apple Silicon und Intel). OBERTON-Windows.zip: VST3 + Standalone (64 Bit). OBERTON-Web.html: Browser-Version. Installation: ZIP entpacken, Mac: Rechtsklick auf Install.command > Öffnen, Windows: Doppelklick auf Install.bat (siehe INSTALLIEREN.txt)."
+        run: |
+          gh release view oberton-latest > /dev/null 2>&1 || gh release create oberton-latest --latest=false --title "OBERTON – neuester Build" --notes "$NOTES" --target "$GITHUB_SHA" || true
+          gh release upload oberton-latest OBERTON-macOS.zip OBERTON-Web.html --clobber
+          gh release edit oberton-latest --notes "$NOTES"
 
   windows:
     runs-on: windows-2022
@@ -125,18 +137,14 @@ jobs:
             Oberton/OBERTON-Windows.zip
             Oberton/window.png
 
-  release: # ein Release für beide Systeme, damit kein Build die Datei des anderen entfernt
-    needs: [macos, windows]
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          merge-multiple: true
-      - name: Publish as release "oberton-latest"
+      # Jedes System lädt nur seine eigenen Dateien hoch, damit keines auf das andere warten muss
+      - name: Publish to release "oberton-latest"
+        if: github.ref == 'refs/heads/main'
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+          NOTES: "FM-Groovebox: 16 Spuren, 4 Klangmaschinen, 24 Stimmen, 128-Step-Sequencer mit Locks, 1050 Sounds, 128 Grooves. OBERTON-macOS.zip: VST3 + AU + Standalone (Apple Silicon und Intel). OBERTON-Windows.zip: VST3 + Standalone (64 Bit). OBERTON-Web.html: Browser-Version. Installation: ZIP entpacken, Mac: Rechtsklick auf Install.command > Öffnen, Windows: Doppelklick auf Install.bat (siehe INSTALLIEREN.txt)."
         run: |
-          gh release delete oberton-latest --yes --cleanup-tag || true
-          gh release create oberton-latest OBERTON-macOS.zip OBERTON-Windows.zip OBERTON-Web.html --latest=false --title "OBERTON – neuester Build" --notes "FM-Groovebox: 16 Spuren, 4 Klangmaschinen, 24 Stimmen, 128-Step-Sequencer mit Locks, 1050 Sounds, 128 Grooves. OBERTON-macOS.zip: VST3 + AU + Standalone (Apple Silicon und Intel). OBERTON-Windows.zip: VST3 + Standalone (64 Bit). OBERTON-Web.html: Browser-Version. Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: ZIP entpacken, Mac: Rechtsklick auf Install.command > Öffnen, Windows: Doppelklick auf Install.bat (siehe INSTALLIEREN.txt)." --target "$GITHUB_SHA"
+          gh release view oberton-latest > /dev/null 2>&1 || gh release create oberton-latest --latest=false --title "OBERTON – neuester Build" --notes "$NOTES" --target "$GITHUB_SHA" || true
+          gh release upload oberton-latest OBERTON-Windows.zip --clobber
+          gh release edit oberton-latest --notes "$NOTES"
