@@ -1,6 +1,6 @@
 # SCHLAGFERTIG
 
-Groovebox und Sampler als AU, VST3, Standalone-App und Browser-Version. Vier Gruppen zu je 12 Pads, inspiriert vom Arbeitsablauf kompakter Hardware-Sampler, mit eigener Gestaltung, eigenen Klängen und eigenen Patterns.
+Groovebox und Sampler für macOS (AU, VST3, Standalone), Windows (VST3, Standalone, 64 Bit) und den Browser. Vier Gruppen zu je 12 Pads, inspiriert vom Arbeitsablauf kompakter Hardware-Sampler, mit eigener Gestaltung, eigenen Klängen und eigenen Patterns.
 
 ![SCHLAGFERTIG](docs/screenshot.png)
 
@@ -12,7 +12,7 @@ Groovebox und Sampler als AU, VST3, Standalone-App und Browser-Version. Vier Gru
 - Sampling von Eingang und Summe, Chop, Zeitdehnung, eigene Dateien
 - WAV-Export für Mix und Gruppen
 
-Download: Release [`schlagfertig-latest`](../../../releases/tag/schlagfertig-latest). Installation: `INSTALLIEREN.txt`.
+Download: Release [`schlagfertig-latest`](../../../releases/tag/schlagfertig-latest). Installation: `INSTALLIEREN.txt` in der jeweiligen ZIP.
 
 ## Aufbau
 `Source/Engine.h` Klangkern, `Source/Synth.h` und `Library.h` Klänge, `Source/Presets.h` Projekte, `Source/Bridge.h` Befehlsschicht für Plugin und Browser, `Web/page.html` Oberfläche (`Web/build.sh` baut `index.html`).

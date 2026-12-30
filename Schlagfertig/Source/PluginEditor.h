@@ -36,6 +36,7 @@ public:
     explicit SchlagEditor (SchlagProcessor&);
     ~SchlagEditor() override;
     void resized() override;
+    bool isReady() const { return ready; }                 // Oberflaeche hat sich gemeldet
     void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff2038cf)); }
 private:
     void timerCallback() override;

@@ -1,0 +1,47 @@
+SCHLAGFERTIG - Installation unter Windows (10/11, 64 Bit)
+========================================================
+
+1. ZIP vollständig entpacken (Rechtsklick > Alle extrahieren).
+2. Install.bat doppelklicken und die Nachfrage nach Administratorrechten bestätigen.
+   Meldet sich SmartScreen: "Weitere Informationen" > "Trotzdem ausführen".
+   (Das Plugin ist nicht signiert.)
+   Von Hand geht es auch: den Ordner SCHLAGFERTIG.vst3 kopieren nach
+   C:\Program Files\Common Files\VST3
+3. DAW neu starten und Plug-ins neu scannen.
+4. donkirschbaum > SCHLAGFERTIG auf eine MIDI-Spur laden.
+
+SCHLAGFERTIG.exe ist die Standalone-Version und läuft ohne Installation.
+SCHLAGFERTIG-Web.html ist die Browser-Version, einfach öffnen.
+
+Bleibt das Fenster leer, fehlt die Microsoft Edge WebView2 Runtime
+(in Windows 11 und den meisten Windows-10-Systemen enthalten):
+https://developer.microsoft.com/microsoft-edge/webview2/
+
+Eigene Projekte: %APPDATA%\SCHLAGFERTIG\Projekte
+WAV-Exporte: Musik\SCHLAGFERTIG
+
+Bedienung
+---------
+Pads            12 je Gruppe. Tasten Q W E R T Z und A S D F G H, Gruppen mit 1 bis 4.
+Tasten          Spielt den gewählten Klang chromatisch oder in einer von 12 Tonleitern.
+Punch-in        12 Effekte auf der Summe, solange ein Pad gehalten wird. Je höher man das
+                Pad berührt, desto mehr Druck. Mit der Umschalttaste jederzeit erreichbar,
+                mehrere gleichzeitig sind möglich.
+Fader           Oben wählen, was die vier Fader steuern (12 Ziele). Läuft Rec, werden
+                Bewegungen als Automation im Pattern aufgezeichnet.
+Effekte         Jede Gruppe schickt in einen von sechs Effekten. Wie viel, bestimmt der
+                Fader "FX-Weg". Im Feld horizontal den ersten, vertikal den zweiten Wert ziehen.
+Sidechain       Pad wählen, "Quelle" klicken: Es duckt die anderen Gruppen, auch wenn es stumm ist.
+Pattern         Klick setzt oder löscht, senkrecht ziehen ändert die Stärke. "Noten" zeigt
+                das gewählte Pad als Tonraster. Bis 16 Takte, 32 Patterns je Gruppe.
+Szenen, Song    Eine Szene wählt je Gruppe ein Pattern. "Szene verdoppeln" legt eine
+                eigenständige Kopie an und spielt sie sofort.
+Aufnahme        Eingang oder Summe bis 30 Sekunden, eigene Dateien auch per Ziehen aufs Pad.
+Chop            Zerlegt einen Klang an den Anschlägen oder in gleiche Teile auf bis zu 12 Pads.
+Host            An: Tempo, Start und Position kommen aus der DAW. Aus: eigenes Tempo.
+Export          Mix oder einzelne Gruppen als WAV in die DAW ziehen.
+Doppelklick auf einen Regler = Grundwert. Umschalt + Ziehen = fein.
+
+MIDI            Kanal 1: C1 bis H1 Gruppe A, dann B, C und D (Noten 36 bis 83).
+                Kanal 2 bis 5: gewähltes Pad der Gruppe A bis D chromatisch, Note 60 = Originalton.
+Ausgänge        Mix und vier Einzelausgänge. 79 Regler sind automatisierbar.
