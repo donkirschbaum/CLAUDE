@@ -6,7 +6,10 @@ Polyphoner Synthesizer für Mac (Apple Silicon und Intel) und Windows 10/11 (64 
 ![Sequencer](docs/sequencer.png)
 
 ## Plugin bekommen
-**Releases** → `vierklang-latest` → `VIERKLANG-macOS.zip`. ZIP entpacken, Rechtsklick auf `Install.command` → Öffnen. Details und Bedienung: [`INSTALLIEREN.txt`](INSTALLIEREN.txt).
+- **Mac:** [VIERKLANG-macOS.zip](https://github.com/donkirschbaum/CLAUDE/releases/download/vierklang-latest/VIERKLANG-macOS.zip) (VST3, AU, Standalone). ZIP entpacken, Rechtsklick auf `Install.command` → Öffnen.
+- **Windows 10/11:** [VIERKLANG-Windows.zip](https://github.com/donkirschbaum/CLAUDE/releases/download/vierklang-latest/VIERKLANG-Windows.zip) (VST3, Standalone). ZIP entpacken, Doppelklick auf `Install.bat`.
+
+Details und Bedienung: [`INSTALLIEREN.txt`](INSTALLIEREN.txt).
 
 ## Web-Version
 `Web/index.html` ist derselbe Synth als einzelne HTML-Datei (Engine als WebAssembly). Herunterladen und im Browser öffnen, ohne Installation. Quellen: `Web/page.html`, `Web/glue.cpp`, bauen mit `Web/build.sh` (emscripten).
