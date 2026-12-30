@@ -1,0 +1,40 @@
+SCHLAGFERTIG - Installation auf dem Mac
+=======================================
+
+1. ZIP entpacken.
+2. Rechtsklick auf "Install.command" > Öffnen > Öffnen.
+   Das Skript kopiert SCHLAGFERTIG.vst3 und SCHLAGFERTIG.component (AU) nach
+   ~/Library/Audio/Plug-Ins/, die Standalone-App nach Programme und entfernt
+   die macOS-Sperre (das Plugin ist nicht bei Apple notarisiert).
+   Blockt macOS das Skript: Terminal öffnen, "bash " tippen, die Datei
+   Install.command hineinziehen, Enter.
+3. DAW neu starten und Plug-ins neu scannen. In Ableton Live: Einstellungen > Plug-Ins.
+4. donkirschbaum > SCHLAGFERTIG auf eine MIDI-Spur ziehen.
+Läuft ab macOS 11, Apple Silicon und Intel.
+
+Bedienung
+---------
+Pads            12 je Gruppe. Tasten Q W E R T Z und A S D F G H, Gruppen mit 1 bis 4.
+Tasten          Spielt den gewählten Klang chromatisch oder in einer von 12 Tonleitern.
+Punch-in        12 Effekte auf der Summe, solange ein Pad gehalten wird. Je höher man das
+                Pad berührt, desto mehr Druck. Mit der Umschalttaste jederzeit erreichbar,
+                mehrere gleichzeitig sind möglich.
+Fader           Oben wählen, was die vier Fader steuern (12 Ziele). Läuft Rec, werden
+                Bewegungen als Automation im Pattern aufgezeichnet.
+Effekte         Jede Gruppe schickt in einen von sechs Effekten. Wie viel, bestimmt der
+                Fader "FX-Weg". Im Feld horizontal den ersten, vertikal den zweiten Wert ziehen.
+Sidechain       Pad wählen, "Quelle" klicken: Es duckt die anderen Gruppen, auch wenn es stumm ist.
+Pattern         Klick setzt oder löscht, senkrecht ziehen ändert die Stärke. "Noten" zeigt
+                das gewählte Pad als Tonraster. Bis 16 Takte, 32 Patterns je Gruppe.
+Szenen, Song    Eine Szene wählt je Gruppe ein Pattern. "Szene verdoppeln" legt eine
+                eigenständige Kopie an und spielt sie sofort.
+Aufnahme        Eingang oder Summe bis 30 Sekunden, eigene Dateien auch per Ziehen aufs Pad.
+Chop            Zerlegt einen Klang an den Anschlägen oder in gleiche Teile auf bis zu 12 Pads.
+Host            An: Tempo, Start und Position kommen aus der DAW. Aus: eigenes Tempo.
+Export          Mix oder einzelne Gruppen als WAV in die DAW ziehen (~/Music/SCHLAGFERTIG).
+Doppelklick auf einen Regler = Grundwert. Umschalt + Ziehen = fein.
+
+MIDI            Kanal 1: C1 bis H1 Gruppe A, dann B, C und D (Noten 36 bis 83).
+                Kanal 2 bis 5: gewähltes Pad der Gruppe A bis D chromatisch, Note 60 = Originalton.
+Ausgänge        Mix und vier Einzelausgänge. 79 Regler sind automatisierbar.
+Eigene Projekte: ~/Library/Application Support/SCHLAGFERTIG/Projekte
