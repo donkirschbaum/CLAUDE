@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>FERNWEH</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>FERNWEH</title><meta name="claude:search" content="A playable software synthesizer in the browser: thirteen sound engines shown as stops on a night train line, 1020 sounds, a step sequencer and a four-track tape looper. Play it with the on-screen keys, a computer keyboard or MIDI.">
 <style>
 @font-face{font-family:Board;src:url(data:font/woff2;base64,%%F1%%);font-weight:800}
 @font-face{font-family:Body;src:url(data:font/woff2;base64,%%F2%%);font-weight:500}
@@ -140,7 +140,8 @@ const trE=[0,1,2,3].map(i=>{const r=el("div","tr"),a=el("button",0,i+1),b=el("di
 let lastStep=-2;function meters(){if(juce||ctx){tp.play=M[3];tp.rec=M[4]}bPlay.className=tp.play?"on":"";bPlay.textContent=tp.play?"Stop":"Play";bRec.className="rec"+(tp.rec?" on":"");trE.forEach(([a,b],i)=>{a.className=tp.arm===i?"on":"";b.className="bar"+((M[6]>>i)&1?" f":"");b.lastChild.style.left=M[2]*100+"%"});if(M[0]!==lastStep){lastStep=M[0];drawSteps()}}
 function saveWav(m){if(!m.n){say("The tape is empty. Record a track first.");return}const N=m.n,b=new DataView(new ArrayBuffer(44+N*4)),w=(o,s)=>[...s].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));w(0,"RIFF");b.setUint32(4,36+N*4,true);w(8,"WAVEfmt ");b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,2,true);b.setUint32(24,m.sr,true);b.setUint32(28,m.sr*4,true);b.setUint16(32,4,true);b.setUint16(34,16,true);w(36,"data");b.setUint32(40,N*4,true);
  const mix=new Float32Array(N*2);let pk=1;for(let t=0;t<4;t++){if(P[ID["tm"+(t+1)]]>.5)continue;const g=P[ID["tv"+(t+1)]]*1.25,pn=P[ID["tp"+(t+1)]];for(let i=0;i<N;i++){mix[i*2]+=m.wav[t][i*2]*g*Math.min(1,1-pn);mix[i*2+1]+=m.wav[t][i*2+1]*g*Math.min(1,1+pn)}}for(const v of mix)pk=Math.max(pk,Math.abs(v));mix.forEach((v,i)=>b.setInt16(44+i*2,v/pk*32700,true));
- const a=el("a");a.href=URL.createObjectURL(new Blob([b],{type:"audio/wav"}));a.download="Fernweh Tape.wav";a.click();say("Saved the loop as Fernweh Tape.wav.")}
+ const blob=new Blob([b],{type:"audio/wav"}),fn="Fernweh Tape.wav",ok=()=>say("Saved the loop as "+fn+".");if(window.claude&&window.claude.use){window.claude.use("downloads").then(d=>d?d.save({filename:fn,data:blob}).then(ok,()=>say("The loop was not saved.")):say("Saving is not available in this view."));return}
+ const a=el("a");a.href=URL.createObjectURL(blob);a.download=fn;a.click();ok()}
 // ---------- Tasten
 const held=new Map,keyE={};function note(n,v){if(n<0||n>127)return;send({t:"note",n,v});if(keyE[n])keyE[n].classList.toggle("dn",v>0)}
 let LO=48;function keys(){const K=$("#keys"),w=innerWidth<760?10:22;K.textContent="";for(const k in keyE)delete keyE[k];let x=0,n=LO;const W=100/w;while(x<w){const b=[1,3,6,8,10].includes(n%12),d=el("div",b?"b":"");if(b){d.style.left=x*W-W*.3+"%";d.style.width=W*.6+"%"}else{d.style.left=x*W+"%";d.style.width=W+"%";if(n%12===0)d.append(el("small",0,"C"+(n/12-1)));x++}d.dataset.n=n;keyE[n]=d;K.append(d);n++}}
