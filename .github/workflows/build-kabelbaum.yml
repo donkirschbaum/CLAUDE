@@ -1,4 +1,4 @@
-name: Build KABELBAUM macOS (AU + VST3)
+name: Build KABELBAUM (macOS + Windows)
 
 on:
   push:
@@ -62,12 +62,75 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: KABELBAUM-macOS
-          path: Kabelbaum/KABELBAUM-macOS.zip
+          path: |
+            Kabelbaum/KABELBAUM-macOS.zip
+            Kabelbaum/KABELBAUM-Web.html
+
+  windows:
+    runs-on: windows-2022
+    defaults:
+      run:
+        working-directory: Kabelbaum
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: WebView2 SDK
+        run: nuget install Microsoft.Web.WebView2 -Version 1.0.2903.40 -OutputDirectory packages
+
+      - name: Configure
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64 -DKB_TESTS=ON -DJUCE_WEBVIEW2_PACKAGE_LOCATION="$(cygpath -m "$PWD/packages")"
+
+      - name: Build
+        run: cmake --build build --config Release -j 4
+
+      - name: Engine test
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          cl /nologo /std:c++17 /O2 /EHsc /utf-8 /ISource Tests\EngineTest.cpp /Fe:engine-test.exe
+          engine-test.exe
+
+      - name: Plugin test (mit Fenster und WebView2)
+        timeout-minutes: 5
+        run: build/KabelbaumTest_artefacts/Release/KabelbaumTest.exe fenster
+
+      - name: Package
+        run: |
+          A="build/Kabelbaum_artefacts/Release"
+          D="dist/KABELBAUM-Windows"
+          mkdir -p "$D"
+          cp -R "$A/VST3/KABELBAUM.vst3" "$A/Standalone/KABELBAUM.exe" packaging/Install.bat "$D/"
+          cp packaging/INSTALL-Windows.txt "$D/INSTALL.txt"
+          cp Web/index.html "$D/KABELBAUM-Web.html"
+          unix2dos "$D/Install.bat" "$D/INSTALL.txt"
+          cd dist && 7z a -tzip ../KABELBAUM-Windows.zip KABELBAUM-Windows
+
+      - name: Validate VST3 (pluginval)
+        timeout-minutes: 10
+        run: |
+          curl -fsSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
+          7z x -y pluginval.zip
+          ./pluginval.exe --strictness-level 6 --validate-in-process --validate "$(cygpath -w "$PWD/dist/KABELBAUM-Windows/KABELBAUM.vst3")"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KABELBAUM-Windows
+          path: Kabelbaum/KABELBAUM-Windows.zip
+
+  release:
+    needs: [build, windows]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
 
       - name: Publish as release "kabelbaum-latest"
-        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           gh release delete kabelbaum-latest --yes --cleanup-tag || true
-          gh release create kabelbaum-latest KABELBAUM-macOS.zip KABELBAUM-Web.html --latest=false --title "KABELBAUM – neuester Build" --notes "Modulares Rack im West-Coast-Stil: 18 Module, frei verkabelbar, 528 fertig verkabelte Presets in 27 Genres und Zufallsracks. KABELBAUM-macOS.zip: VST3 + AU + Standalone (Apple Silicon und Intel) und die Browser-Version. KABELBAUM-Web.html: nur die Browser-Version. Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: ZIP entpacken, Rechtsklick auf Install.command > Oeffnen (siehe INSTALLIEREN.txt)." --target "$GITHUB_SHA"
+          gh release create kabelbaum-latest KABELBAUM-macOS.zip KABELBAUM-Windows.zip KABELBAUM-Web.html --latest=false --title "KABELBAUM – neuester Build" --notes "Modulares Rack im West-Coast-Stil: 18 Module, frei verkabelbar, 528 fertig verkabelte Presets in 27 Genres und Zufallsracks. KABELBAUM-macOS.zip: VST3 + AU + Standalone (Apple Silicon und Intel) und die Browser-Version. KABELBAUM-Windows.zip: VST3 + Standalone (64 Bit) und die Browser-Version. KABELBAUM-Web.html: nur die Browser-Version. Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: ZIP entpacken, Rechtsklick auf Install.command > Oeffnen (siehe INSTALLIEREN.txt); Windows: Install.bat starten (siehe INSTALL.txt)." --target "$GITHUB_SHA"

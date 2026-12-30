@@ -1,4 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>") # keine VC-Laufzeit noetig
 project(Kabelbaum VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
@@ -17,7 +18,11 @@ else()
 endif()
 
 if(NOT DEFINED KB_FORMATS)
-  set(KB_FORMATS AU VST3 Standalone)
+  if(APPLE)
+    set(KB_FORMATS AU VST3 Standalone)
+  else()
+    set(KB_FORMATS VST3 Standalone)
+  endif()
 endif()
 
 juce_add_plugin(Kabelbaum
@@ -34,9 +39,14 @@ juce_add_plugin(Kabelbaum
   EDITOR_WANTS_KEYBOARD_FOCUS TRUE
   COPY_PLUGIN_AFTER_BUILD FALSE
   NEEDS_WEB_BROWSER TRUE
+  NEEDS_WEBVIEW2 TRUE
   AU_MAIN_TYPE kAudioUnitType_MusicDevice
   VST3_CATEGORIES Instrument Synth)
 
+if(MSVC)
+  add_compile_options(/utf-8 /bigobj)
+  add_compile_definitions(JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1)
+endif()
 juce_add_binary_data(KabelbaumWeb SOURCES Web/index.html)
 if(NOT MSVC)
   set_source_files_properties(Source/PluginProcessor.cpp PROPERTIES COMPILE_OPTIONS "-O3;-ffast-math;-fno-finite-math-only")
@@ -52,7 +62,7 @@ target_link_libraries(Kabelbaum
 
 # Optional: Test der Plugin-Hülle (-DKB_TESTS=ON)
 if(KB_TESTS)
-  juce_add_console_app(KabelbaumTest PRODUCT_NAME "KabelbaumTest" NEEDS_WEB_BROWSER TRUE)
+  juce_add_console_app(KabelbaumTest PRODUCT_NAME "KabelbaumTest" NEEDS_WEB_BROWSER TRUE NEEDS_WEBVIEW2 TRUE)
   target_sources(KabelbaumTest PRIVATE Tests/PluginTest.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
   target_include_directories(KabelbaumTest PRIVATE Source)
   target_compile_definitions(KabelbaumTest PRIVATE JUCE_WEB_BROWSER=1 JUCE_USE_CURL=0 JucePlugin_Name="KABELBAUM" JUCE_MODAL_LOOPS_PERMITTED=1)

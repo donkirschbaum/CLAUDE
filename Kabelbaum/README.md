@@ -1,8 +1,8 @@
 # KABELBAUM
 
-Modulares Rack im West-Coast-Stil: Module, Buchsen, Kabel. Jedes Preset und jedes Zufallsrack ist fertig verkabelt und spielt sofort. VST3, AU und Standalone für macOS (Apple Silicon und Intel) sowie eine Browser-Version mit demselben Klangkern.
+Modulares Rack im West-Coast-Stil: Module, Buchsen, Kabel. Jedes Preset und jedes Zufallsrack ist fertig verkabelt und spielt sofort. VST3, AU und Standalone für macOS (Apple Silicon und Intel), VST3 und Standalone für Windows (64 Bit) sowie eine Browser-Version mit demselben Klangkern.
 
-**Download:** [KABELBAUM-macOS.zip](https://github.com/donkirschbaum/CLAUDE/releases/download/kabelbaum-latest/KABELBAUM-macOS.zip) · [KABELBAUM-Web.html](https://github.com/donkirschbaum/CLAUDE/releases/download/kabelbaum-latest/KABELBAUM-Web.html)
+**Download:** [KABELBAUM-macOS.zip](https://github.com/donkirschbaum/CLAUDE/releases/download/kabelbaum-latest/KABELBAUM-macOS.zip) · [KABELBAUM-Windows.zip](https://github.com/donkirschbaum/CLAUDE/releases/download/kabelbaum-latest/KABELBAUM-Windows.zip) · [KABELBAUM-Web.html](https://github.com/donkirschbaum/CLAUDE/releases/download/kabelbaum-latest/KABELBAUM-Web.html)
 
 ![KABELBAUM](docs/screenshot.png)
 
