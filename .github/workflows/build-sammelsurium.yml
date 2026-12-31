@@ -1,0 +1,179 @@
+name: Build SAMMELSURIUM (macOS + Windows + Web)
+
+on:
+  push:
+    paths:
+      - 'Sammelsurium/**'
+      - '.github/workflows/build-sammelsurium.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    working-directory: Sammelsurium
+    shell: bash
+
+jobs:
+  engine:   # Klangkern aus den Open-Source-Modulen; Ergebnis wird zwischengespeichert, solange Engine/ und Tools/ gleich bleiben
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: mac-arm64, os: macos-15-intel }
+          - { target: mac-x86_64, os: macos-15-intel }
+          - { target: mingw, os: ubuntu-24.04 }
+          - { target: wasm, os: ubuntu-24.04 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: lib
+        with:
+          path: Sammelsurium/out
+          key: sam-${{ matrix.target }}-${{ hashFiles('Sammelsurium/Engine/**', 'Sammelsurium/Tools/*.py', 'Sammelsurium/Tools/*.json*', 'Sammelsurium/Tools/*.sh', 'Sammelsurium/Tools/conf/**') }}
+      - uses: actions/cache@v4
+        if: steps.lib.outputs.cache-hit != 'true'
+        with:
+          path: ~/ccache
+          key: cc-${{ matrix.target }}-${{ github.run_id }}
+          restore-keys: cc-${{ matrix.target }}-
+      - name: Tools
+        if: steps.lib.outputs.cache-hit != 'true'
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then brew install ninja ccache || true; else sudo apt-get update -q; P="ninja-build ccache"; [ "${{ matrix.target }}" = mingw ] && P="$P mingw-w64"; [ "${{ matrix.target }}" = wasm ] && P="$P emscripten"; sudo apt-get install -y -q $P; fi
+      - name: Sources
+        if: steps.lib.outputs.cache-hit != 'true'
+        run: Tools/fetch.sh "$RUNNER_TEMP/src"
+      - name: Compile
+        if: steps.lib.outputs.cache-hit != 'true'
+        env:
+          CCACHE: ccache
+          CCACHE_DIR: /tmp/ccache-dir
+        run: |
+          export CCACHE_DIR="$HOME/ccache" CCACHE_MAXSIZE=2G; T="${{ matrix.target }}"; B="$RUNNER_TEMP/b"; mkdir -p out
+          [ "$T" != "${T#mac-}" ] && export ARCH="${T#mac-}" && T=mac
+          python3 Tools/build.py $T "$RUNNER_TEMP/src" "$B"
+          ninja -C "$B" -k0 > "$B/log.txt" 2>&1 || { grep -E "^FAILED|error:" "$B/log.txt" | cut -c1-300 | head -150; exit 1; }
+          case $T in
+            mac) cp "$B/libsam.a" out/ ;;
+            mingw) x86_64-w64-mingw32-g++-posix -shared -static -s -o out/sammelsurium-engine.dll -Wl,--gc-sections -Wl,--whole-archive "$B/obj/engine/api.cpp.o" -Wl,--no-whole-archive "$B/libsam.a" -lws2_32 -lwinmm -lshlwapi -lole32 -luuid -lcomdlg32 -lgdi32 -ldbghelp ;;
+            wasm) Tools/wasm.sh "$B"; cp "$B/engine.js" "$B/engine.wasm" out/ ;;
+          esac
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-${{ matrix.target }}
+          path: Sammelsurium/out
+          retention-days: 3
+
+  mac:
+    needs: engine
+    if: ${{ !cancelled() }}
+    runs-on: macos-15-intel   # gebaut wird universal
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: engine-mac-arm64, path: Sammelsurium/a }
+      - uses: actions/download-artifact@v4
+        with: { name: engine-mac-x86_64, path: Sammelsurium/x }
+      - name: Configure
+        run: |
+          lipo -create a/libsam.a x/libsam.a -output libsam.a; rm -rf a x
+          cmake -B build -DCMAKE_BUILD_TYPE=Release "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DSAM_TESTS=ON -DSAM_LIB="$PWD/libsam.a"
+      - name: Build
+        run: cmake --build build --config Release -j 4
+      - name: Plugin test
+        timeout-minutes: 10
+        run: $(find build -name SamTest -type f -perm -u+x | head -1)
+      - name: Package (ad-hoc signed)
+        run: |
+          A="build/Sammelsurium_artefacts/Release"; D="dist/SAMMELSURIUM-macOS"; mkdir -p "$D"
+          cp -R "$A/VST3/SAMMELSURIUM.vst3" "$A/AU/SAMMELSURIUM.component" "$A/Standalone/SAMMELSURIUM.app" "$D/"
+          strip -x "$D/SAMMELSURIUM.vst3/Contents/MacOS/SAMMELSURIUM" "$D/SAMMELSURIUM.component/Contents/MacOS/SAMMELSURIUM" "$D/SAMMELSURIUM.app/Contents/MacOS/SAMMELSURIUM"
+          codesign --force --deep -s - "$D/SAMMELSURIUM.vst3" "$D/SAMMELSURIUM.component" "$D/SAMMELSURIUM.app"
+          cp packaging/Install.command INSTALL.txt LICENSE.txt CREDITS.md "$D/"; chmod +x "$D/Install.command"
+          lipo -info "$D/SAMMELSURIUM.vst3/Contents/MacOS/SAMMELSURIUM"; du -sh "$D"/*
+          cd dist && ditto -c -k --keepParent SAMMELSURIUM-macOS ../SAMMELSURIUM-macOS.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: SAMMELSURIUM-macOS, path: Sammelsurium/SAMMELSURIUM-macOS.zip }
+      - name: Validate VST3 (pluginval)
+        timeout-minutes: 30
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/pluginval.zip" https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          ditto -x -k "$RUNNER_TEMP/pluginval.zip" "$RUNNER_TEMP"
+          "$RUNNER_TEMP/pluginval.app/Contents/MacOS/pluginval" --strictness-level 5 --validate-in-process --timeout-ms 300000 --validate "$PWD/dist/SAMMELSURIUM-macOS/SAMMELSURIUM.vst3"
+      - name: Validate Audio Unit (auval)
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components; cp -R "dist/SAMMELSURIUM-macOS/SAMMELSURIUM.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true; sleep 2; auval -v aumu Smsr Dnkb
+
+  windows:
+    needs: engine
+    if: ${{ !cancelled() }}
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: engine-mingw, path: Sammelsurium/engine }
+      - name: WebView2 SDK
+        run: nuget install Microsoft.Web.WebView2 -Version 1.0.2903.40 -OutputDirectory packages
+      - name: Configure
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64 -DSAM_TESTS=ON -DJUCE_WEBVIEW2_PACKAGE_LOCATION="$(cygpath -m "$PWD/packages")"
+      - name: Build
+        run: cmake --build build --config Release -j 4
+      - name: Plugin test (mit Fenster und WebView2)
+        timeout-minutes: 10
+        run: |
+          cp engine/sammelsurium-engine.dll build/SamTest_artefacts/Release/
+          build/SamTest_artefacts/Release/SamTest.exe fenster
+      - name: Package
+        run: |
+          A="build/Sammelsurium_artefacts/Release"; D="dist/SAMMELSURIUM-Windows"; mkdir -p "$D"
+          cp engine/sammelsurium-engine.dll "$A/VST3/SAMMELSURIUM.vst3/Contents/x86_64-win/"; cp engine/sammelsurium-engine.dll "$D/"
+          cp -R "$A/VST3/SAMMELSURIUM.vst3" "$A/Standalone/SAMMELSURIUM.exe" packaging/Install.bat INSTALL.txt LICENSE.txt CREDITS.md "$D/"
+          unix2dos "$D/Install.bat" "$D/INSTALL.txt"; cd dist && 7z a -tzip ../SAMMELSURIUM-Windows.zip SAMMELSURIUM-Windows
+      - uses: actions/upload-artifact@v4
+        with: { name: SAMMELSURIUM-Windows, path: Sammelsurium/SAMMELSURIUM-Windows.zip }
+      - name: Validate VST3 (pluginval)
+        timeout-minutes: 30
+        run: |
+          curl -fsSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip; 7z x -y pluginval.zip
+          ./pluginval.exe --strictness-level 5 --validate-in-process --timeout-ms 300000 --validate "$(cygpath -w "$PWD/dist/SAMMELSURIUM-Windows/SAMMELSURIUM.vst3")"
+
+  web:
+    needs: engine
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: engine-wasm, path: Sammelsurium/engine }
+      - run: |
+          python3 Tools/html.py "$PWD/engine"; mkdir -p SAMMELSURIUM-Web; mv Web/index.html SAMMELSURIUM-Web/SAMMELSURIUM-Web.html; cp INSTALL.txt LICENSE.txt CREDITS.md SAMMELSURIUM-Web/; zip -r -q SAMMELSURIUM-Web.zip SAMMELSURIUM-Web; ls -la *.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: SAMMELSURIUM-Web, path: Sammelsurium/SAMMELSURIUM-Web.zip }
+
+  release:
+    needs: [mac, windows, web]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: SAMMELSURIUM-*, merge-multiple: true }
+      - name: Publish as release "sammelsurium-latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ls -la *.zip
+          N="Modular rack with well over a thousand open-source modules (Mutable Instruments with Parasites firmware, Befaco, Benjolin, many drum modules), presets in 37 genres, 16-channel mixer, stem export by drag and drop. macOS: VST3, AU, app. Windows: VST3, app. Web: one HTML file. Built from ${GITHUB_SHA::7}. License GPL-3.0, credits in CREDITS.md."
+          gh release view sammelsurium-latest > /dev/null 2>&1 || gh release create sammelsurium-latest --latest=false --title "SAMMELSURIUM" --notes "$N" --target "$GITHUB_SHA"
+          gh release edit sammelsurium-latest --notes "$N"; gh release upload sammelsurium-latest *.zip --clobber
