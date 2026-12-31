@@ -26,6 +26,7 @@ for l in over.get('drop_models',[]): rest=re.sub(r'\n\s*p->addModel\(%s\);'%l,''
 rest=rest.replace('static void initStatic__Fundamental()','void initExtras();\nstatic void initStatic__Fundamental()',1)
 rest=rest.replace('    INFO("Have %u modules','    initExtras();\n    INFO("Have %u modules')
 top='const char* sam_manifest(const char* name);\n'+top
+top=re.sub(r'(#include "rackwindows/)',r'#undef near\n#undef far\n#undef small\n#undef interface\n#undef pi\n#undef IN\n#undef OUT\n\1',top)
 used=set(re.findall(r'spl\(p, "([^"]+)"\)',rest))
 man={}
 def mini(path):

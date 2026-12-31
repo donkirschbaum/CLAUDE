@@ -34,7 +34,7 @@ jobs:
         with:
           path: Sammelsurium/out
           key: sam-${{ matrix.target }}-${{ hashFiles('Sammelsurium/Engine/**', 'Sammelsurium/Tools/*.py', 'Sammelsurium/Tools/*.json*', 'Sammelsurium/Tools/*.sh', 'Sammelsurium/Tools/conf/**') }}
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         if: steps.lib.outputs.cache-hit != 'true'
         with:
           path: ~/ccache
@@ -63,6 +63,11 @@ jobs:
             wasm) Tools/wasm.sh "$B"; cp "$B/engine.js" "$B/engine.wasm" out/ ;;
           esac
           ls -la out
+      - uses: actions/cache/save@v4
+        if: always() && steps.lib.outputs.cache-hit != 'true'
+        with:
+          path: ~/ccache
+          key: cc-${{ matrix.target }}-${{ github.run_id }}
       - uses: actions/upload-artifact@v4
         with:
           name: engine-${{ matrix.target }}

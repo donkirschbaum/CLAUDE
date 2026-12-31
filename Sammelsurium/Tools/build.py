@@ -87,7 +87,7 @@ for f in sorted(glob.glob(ENG+'/*.c')+glob.glob(ENG+'/*.cpp')):
     b=os.path.basename(f)
     if b.startswith('extract') and not extract: continue
     add(f,PL,['-UBUILDING_PLUGIN_MODULES'], 'engine/'+b)
-for n in ('loader_plugins','loader_extras'): add(OUT+'/loader/'+n+'.cpp',PL,['-I'+PL],'engine/'+n+'.cpp')
+for n in ('loader_plugins','loader_extras'): add(OUT+'/loader/'+n+'.cpp',PL,['-I'+PL]+(['-include','x86intrin.h'] if target=='mingw' else []),'engine/'+n+'.cpp')
 os.system(f"python3 {HERE}/Tools/loader.py {SRC} {OUT}/loader")
 o.append(f'build {OUT}/libsam.a: ar '+' '.join(objs))
 open(OUT+'/build.ninja','w').write('\n'.join(o)+'\n'); print(len(objs),'files')

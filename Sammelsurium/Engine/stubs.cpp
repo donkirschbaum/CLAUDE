@@ -120,3 +120,6 @@ void glfwMakeContextCurrent(GLFWwindow*) {}
 }
 #include "CardinalRemote.hpp"
 namespace remoteUtils { void sendParamChangeToRemote(RemoteDetails*, int64_t, int, float) {} }
+NVGLUframebuffer* nvgluCreateFramebuffer(NVGcontext*, int, int, int) { return nullptr; }
+void nvgluBindFramebuffer(NVGLUframebuffer*) {}
+void nvgluDeleteFramebuffer(NVGLUframebuffer*) {}
