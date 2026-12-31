@@ -12,7 +12,7 @@ struct Ev { float pos; uint8_t t, v; float semi; };
 
 struct Track {
     Voice v; const Smp* s = nullptr; double sp = 0; bool sOn = false; float sRev = 1, sEnv = 0, sDk = 1, sTail = 0, sTailR = 0, lastL = 0, lastR = 0; double sLo = 0, sHi = 0; int sMode = 0; float sNote = 0;
-    Svf fl, fr; float fe = 0, at = 1, ai = 1, vel = 1, gl = 0, gr = 0; float crH = 0, crHr = 0, crC = 0; std::vector<float> bl, br; int bw = 0; float ip = 0, ig = 0, igr = 0, ef = 0, es = 0; float peak = 0; float hitFlash = 0;
+    Svf fl, fr; float ve = 1, vd = 1; float fe = 0, at = 1, ai = 1, vel = 1, gl = 0, gr = 0; float crH = 0, crHr = 0, crC = 0; std::vector<float> bl, br; int bw = 0; float ip = 0, ig = 0, igr = 0, ef = 0, es = 0; float peak = 0; float hitFlash = 0;
     float e[NTP] {}; uint8_t lkP[Locks] {}; float lkV[Locks] {}; int lkN = 0; long long k = 0; int step = 0; float note = 0; // e = effective values
     int subN = 0; double subT = 0, subI = 0; float subV = 0; int cyc = 0;
 };
@@ -78,6 +78,8 @@ private:
             const double N = (double) x.s->l.size(); x.sMode = (int) e[smpMode]; double lo = e[smpStart] * .98 * N, hi = N; if (x.sMode >= 3) { const int q = x.sMode == 3 ? 8 : 16; const int c = (((x.sMode == 3 ? slice / 2 : slice) + (int) (e[smpStart] * (float) q)) % q + q) % q; lo = N * c / q; hi = N * (c + 1) / q; }
             hi = lo + (hi - lo) * std::max (.004f, e[smpDec] * e[smpDec]); x.sLo = lo; x.sHi = hi; x.sRev = x.sMode == 1 ? -1.f : 1.f; x.sp = x.sMode == 1 ? hi - 2 : lo; x.sOn = true; x.sEnv = 1; x.sNote = semi;
         }
+        { // decay also closes both layers: open from 35 % up, silent at 0
+            const float q = dc / .35f; x.ve = std::min (1.f, dc / .03f); x.vd = q >= 1 ? 1.f : std::exp (-6.9f / (std::max (.0005f, .6f * q * q / (1 - q)) * sr)); }
         x.fe = 1; const float at = e[attack] * e[attack] * .6f; x.at = at > 0 ? 0.f : 1.f; x.ai = at > 0 ? 1 / (at * sr) : 1; if (i == 0) duckE = 1; if (e[sendR] > 0) gate = 1;
     }
     static void cut (Track& x) { if (x.sOn) { x.sTail += x.lastL; x.sTailR += x.lastR; x.sOn = false; } x.lastL = x.lastR = 0; }
@@ -115,7 +117,7 @@ private:
             const float ph = lfo (i) * e[lfoAmt]; const int ld = (int) e[lfoDest]; const float bend = ld == 0 ? ph * 12 : 0; int done = 0; const float eg = e[engLev] * trim[(int) e[model]];
             for (int h = 0; h <= hits; ++h)
             {
-                const int to = h < hits ? std::max (done, offs[h]) : n; if (to > done) { x.v.run (v0 + done, to - done, bend); for (int j = done; j < to; ++j) { a[j] = b[j] = v0[j] * eg; } if (x.sOn || x.sTail != 0 || x.sTailR != 0) sample (x, a, b, done, to, bend); for (int j = done; j < to; ++j) { float g = x.vel; if (x.at < 1) { g *= x.at; x.at += x.ai; } a[j] *= g; b[j] *= g; } done = to; }
+                const int to = h < hits ? std::max (done, offs[h]) : n; if (to > done) { x.v.run (v0 + done, to - done, bend); for (int j = done; j < to; ++j) { a[j] = b[j] = v0[j] * eg; } if (x.sOn || x.sTail != 0 || x.sTailR != 0) sample (x, a, b, done, to, bend); for (int j = done; j < to; ++j) { float g = x.vel * x.ve; x.ve *= x.vd; if (x.at < 1) { g *= x.at; x.at += x.ai; } a[j] *= g; b[j] *= g; } done = to; }
                 if (h < hits) { fire (i, vels[h], 0, slc[h]); if (log) log->push_back ({ (float) (pos + inc * offs[h] / n), (uint8_t) i, (uint8_t) (vels[h] * 127), x.e[tune] - p[i * NTP + tune] }); }
             }
             insert (x, a, b, n); color (x, a, b, n);
