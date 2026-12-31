@@ -42,7 +42,7 @@ jobs:
       - name: Validate VST3 (pluginval)
         timeout-minutes: 10
         run: |
-          curl -fsSL -o "$RUNNER_TEMP/pluginval.zip" https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          curl -fsSL --retry 8 --retry-delay 10 --retry-all-errors -o "$RUNNER_TEMP/pluginval.zip" https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
           ditto -x -k "$RUNNER_TEMP/pluginval.zip" "$RUNNER_TEMP"
           "$RUNNER_TEMP/pluginval.app/Contents/MacOS/pluginval" --strictness-level 8 --validate-in-process --validate "$PWD/dist/Mac/Doppelstrom.vst3"
       - name: Validate Audio Unit (auval)
@@ -74,7 +74,7 @@ jobs:
       - name: Validate VST3 (pluginval)
         timeout-minutes: 10
         run: |
-          curl -fsSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
+          curl -fsSL --retry 8 --retry-delay 10 --retry-all-errors -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
           7z x -y pluginval.zip > /dev/null
           ./pluginval.exe --strictness-level 8 --validate-in-process --validate "$(cygpath -w "$PWD/dist/Windows/Doppelstrom.vst3")"
       - uses: actions/upload-artifact@v4
