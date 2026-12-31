@@ -165,7 +165,7 @@ jobs:
 
   release:
     needs: [mac, windows, web]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    if: ${{ !cancelled() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/sammelsurium') }}
     runs-on: ubuntu-latest
     defaults:
       run:

@@ -1,13 +1,13 @@
 # SAMMELSURIUM
 
-Modulares Rack mit über 1500 Open-Source-Modulen: Mutable Instruments samt Parasites-Firmware, Befaco, Benjolin, rund 45 Drum- und Percussion-Module und vieles mehr, sortiert nach Hersteller und nach Typ. VST3, AU und Standalone für macOS, VST3 und Standalone für Windows, dazu eine Browser-Version mit demselben Klangkern. Oberfläche auf Englisch.
+Modulares Rack mit über 1500 Open-Source-Modulen: Mutable Instruments samt Parasites-Firmware, Befaco, Benjolin, über 40 Drum- und Percussion-Module und vieles mehr, sortiert nach Hersteller und nach Typ. VST3, AU und Standalone für macOS, VST3 und Standalone für Windows, dazu eine Browser-Version mit demselben Klangkern. Oberfläche auf Englisch.
 
 **Download:** [SAMMELSURIUM-macOS.zip](https://github.com/donkirschbaum/CLAUDE/releases/download/sammelsurium-latest/SAMMELSURIUM-macOS.zip) · [SAMMELSURIUM-Windows.zip](https://github.com/donkirschbaum/CLAUDE/releases/download/sammelsurium-latest/SAMMELSURIUM-Windows.zip) · [SAMMELSURIUM-Web.zip](https://github.com/donkirschbaum/CLAUDE/releases/download/sammelsurium-latest/SAMMELSURIUM-Web.zip)
 
 ![SAMMELSURIUM](docs/screenshot.png)
 
 - **Start mit leerem Rack**, darin nur der Mixer als Ausgang
-- **Presets in 37 Genres**, fertig verkabelt: Deep House, House, Tribal, Minimal, Rominimal, Techno, Dub Techno, Dub, Experimental, Benjolin, Percussion, Polyrhythm, FX and Noise und weitere. RANDOM baut im gewählten Genre ein neues Rack
+- **Presets in 37 Genres**, 592 Stück, fertig verkabelt: Deep House, House, Tribal, Minimal, Rominimal, Techno, Dub Techno, Dub, Experimental, Benjolin, Percussion, Polyrhythm, FX and Noise und weitere. RANDOM baut im gewählten Genre ein neues Rack
 - **Mixer 16** als letztes Modul jedes Presets: 16 Stereokanäle mit Mute, Solo, Pan und zwei Sends
 - **Export:** 2 bis 32 Takte als 24-Bit-WAV, Mix und jeder Kanal einzeln. Im Plugin per Ziehen in die DAW, im Browser als Download oder per Ziehen in einen Ordner
 - **DAW:** Tempo und Position vom Host, MIDI, 16 Makros, Level und Mute der 16 Kanäle automatisierbar, 16 zusätzliche Stereo-Ausgänge
