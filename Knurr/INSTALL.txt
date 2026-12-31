@@ -1,0 +1,40 @@
+KNURR - mono bass synth and step sequencer, 1024 presets
+========================================================
+
+MAC (macOS 11 or later, Apple Silicon and Intel)
+1. Unzip, open the Mac folder.
+2. Right-click Install.command > Open > Open. It copies the VST3 and the Audio Unit
+   to ~/Library/Audio/Plug-Ins, the app to Applications, and removes the macOS
+   quarantine flag. If macOS blocks it: System Settings > Privacy & Security >
+   Open Anyway. The plug-in is not notarized by Apple.
+3. Rescan plug-ins in your DAW and load KNURR on a MIDI track.
+
+WINDOWS (10 or 11, 64-bit)
+1. Right-click the zip > Extract All, open the Windows folder.
+2. Double-click Install.bat and confirm the admin prompt. It copies KNURR.vst3 to
+   C:\Program Files\Common Files\VST3. If SmartScreen appears: More info > Run
+   anyway. The files are not code-signed.
+3. Rescan plug-ins in your DAW and load KNURR on a MIDI track.
+   Window stays empty? Install the Microsoft Edge WebView2 Runtime:
+   https://developer.microsoft.com/microsoft-edge/webview2/
+
+BROWSER
+Double-click KNURR-Web.html. No installation, works offline, also on phones.
+
+HOW TO PLAY
+Random          new sound and new bassline in the current key. With a category picked
+                in the preset list, it stays in that category.
+Mutate sound    varies the current sound. New bassline writes only a new pattern.
+Keep ...        Keep sound, groove or tempo while you change presets or press Random.
+Pitch           click to set a note, drag to move it, click the note to remove it.
+                Notes follow the key and scale.
+Slide           ties the step to the next one and glides.
+Wobble          its own wobble rate for each step. Click or drag; empty = main rate.
+Repeat, Chance  repeats within a step, and how often the step plays.
+Mode            Sequencer: runs with the DAW, held MIDI notes move it to another key.
+                Key trigger: runs only while a note is held, starting from that note.
+                Notes only: plays like a normal bass synth.
+Knobs           drag; Shift = fine; double-click = default; arrow keys work too.
+Drag audio/MIDI plug-in: drag the bars at the bottom onto a DAW track. The files stay
+                in Music/KNURR.
+Save            puts the sound in the User category.

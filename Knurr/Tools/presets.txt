@@ -1,0 +1,62 @@
+# category | bpm | scales | first words | second words   then archetypes: styles : params
+@Rolling|122-132|1/3/6|Motorway,Night,Long,Steel,Midnight,Rubber,Low,Diesel|Runner,Belt,Freight,Tunnel,Convoy,Ferry,Tyre,Overpass
+0:aWave 0/1,cut 180-600,res .1-.35,envAmt .3-.6,fD 90-260,fS 0-.15,vD 180-420,vS .3-.7,sub .3-.55,gate .4-.65,drive .2-.5
+0/9:aWave 2/3,aPW .5-.9,bWave 1,bLvl .2-.45,cut 250-900,envAmt .2-.45,fD 60-180,vS .4-.7,sub .3-.5,gate .35-.6,bottom 2-4
+0/5:aWave 1,aPW .25-.5,spread .1-.3,cut 220-700,res .2-.45,envAmt .25-.5,fD 120-300,vS .5-.8,sub .4-.6,gate .5-.7,width 0-.25
+@Acid|124-142|1/4/6/8|Silver,Citric,Sour,Wet,Neon,Basement,Zinc,Liquid|Squelch,Lizard,Battery,Needle,Worm,Lemon,Fuse,Swarm
+1:aWave 0,cut 160-500,res .7-.9,envAmt .4-.7,fD 120-400,fS 0,vD 600-1500,vS .4-.8,accent .6-1,glide 40-90,drive .3-.6,sub 0-.15,gate .5-.65,dType 0,dAmt 0-.35
+1:aWave 1,aPW .4-.5,cut 200-700,res .65-.88,envAmt .35-.65,fD 90-300,fS 0,vD 600-1500,vS .4-.8,accent .6-1,glide 35-80,drive .2-.5,sub 0-.1,eMix .1-.3,eDiv 4/7,eFb .3-.55
+1/6:aWave 0,cut 250-900,res .75-.93,envAmt .3-.6,fD 80-220,fS 0-.05,vS .5,accent .7-1,glide 40-120,dType 0/1/2,dAmt .4-.75,dMix .6-1,sub 0-.15
+@Wobble|138-150|1/4/5|Heavy,Wide,Greasy,Slow,Swamp,Mutant,Diving,Purple|Pendulum,Bellows,Jelly,Tide,Balloon,Crane,Pudding,Hammock
+2/7:aWave 0,spread .2-.6,cut 1500-6000,res .25-.6,envAmt 0,lCut .6-.95,lShape 0/1/6,drive .3-.6,sub .5-.8,vS 1,gate .95,vR 60-140,dType 0/1,dAmt .1-.45,fType 0/1,width .1-.4
+2:aWave 1,aPW .2-.5,bWave 0,bLvl .3-.6,bSemi 0/7/12/-12,cut 1200-5000,res .3-.7,envAmt 0,lCut .55-.9,lShape 0/2/3/6,lFM 0-.4,sub .5-.8,vS 1,gate .95,drive .3-.7,dType 2/0,dAmt .1-.4
+2/7:aWave 3,bWave 3,bSemi 12/19/24,bLvl 0,fm .3-.6,cut 2500-9000,res .2-.5,envAmt 0,lCut .4-.8,lFM .4-.9,lShape 0/1/6,sub .6-.8,vS 1,gate .95,drive .3-.5
+@Growl|138-150|1/4/9|Angry,Rusty,Feral,Cellar,Barking,Broken,Iron,Hungry|Throat,Grinder,Hound,Machine,Boar,Boiler,Gravel,Chainsaw
+2/7:aWave 0,bWave 0/1,bSemi 12/7/19,fm .2-.5,fType 5,cut 1500-6000,res .4-.8,envAmt 0,lCut .5-.9,lFM .3-.8,lShape 0/1/6,sub .5-.7,vS 1,gate .9,drive .5-.8,dType 1/2,dAmt .3-.6
+2/4:aWave 1,aPW .15-.4,bWave 3,bSemi 7/12/24,fm .3-.7,fType 2/4,cut 900-3500,res .4-.75,envAmt .1-.3,lCut .3-.7,lFM .4-.9,lShape 6/2/4,sub .5-.75,vS 1,gate .85,drive .4-.8,dType 2,dAmt .25-.55
+2/4:aWave 3,aPW .6-.95,bWave 1/2,bSemi 12/19/-12,fm .4-.8,fType 0/5,cut 2000-9000,res .3-.6,lCut .4-.7,lFM .5-1,lShape 5/6/3,sub .5-.7,vS 1,gate .9,dType 1/3,dAmt .2-.5
+@Sub|120-174|1/0/3|Deep,Soft,Velvet,Ocean,Warm,Hidden,Heavy,Quiet|Floor,Pressure,Whale,Anchor,Basin,Cushion,Trench,Moon
+3/7/9:aWave 3,aLvl .6-.9,aPW .5-.7,cut 200-800,res 0-.15,envAmt 0-.2,sub .5-.9,vD 300-1200,vS .6-1,vR 60-200,gate .6-.9,drive 0-.3,bottom 0-3
+4/7:aWave 2,cut 150-500,res 0-.2,envAmt .1-.3,fD 80-200,sub .6-.9,vS .7-1,vR 60-250,gate .7-.95,drive .1-.4,dType 0,dAmt 0-.4,bottom 0-3
+9/0:aWave 1,aPW .5,aLvl .5-.7,cut 90-220,res .05-.25,envAmt .1-.35,fD 50-160,sub .6-.9,vS .6-.9,gate .5-.8,bottom 0-2
+@Techno|128-145|1/4/0|Concrete,Black,Raw,Industrial,Cold,Parallel,Hangar,Sulphur|Engine,Piston,Signal,Rumble,Conveyor,Furnace,Turbine,Bunker
+5/0:aWave 0/1,cut 150-600,res .2-.55,envAmt .3-.6,fD 50-160,fS 0,vD 120-300,vS .1-.4,sub .3-.5,gate .4-.6,drive .4-.8,dType 0/1,dAmt .2-.55,rMix 0-.2
+5/9:aWave 3,bWave 3,bSemi 7/19/5,fm .3-.7,cut 400-2500,res .2-.5,envAmt .2-.5,fD 40-140,vD 100-260,vS 0-.3,sub .3-.5,drive .3-.6,rMix .05-.25,rSize .2-.6
+0/5:aWave 2,noise .02-.12,cut 120-400,res .3-.6,envAmt .3-.55,fD 60-200,vS .3-.6,sub .4-.6,drive .5-.9,dType 1/2,dAmt .3-.6,eDiv 7/9,eMix .05-.2,eFb .3-.6
+@House|118-126|1/3/6/8|Sunday,Cocoa,Sticky,Golden,Late,Honey,Corner,Polished|Shuffle,Parlour,Bounce,Counter,Kitchen,Terrace,Sofa,Lobby
+3/6:aWave 1,aPW .3-.5,cut 300-1100,res .15-.4,envAmt .3-.5,fD 80-220,vD 150-400,vS .3-.6,sub .25-.5,swing .1-.45,gate .45-.65,drive .1-.35
+6/3:aWave 3,bWave 3,bSemi 12/24,fm .15-.4,cut 800-4000,envAmt .2-.4,fD 60-200,vD 150-350,vS .1-.4,sub .2-.4,swing .1-.4,gate .5-.7
+3/0:aWave 0,spread .1-.3,cut 250-800,res .2-.45,envAmt .3-.55,fD 100-260,vS .4-.7,sub .3-.5,swing .1-.35,width .05-.25,gate .45-.65
+@Garage|130-136|1/3/6|Rainy,Skippy,Pirate,Tower,Chrome,Crooked,Glass,Second|Postcode,Rewind,Elevator,Signal,Bus Stop,Kiosk,Umbrella,Stairwell
+4/6:aWave 1,aPW .5,cut 300-900,res .1-.35,envAmt .2-.45,fD 90-250,sub .5-.75,vS .6-.9,swing .35-.65,gate .55-.8,glide 40-110
+4/2:aWave 0,spread .2-.5,cut 900-3000,res .2-.5,envAmt 0-.2,lCut .3-.7,lDiv 6/7/8/9,lShape 0/2/6,sub .5-.75,vS .9,swing .35-.6,gate .7-.9,drive .2-.5
+6/4:aWave 3,aPW .5-.8,bWave 3,bSemi 12/19,fm .15-.45,cut 700-3000,envAmt .2-.4,sub .4-.6,vD 200-500,vS .3-.6,swing .3-.6,gate .5-.75,width .1-.3
+@Drum & Bass|170-176|1/4/3|Jungle,Turbo,Rolling,Dark,Metro,Copper,Fast,Smoked|Reactor,Tarmac,Viper,Skyline,Rocket,Canopy,Monsoon,Panther
+4/7:aWave 0,spread .5-1,cut 700-2800,res .15-.4,envAmt 0-.2,lCut .2-.5,lDiv 0/1/3/5,lShape 0/1,sub .5-.8,vS 1,vR 80-200,gate .8-1,drive .3-.6,width .2-.5
+4/0:aWave 1,aPW .2-.4,bWave 0,bFine 10-25,bLvl .5-.8,fType 0/4,cut 900-4000,res .3-.6,lCut .2-.6,lDiv 3/6/8,lShape 0/6,sub .5-.8,vS 1,gate .7-.95,dType 0/1,dAmt .2-.5
+0/9:aWave 2/3,aPW .5-.9,cut 300-1200,envAmt .2-.4,fD 60-160,sub .4-.7,vD 150-400,vS .4-.7,gate .5-.7,drive .2-.5
+@Trap|136-160|1/5/4|Purple,Cold,Trunk,Ghost,Platinum,Gravel,South,Dizzy|Cadillac,Knock,Avenue,Eight,Boulevard,Vault,Limousine,Bell
+7:aWave 3,aPW .5-.75,cut 400-2500,res 0-.15,envAmt .1-.3,fD 30-90,sub .4-.7,vD 1200-3500,vS .1-.5,vR 200-600,gate .9-1,glide 60-200,drive .2-.6,dType 0,dAmt .1-.5
+7/4:aWave 3,cut 1200-6000,envAmt .1-.3,fD 20-60,sub .5-.7,vD 900-3000,vS 0-.4,vR 150-500,gate .8-1,glide 50-160,dType 1/2,dAmt .2-.5,bottom 1-4
+@Electro|112-132|1/6/8|Plastic,Robot,Laser,Vector,Magnet,Analog,Circuit,Future|Dance,Radio,Arcade,Motor,Android,Relay,Joystick,Satellite
+6/8:aWave 1,aPW .15-.4,cut 400-1600,res .3-.6,envAmt .3-.55,fD 80-220,vD 150-350,vS .2-.5,sub .1-.35,gate .35-.55,drive .2-.5
+9/5:aWave 0,bWave 0,bSemi 0/12/-12,bFine 8-22,bLvl .5-.8,cut 350-1500,res .25-.5,envAmt .25-.5,fD 70-200,vS .3-.6,sub .15-.4,gate .35-.6,width .05-.3
+6/5:aWave 1,bWave 1,bSemi 7/12,bLvl .3-.6,fType 5,cut 400-3000,res .3-.6,envAmt .2-.5,fD 80-260,sub .3-.5,vS .4-.7,gate .4-.6
+@Synthwave|84-118|1/3/2|Sunset,Turbo,Coastal,Miami,Chrome,Retro,Pacific,Violet|Highway,Cassette,Mirage,Coupe,Sunrise,Boulevard,Polaroid,Marina
+9/8:aWave 0,bWave 0,bSemi 0/-12/12,bFine 6-16,bLvl .5-.8,cut 400-1500,res .15-.4,envAmt .25-.5,fD 150-400,vS .4-.7,sub .2-.4,gate .5-.75,width .1-.4,rMix .05-.2
+9/0:aWave 1,aPW .3-.5,spread .2-.5,cut 500-1800,res .2-.4,envAmt .2-.4,fD 120-350,vS .5-.8,sub .25-.45,gate .5-.75,eMix .05-.25,eDiv 4/6,width .15-.4
+@Funk|92-116|6/3/8|Greasy,Rubber,Platform,Smooth,Cosmic,Uptown,Slippery,Velour|Strut,Duck,Pocket,Shoes,Groove,Penguin,Trousers,Bassline
+6:aWave 0,cut 200-700,res .4-.7,envAmt .35-.6,fA 5-40,fD 150-350,vS .5-.8,sub .2-.4,swing .05-.35,gate .45-.65,glide 40-100,accent .5-.9
+6/4:aWave 1,aPW .3-.5,fType 5,cut 300-1200,res .4-.7,envAmt .3-.6,fA 8-50,fD 150-400,sub .3-.45,vS .6-.8,swing .1-.35,gate .45-.65
+6/3:aWave 2,aPW .6-.95,bWave 1,bSemi 12,bLvl .1-.35,cut 300-1300,res .3-.6,envAmt .3-.5,fD 70-200,sub .25-.45,vD 200-500,vS .3-.6,swing .05-.3,gate .4-.6
+@Arp & Lead|110-140|1/2/3/5|Crystal,Bright,Paper,Orbit,Winter,Kinetic,Sugar,Mirror|Staircase,Spiral,Comet,Carousel,Kite,Snowfall,Lattice,Firefly
+8:aWave 0,bWave 1,bSemi 0/12/7,bLvl .3-.6,cut 700-3000,res .2-.5,envAmt .2-.45,fD 100-300,vD 200-500,vS .2-.5,sub 0-.15,oct 1/2,eMix .2-.45,eDiv 4/7,eFb .35-.65,width .2-.5
+8/9:aWave 3,bWave 3,bSemi 12/19/24,fm .1-.45,cut 2000-9000,envAmt .1-.3,vD 150-450,vS 0-.3,vR 60-250,sub 0-.1,oct 1/2,rMix .15-.4,rSize .4-.8,eMix .1-.35,eDiv 4/6
+8/1:aWave 1,aPW .2-.5,spread .2-.6,cut 900-4500,res .15-.4,envAmt .15-.4,sub 0-.15,vS .4-.7,oct 1,eMix .15-.4,eDiv 4/7/8,width .2-.5,lDiv 0/1,lCut .1-.35
+@Dub|108-140|1/3/6|Smoke,Harbour,Echo,Stone,Humid,Patient,Foggy,Copper|Chamber,Lantern,Dockyard,Ritual,Cistern,Tram,Bonfire,Pier
+7/3:aWave 3,aPW .5-.7,cut 200-700,sub .5-.8,vS .8-1,vR 60-200,gate .6-.85,glide 50-140,eMix .1-.35,eDiv 4/5/3,eFb .5-.8,drive .1-.4
+3/7:aWave 1,cut 250-900,res .3-.6,envAmt .1-.35,lCut .2-.6,lDiv 1/3/4/5,lShape 0/1,sub .4-.7,vS .8,gate .5-.8,eMix .15-.4,eDiv 4/7,eFb .5-.8,rMix .1-.3
+@Weird|90-160|9/0/4/8|Glitched,Alien,Melted,Sideways,Haunted,Tiny,Inverted,Magnetic|Modem,Insect,Kettle,Orchestra,Accordion,Radiator,Beetle,Vending
+4/5:aWave 1,bWave 0,bSemi 5/7/19/-5,fm .4-.9,fType 2/3/4,cut 400-3000,res .5-.85,envAmt -.4-.4,lShape 5,lCut .3-.8,lDiv 7/9/11,sub .3-.6,dType 3,dAmt .3-.65,eMix .1-.3
+1/8:aWave 3,bWave 3,bSemi 6/13/18/-7,fm .4-1,fType 4/5,cut 500-5000,res .4-.8,lPitch .2-.6,lDiv 6/8/9/10,lShape 0/4/5,sub .2-.5,rMix .1-.35,vS .6
+4/8:aWave 0,noise .05-.3,fType 2/5,cut 500-3000,res .5-.85,envAmt .2-.6,lAmp .4-.9,lShape 4/2/5,lDiv 7/9/10/11,sub .3-.6,dType 2/3,dAmt .3-.6,width .1-.4,vS .8

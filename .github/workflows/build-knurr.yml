@@ -1,0 +1,133 @@
+name: Build KNURR (macOS + Windows)
+
+on:
+  push:
+    paths:
+      - 'Knurr/**'
+      - '.github/workflows/build-knurr.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15-intel   # builds a universal binary
+    defaults:
+      run:
+        working-directory: Knurr
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: "Configure (universal arm64 + x86_64)"
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DKN_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --config Release -j 4
+
+      - name: Plugin test
+        run: $(find build -name KnurrTest -type f -perm -u+x | head -1)
+
+      - name: Package (ad-hoc signed)
+        run: |
+          A="build/Knurr_artefacts/Release"
+          D="dist/KNURR-macOS"
+          mkdir -p "$D"
+          cp -R "$A/VST3/KNURR.vst3" "$A/AU/KNURR.component" "$A/Standalone/KNURR.app" "$D/"
+          codesign --force --deep -s - "$D/KNURR.vst3" "$D/KNURR.component" "$D/KNURR.app"
+          cp packaging/Install.command INSTALL.txt "$D/"
+          chmod +x "$D/Install.command"
+          lipo -info "$D/KNURR.vst3/Contents/MacOS/KNURR"
+          cp Web/index.html KNURR-Web.html
+          cp Web/index.html "$D/KNURR-Web.html"
+          cd dist && ditto -c -k --keepParent KNURR-macOS ../KNURR-macOS.zip
+
+      - name: Validate VST3 (pluginval)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/pluginval.zip" https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          ditto -x -k "$RUNNER_TEMP/pluginval.zip" "$RUNNER_TEMP"
+          "$RUNNER_TEMP/pluginval.app/Contents/MacOS/pluginval" --strictness-level 6 --validate-in-process --validate "$PWD/dist/KNURR-macOS/KNURR.vst3"
+
+      - name: Validate Audio Unit (auval)
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "dist/KNURR-macOS/KNURR.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 2
+          auval -v aumu Knrr Dnkb
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KNURR-macOS
+          path: |
+            Knurr/KNURR-macOS.zip
+            Knurr/KNURR-Web.html
+
+  windows:
+    runs-on: windows-2022
+    defaults:
+      run:
+        working-directory: Knurr
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: WebView2 SDK
+        run: nuget install Microsoft.Web.WebView2 -Version 1.0.2903.40 -OutputDirectory packages
+
+      - name: Configure
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64 -DKN_TESTS=ON -DJUCE_WEBVIEW2_PACKAGE_LOCATION="$(cygpath -m "$PWD/packages")"
+
+      - name: Build
+        run: cmake --build build --config Release -j 4
+
+      - name: Plugin test (window and WebView2)
+        timeout-minutes: 5
+        run: build/KnurrTest_artefacts/Release/KnurrTest.exe window
+
+      - name: Package
+        run: |
+          A="build/Knurr_artefacts/Release"
+          D="dist/KNURR-Windows"
+          mkdir -p "$D"
+          cp -R "$A/VST3/KNURR.vst3" "$A/Standalone/KNURR.exe" packaging/Install.bat "$D/"
+          cp INSTALL.txt "$D/"
+          cp Web/index.html "$D/KNURR-Web.html"
+          unix2dos "$D/Install.bat" "$D/INSTALL.txt"
+          cd dist && 7z a -tzip ../KNURR-Windows.zip KNURR-Windows
+
+      - name: Validate VST3 (pluginval)
+        timeout-minutes: 10
+        run: |
+          curl -fsSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
+          7z x -y pluginval.zip
+          ./pluginval.exe --strictness-level 6 --validate-in-process --validate "$(cygpath -w "$PWD/dist/KNURR-Windows/KNURR.vst3")"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KNURR-Windows
+          path: Knurr/KNURR-Windows.zip
+
+  release:
+    needs: [build, windows]
+    if: github.ref == 'refs/heads/knurr'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+
+      - name: One zip for everything
+        run: |
+          mkdir KNURR && unzip -q KNURR-macOS.zip && unzip -q KNURR-Windows.zip
+          mv KNURR-macOS KNURR/Mac && mv KNURR-Windows KNURR/Windows
+          mv KNURR/Mac/KNURR-Web.html KNURR/ && mv KNURR/Mac/INSTALL.txt KNURR/ && rm KNURR/Windows/KNURR-Web.html KNURR/Windows/INSTALL.txt
+          zip -qry KNURR.zip KNURR && unzip -l KNURR.zip | tail -40
+
+      - name: Publish as release "knurr-latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete knurr-latest --yes --cleanup-tag || true
+          gh release create knurr-latest KNURR.zip KNURR-Web.html --latest=false --title "KNURR – latest build" --notes "Mono bass synth with a 32-step sequencer, a wobble rate per step, 1024 presets, random basslines in key, audio and MIDI export. KNURR.zip holds everything: VST3, AU and app for macOS (Apple Silicon and Intel), VST3 and app for Windows (64-bit), and the browser version. Built from ${GITHUB_SHA::7}. Installation: see INSTALL.txt in the zip." --target "$GITHUB_SHA"
