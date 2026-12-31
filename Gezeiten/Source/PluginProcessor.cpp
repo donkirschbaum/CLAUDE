@@ -155,7 +155,7 @@ void GezeitenProcessor::randomise (Section s)
         Rand R ((uint32_t) rnd.nextInt()); auto& P = engine.pat[(size_t) value (pPattern)]; const int len = R.of ({ 4, 8, 8, 16 });
         for (int l = 0; l < kLanes; ++l)
         {
-            float v[kSteps]; if (l == lGate) euclid (v, 3 + R.i (9), 16, R.i (8)); else motif (R, v, R.i (6), len);
+            float v[kSteps]; if (l == lGate) { const int hits = 3 + R.i (9); euclid (v, hits, 16, R.i (8)); } else motif (R, v, R.i (6), len);
             for (int i = 0; i < kSteps; ++i) P.v[(size_t) l][(size_t) i] = v[i];
         }
     }

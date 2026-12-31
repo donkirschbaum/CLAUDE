@@ -402,7 +402,7 @@ public:
 
 private:
     float sr = 48000; double beat = 0; int ctl = 0, lastStep = -1, notes = 0; bool held[128] {}, first = true, gate = false;
-    float note = 60, follow = 0, loopL = 0, loopR = 0, lfoPh[2] {}, lane[kLanes] {}, noiseLp = 0; uint32_t lfoCy[2] {}, rng = 22222;
+    float note = 60, follow = 0, loopL = 0, loopR = 0, lfoPh[2] {}, lane[kLanes] {}; uint32_t lfoCy[2] {}, rng = 22222;
     float metPh[6] {}, dcx[2] {}, dcy[2] {};
     Adsr envF, envV; Filter flt[2][2]; Coef co[2]; float tg[2] {}, tk[2] {}, tr[2] {};
     Half up[2], down[2], dryUp[2], dryDown[2]; Fx fx; Fx::In fi {};
