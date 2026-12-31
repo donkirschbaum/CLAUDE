@@ -1,0 +1,100 @@
+name: Build DOPPELSTROM (macOS + Windows)
+
+on:
+  push:
+    branches: [main, doppelstrom]
+    paths:
+      - 'Doppelstrom/**'
+      - '.github/workflows/build-doppelstrom.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+    working-directory: Doppelstrom
+
+jobs:
+  mac:
+    runs-on: macos-15-intel   # gebaut wird universal
+    steps:
+      - uses: actions/checkout@v4
+      - name: "Configure (universal arm64 + x86_64)"
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+      - name: Build
+        run: cmake --build build --config Release -j 4
+      - name: Tests
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Package (ad-hoc signed)
+        run: |
+          mkdir -p dist/Mac
+          cp -R build/Doppelstrom_artefacts/Release/VST3/Doppelstrom.vst3 build/Doppelstrom_artefacts/Release/AU/Doppelstrom.component dist/Mac/
+          for b in dist/Mac/Doppelstrom.*; do
+            codesign --force --deep -s - "$b"
+            codesign --verify --deep --strict "$b"
+            lipo "$b/Contents/MacOS/Doppelstrom" -verify_arch arm64 x86_64
+          done
+          cp packaging/Install.command dist/Mac/
+          chmod +x dist/Mac/Install.command
+          cd dist && zip -qry ../Mac.zip Mac
+      - name: Validate VST3 (pluginval)
+        timeout-minutes: 10
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/pluginval.zip" https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          ditto -x -k "$RUNNER_TEMP/pluginval.zip" "$RUNNER_TEMP"
+          "$RUNNER_TEMP/pluginval.app/Contents/MacOS/pluginval" --strictness-level 8 --validate-in-process --validate "$PWD/dist/Mac/Doppelstrom.vst3"
+      - name: Validate Audio Unit (auval)
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R dist/Mac/Doppelstrom.component ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 5
+          auval -v aufx Dpst Dnkb
+      - uses: actions/upload-artifact@v4
+        with: { name: Mac, path: Doppelstrom/Mac.zip }
+
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -B build -A x64
+      - name: Build
+        run: cmake --build build --config Release -j 4
+      - name: Tests
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Package
+        run: |
+          mkdir -p dist/Windows
+          cp -R build/Doppelstrom_artefacts/Release/VST3/Doppelstrom.vst3 dist/Windows/
+          sed 's/\r$//; s/$/\r/' packaging/Install.bat > dist/Windows/Install.bat
+          cd dist && 7z a -tzip ../Windows.zip Windows > /dev/null
+      - name: Validate VST3 (pluginval)
+        timeout-minutes: 10
+        run: |
+          curl -fsSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
+          7z x -y pluginval.zip > /dev/null
+          ./pluginval.exe --strictness-level 8 --validate-in-process --validate "$(cygpath -w "$PWD/dist/Windows/Doppelstrom.vst3")"
+      - uses: actions/upload-artifact@v4
+        with: { name: Windows, path: Doppelstrom/Windows.zip }
+
+  release:
+    needs: [mac, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: Doppelstrom/in, merge-multiple: true }
+      - name: Publish as release "doppelstrom-latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p out/Doppelstrom
+          unzip -q in/Mac.zip -d out/Doppelstrom
+          unzip -q in/Windows.zip -d out/Doppelstrom
+          cp INSTALLIEREN.txt out/Doppelstrom/
+          (cd out && zip -qry ../Doppelstrom-Mac-Windows.zip Doppelstrom)
+          gh release delete doppelstrom-latest --yes --cleanup-tag || true
+          gh release create doppelstrom-latest Doppelstrom-Mac-Windows.zip --latest=false --target "$GITHUB_SHA" --title "DOPPELSTROM – neuester Build" --notes "Zwei gekoppelte Filter mit Delay im Feedback-Netz. VST3 für Mac (Apple Silicon und Intel) und Windows (64 Bit), dazu AU für Mac. Installation: siehe INSTALLIEREN.txt im ZIP."

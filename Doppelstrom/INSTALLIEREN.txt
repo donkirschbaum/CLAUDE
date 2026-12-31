@@ -1,0 +1,19 @@
+DOPPELSTROM - Installation
+
+MAC (macOS 11 oder neuer, Apple Silicon und Intel)
+1. ZIP entpacken, Ordner "Mac" öffnen.
+2. Rechtsklick auf Install.command > Öffnen.
+   Falls macOS das blockiert: Systemeinstellungen > Datenschutz & Sicherheit >
+   "Dennoch öffnen". Alternativ im Terminal "bash " eintippen, Install.command
+   ins Fenster ziehen und Enter drücken.
+3. DAW neu starten und Plug-ins neu scannen.
+Das Plugin ist nicht von Apple notarisiert, daher die Rückfrage.
+
+WINDOWS (64 Bit)
+1. ZIP vollständig entpacken, Ordner "Windows" öffnen.
+2. Install.bat starten und die Administrator-Abfrage bestätigen.
+   Von Hand: Doppelstrom.vst3 nach C:\Program Files\Common Files\VST3 kopieren.
+3. DAW neu starten und Plug-ins neu scannen.
+
+ACHTUNG: Doppelstrom kann laut werden und selbst schwingen. Zuerst leise abhören
+und den Limiter eingeschaltet lassen.
