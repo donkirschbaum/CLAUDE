@@ -28,11 +28,14 @@ namespace window { struct WindowKeep; } namespace asset { extern std::string roo
 static bool ready = false;
 struct Host {
   Context ctx; std::unordered_map<int, engine::Module*> mods; std::unordered_map<int, engine::Cable*> cables;
+  struct Tempo { int p; double base, mul, off; }; std::unordered_map<int, Tempo> tempo; // modules whose own clock follows the transport
   SamShared st; std::string tmp; float buf[SAM_CH * 128] = {}; float* ptr[SAM_CH];
 };
 static inline void seat() { static thread_local bool r = false; if (!r) { random::init(); r = true; } }
 #define H Host* h = (Host*) vp; contextSet(&h->ctx); sam_cur = &h->st; seat();
 thread_local SamShared* sam_cur = nullptr;
+static void follow(Host* h) { for (auto& t : h->tempo) { auto it = h->mods.find(t.first); if (it == h->mods.end()) continue; auto* m = it->second; const auto& q = t.second; if (q.p >= (int) m->params.size()) continue;
+  double v = (h->st.bpm - q.off) / q.mul; if (q.base > 0) v = std::log(v) / std::log(q.base); if (auto* pq = m->paramQuantities[q.p]) v = std::min((double) pq->maxValue, std::max((double) pq->minValue, v)); if (std::isfinite(v) && m->params[q.p].getValue() != (float) v) m->params[q.p].setValue((float) v); } }
 extern "C" {
 void sam_root(const char* r) { asset::root = r; }
 void* sam_create(float sr) {
@@ -47,7 +50,7 @@ void* sam_create(float sr) {
   return h;
 }
 void sam_clear(void* vp) { H
-  for (auto& c : h->cables) { h->ctx.engine->removeCable(c.second); delete c.second; } h->cables.clear();
+  h->tempo.clear(); for (auto& c : h->cables) { h->ctx.engine->removeCable(c.second); delete c.second; } h->cables.clear();
   for (auto& m : h->mods) { h->ctx.engine->removeModule(m.second); delete m.second; } h->mods.clear();
 }
 void sam_destroy(void* vp) { sam_clear(vp); H delete h; contextSet(nullptr); sam_cur = nullptr; }
@@ -63,6 +66,7 @@ void sam_uncable(void* vp, int cid) { H auto i = h->cables.find(cid); if (i == h
 void sam_remove(void* vp, int id) { H auto i = h->mods.find(id); if (i == h->mods.end()) return;
   std::vector<int> cs; for (auto& c : h->cables) if (c.second->inputModule == i->second || c.second->outputModule == i->second) cs.push_back(c.first);
   for (int c : cs) sam_uncable(vp, c);
+  h->tempo.erase(id);
   h->ctx.engine->removeModule(i->second); delete i->second; h->mods.erase(i); }
 int sam_cable(void* vp, int cid, int om, int op, int im, int ip) { H
   if (h->cables.count(cid) || !h->mods.count(om) || !h->mods.count(im)) return 0;
@@ -78,7 +82,8 @@ int sam_lights(void* vp, int id, float* o, int max) { H M return 0; auto* m = it
 void sam_action(void* vp, int id, int w) { H M return; auto* e = h->ctx.engine; auto* m = it->second; if (w == 0) e->resetModule(m); else if (w == 1) e->randomizeModule(m); else e->bypassModule(m, w == 2); }
 const char* sam_state(void* vp, int id) { H h->tmp = ""; M return ""; auto* m = it->second; engine::Module::SaveEvent ev; m->onSave(ev); json_t* j = m->dataToJson(); if (j) { char* s = json_dumps(j, JSON_COMPACT | JSON_REAL_PRECISION(6)); if (s) { h->tmp = s; free(s); } json_decref(j); } return h->tmp.c_str(); }
 void sam_setstate(void* vp, int id, const char* js) { H M return; json_error_t e; json_t* j = json_loads(js, 0, &e); if (!j) return; try { it->second->dataFromJson(j); } catch (...) {} json_decref(j); }
-void sam_transport(void* vp, float bpm, int play, double ppq) { H if (bpm > 1) h->st.bpm = bpm; if (play && !h->st.playing) { h->st.restart = true; if (ppq < 0) h->st.ppq = 0; } h->st.playing = play; if (ppq >= 0) { h->st.host = true; if (std::fabs(ppq - h->st.ppq) > 0.02) { h->st.jump = true; } h->st.ppq = ppq; } else h->st.host = false; }
+void sam_tempo(void* vp, int id, int p, double base, double mul, double off) { H if (p < 0 || mul == 0) h->tempo.erase(id); else { h->tempo[id] = { p, base, mul, off }; follow(h); } }
+void sam_transport(void* vp, float bpm, int play, double ppq) { H if (bpm > 1) h->st.bpm = bpm; if (!h->tempo.empty()) follow(h); if (play && !h->st.playing) { h->st.restart = true; if (ppq < 0) h->st.ppq = 0; } h->st.playing = play; if (ppq >= 0) { h->st.host = true; if (std::fabs(ppq - h->st.ppq) > 0.02) { h->st.jump = true; } h->st.ppq = ppq; } else h->st.host = false; }
 void sam_midi(void* vp, int s, int a, int b) { H int n = h->st.mn; if (n < 128) { h->st.midi[n][0] = s; h->st.midi[n][1] = a; h->st.midi[n][2] = b; h->st.mn = n + 1; } }
 void sam_process(void* vp, float** out, int n) { H
   auto& s = h->st; double inc = s.bpm / 60.0 / h->ctx.engine->getSampleRate();
@@ -100,6 +105,7 @@ int sam_load(void* vp, const char* js) { sam_clear(vp); H json_error_t e; json_t
   json_array_foreach(json_object_get(r, "modules"), i, m) { int id = json_integer_value(json_object_get(m, "id")); const char *p = json_string_value(json_object_get(m, "p")), *n = json_string_value(json_object_get(m, "m")); if (!p || !n || !sam_add(vp, id, p, n)) { bad++; continue; }
     if (json_t* s = json_object_get(m, "s")) { try { h->mods[id]->dataFromJson(s); } catch (...) {} }
     json_t* v = json_object_get(m, "v"); if (json_is_array(v)) { size_t k; json_t* x; json_array_foreach(v, k, x) sam_param(vp, id, k, json_number_value(x)); } else if (json_is_object(v)) { const char* k; json_t* x; json_object_foreach(v, k, x) sam_param(vp, id, atoi(k), json_number_value(x)); }
+    if (json_t* t = json_object_get(m, "t")) if (json_array_size(t) == 4) sam_tempo(vp, id, json_integer_value(json_array_get(t, 0)), json_number_value(json_array_get(t, 1)), json_number_value(json_array_get(t, 2)), json_number_value(json_array_get(t, 3)));
     if (json_integer_value(json_object_get(m, "b"))) sam_action(vp, id, 2); }
   json_array_foreach(json_object_get(r, "cables"), i, m) { int a[5]; for (int k = 0; k < 5; k++) a[k] = json_integer_value(json_array_get(m, k)); if (!sam_cable(vp, a[0], a[1], a[2], a[3], a[4])) bad++; }
   json_decref(r); return bad; }
