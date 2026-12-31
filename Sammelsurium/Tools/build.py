@@ -39,7 +39,7 @@ rule cxx
 rule res
   command = cd $dir && python3 ../deps/res2c.py $res > $out
 rule ar
-  command = rm -f $out && {ar} crs $out @$out.rsp
+  command = rm -f $out && {'libtool -static -no_warning_for_no_symbols -o $out -filelist $out.rsp' if target=='mac' else ar+' crs $out @$out.rsp'}
   rspfile = $out.rsp
   rspfile_content = $in_newline
 ''']
