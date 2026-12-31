@@ -180,7 +180,7 @@ struct Fx
         const float g = std::sin (kPi * phase); // zwei Lesekoepfe, leistungsgleich
         return ln.read (2 + phase * win) * g * g + ln.read (2 + q * win) * (1 - g * g);
     }
-    struct In { int type; float a, b, c, fb, beat; bool sync; float o1, tone; };
+    struct In { int type; float a, b, c, fb, beat; bool sync; float o1, tone, hz; };
     void run (float l, float r, const In& p, float& oL, float& oR)
     {
         if (p.type != type) { clear(); type = p.type; }
@@ -217,7 +217,7 @@ struct Fx
                 break;
             case 4: case 5: // Chorus, Chorus + Hall
             {
-                adv (ph, hz (p.a) * 0.6f);
+                adv (ph, p.sync ? p.hz : hz (p.a) * 0.6f);
                 for (int c = 0; c < 2; ++c)
                 {
                     const float w = p.type == 4 ? p.c : 0.8f; float q = ph + 0.25f * w * (float) c;
@@ -229,7 +229,7 @@ struct Fx
                 break;
             }
             case 6: // Flanger
-                adv (ph, hz (p.a) * 0.3f);
+                adv (ph, p.sync ? p.hz : hz (p.a) * 0.3f);
                 for (int c = 0; c < 2; ++c)
                 {
                     float q = ph + 0.2f * (float) c; q -= std::floor (q);
@@ -238,7 +238,7 @@ struct Fx
                 }
                 break;
             case 7: // Phaser
-                adv (ph, hz (p.a) * 0.4f);
+                adv (ph, p.sync ? p.hz : hz (p.a) * 0.4f);
                 for (int c = 0; c < 2; ++c)
                 {
                     float q = ph + 0.2f * (float) c; q -= std::floor (q);
@@ -250,7 +250,7 @@ struct Fx
                 break;
             case 8: // Tremolo + Delay
             {
-                times (1); adv (ph, 0.3f * std::pow (60.0f, p.c));
+                times (1); adv (ph, p.sync ? p.hz : 0.3f * std::pow (60.0f, p.c));
                 for (int c = 0; c < 2; ++c)
                 {
                     float q = ph + 0.5f * (float) c; q -= std::floor (q);
@@ -299,7 +299,7 @@ struct Fx
                 break;
             }
             case 13: // Bandschlupf
-                adv (ph, hz (p.a)); adv (ph2, hz (p.a) * 0.37f);
+                adv (ph, p.sync ? p.hz : hz (p.a)); adv (ph2, (p.sync ? p.hz : hz (p.a)) * 0.37f);
                 rng = rng * 1664525u + 1013904223u; wob += ((float) (rng >> 8) / 8388608.0f - 1 - wob) * 0.0008f;
                 for (int c = 0; c < 2; ++c)
                 {
@@ -312,7 +312,7 @@ struct Fx
             default: // Vokalfilter
             {
                 static const float F[5][3] = { { 800, 1150, 2900 }, { 400, 1700, 2600 }, { 300, 2200, 3000 }, { 450, 800, 2830 }, { 325, 700, 2530 } };
-                adv (ph, hz (p.b));
+                adv (ph, p.sync ? p.hz : hz (p.b));
                 const float v = clampf (p.a * 4 + (p.b > 0.02f ? 1.6f * std::sin (2 * kPi * ph) : 0), 0, 3.999f);
                 const int i = (int) v; const float fr = v - (float) i, k = 0.3f - 0.26f * p.c;
                 for (int c = 0; c < 2; ++c)
@@ -348,7 +348,8 @@ public:
     // fuer die Anzeige
     std::atomic<int> step { -1 };
     std::atomic<float> liveCut[2], liveQ[2], liveRes[2], level[2];
-    std::atomic<bool> rec { false }, padHeld { false };
+    std::atomic<bool> rec { false }, padHeld { false }, hostPlaying { false };
+    std::atomic<float> hostBpm { 120 };
 
     Engine() { for (size_t i = 0; i < kNumParams; ++i) p[i] = params()[i].def; for (int i = 0; i < 2; ++i) { liveCut[i] = 1200; liveQ[i] = 0.2f; liveRes[i] = 0.3f; level[i] = 0; } }
 
@@ -374,10 +375,11 @@ public:
     }
     void allOff() { std::fill (std::begin (held), std::end (held), false); notes = 0; envF.off(); envV.off(); }
 
-    // ppq < 0: Host steht, interne Uhr laeuft weiter
-    void process (float* L, float* R, int n, double bpm, double ppq)
+    void process (float* L, float* R, int n, double bpm, double ppq) { process (L, R, n, bpm, ppq, ppq >= 0, ppq >= 0); }
+    // havePos: ppq ist gueltig (darf im Vorzaehler negativ sein). Steht der Host, laeuft die Uhr fuer die LFOs im Host-Tempo weiter.
+    void process (float* L, float* R, int n, double bpm, double ppq, bool havePos, bool host)
     {
-        const bool host = ppq >= 0; if (host) beat = ppq;
+        if (havePos && host) beat = ppq;
         bpm = std::min (999.0, std::max (20.0, bpm));
         const double inc = bpm / 60.0 / sr;
         float pk[2] = { 0, 0 };
@@ -397,7 +399,8 @@ public:
         const double pos = b / len, pair = std::floor (pos * 0.5) * 2, in = pos - pair;
         const bool second = in >= 1 + sw;
         frac = (float) (second ? (in - 1 - sw) / (1 - sw) : in / (1 + sw));
-        return (int) std::fmod (pair + (second ? 1 : 0), (double) ((int) p[pSteps] + 1));
+        const double count = (int) p[pSteps] + 1, idx = pair + (second ? 1 : 0);
+        return (int) (idx - std::floor (idx / count) * count);
     }
 
 private:
@@ -468,6 +471,12 @@ private:
         tFx = clampf (p[pFxMix] + padMod (8), 0, 1); tLoop = clampf (p[pLoop] + padMod (9), 0, 1) * 1.1f; tNoise = p[pNoise] * p[pNoise] * 0.8f; tSat = 1 + p[pVcaDrive] * p[pVcaDrive] * 12;
         folA = 1 - std::exp (-1 / (sr * p[pFolAtk])); folR = 1 - std::exp (-1 / (sr * p[pFolRel]));
         fi.type = (int) p[pFxType]; fi.a = p[pFx1]; fi.b = p[pFx2]; fi.c = p[pFx3]; fi.fb = p[pFxFb];
+        fi.sync = p[pFxSync] > 0.5f;
+        if (const int rk = fxInfo (fi.type).rate; rk >= 0 && fi.sync)
+        {
+            const float len = modBeats (p[(size_t) (pFx1 + rk)]); fi.hz = bpm / 60 / len;
+            const double c = beat / len; if (fx.type == fi.type) fx.ph = (float) (c - std::floor (c)); // Phase haengt fest an der Songposition
+        }
         const float sec = p[pFxSync] > 0.5f ? delayBeats (p[pFx1]) * 60 / bpm : 0.002f * std::pow (750.0f, p[pFx1]);
         fi.o1 = clampf (sec * sr, 8, sr * 2.4f);
         fi.tone = clampf ((1 - std::exp (-2 * kPi * 400 * std::pow (40.0f, p[pFx3]) / sr)), 0, 1);

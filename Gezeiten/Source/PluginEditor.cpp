@@ -77,11 +77,21 @@ Knob::Knob (GezeitenProcessor& p, int id, const juce::String& l, juce::Colour c)
     };
     addAndMakeVisible (slider);
 }
+Knob::Knob (juce::RangedAudioParameter& pr, const juce::String& l, juce::Colour c) : label (l), showAlways (true)
+{
+    slider.setSliderStyle (juce::Slider::RotaryVerticalDrag); slider.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0); slider.setMouseDragSensitivity (200);
+    slider.setColour (juce::Slider::rotarySliderFillColourId, c); slider.setRange (1, pr.getNumSteps() - 1, 1); slider.setTitle (pr.getName (64)); slider.setDoubleClickReturnValue (true, 3);
+    choiceAtt = std::make_unique<juce::ParameterAttachment> (pr, [this] (float v) { if (v >= 1) slider.setValue (v, juce::dontSendNotification); repaint(); });
+    text = [&pr] { return pr.getCurrentValueAsText(); };
+    slider.onDragStart = [this] { choiceAtt->beginGesture(); }; slider.onDragEnd = [this] { choiceAtt->endGesture(); };
+    slider.onValueChange = [this] { const float v = (float) slider.getValue(); if (slider.isMouseButtonDown()) choiceAtt->setValueAsPartOfGesture (v); else choiceAtt->setValueAsCompleteGesture (v); if (onDelta) onDelta (v); repaint(); };
+    choiceAtt->sendInitialUpdate(); addAndMakeVisible (slider);
+}
 void Knob::resized() { slider.setBounds (getLocalBounds().withTrimmedBottom (15)); }
 void Knob::paint (juce::Graphics& g)
 {
     const bool on = slider.isMouseOverOrDragging(); g.setFont (font (12.5f, on)); g.setColour (on ? col::ink : col::soft);
-    g.drawFittedText (on ? text() : label, getLocalBounds().removeFromBottom (15).expanded (3, 0), juce::Justification::centred, 1, 0.75f);
+    g.drawFittedText (on || showAlways ? text() : label, getLocalBounds().removeFromBottom (15).expanded (3, 0), juce::Justification::centred, 1, 0.75f);
 }
 Combo::Combo (GezeitenProcessor& p, int id)
 {
@@ -103,7 +113,7 @@ void Segments::paint (juce::Graphics& g)
 void Segments::mouseDown (const juce::MouseEvent& e) { const int i = juce::jlimit (0, count - 1, e.x * count / juce::jmax (1, getWidth())); att.setValueAsCompleteGesture ((float) i); if (onPick) onPick (i); }
 
 WaveView::WaveView (GezeitenProcessor& p, int f, juce::Colour cc) : param (par (p, fp (f, fLfoWave))), c (cc), att (param, [this] (float v) { value = (int) v; repaint(); })
-{ att.sendInitialUpdate(); setTooltip (U ("LFO-Form: klicken für die Liste, Mausrad zum Blättern")); setTitle (param.getName (64)); }
+{ att.sendInitialUpdate(); setTooltip (U ("LFO shape: click for the list, scroll to browse")); setTitle (param.getName (64)); }
 void WaveView::paint (juce::Graphics& g)
 {
     auto r = getLocalBounds().toFloat().reduced (0.5f); g.setColour (isMouseOver() ? juce::Colours::white : col::sheet); g.fillRoundedRectangle (r, 3); g.setColour (col::soft.withAlpha (0.6f)); g.drawRoundedRectangle (r, 3, 1);
@@ -112,7 +122,7 @@ void WaveView::paint (juce::Graphics& g)
 }
 void WaveView::mouseDown (const juce::MouseEvent&)
 {
-    juce::PopupMenu m; const auto names = dynamic_cast<juce::AudioParameterChoice&> (param).choices; const char* grp[4] = { "Rein", "Gerastert", "Geneigt", "Gefaltet" };
+    juce::PopupMenu m; const auto names = dynamic_cast<juce::AudioParameterChoice&> (param).choices; const char* grp[4] = { "Pure", "Stepped", "Skewed", "Folded" };
     for (int v = 0; v < 4; ++v) { juce::PopupMenu s; for (int i = 0; i < 16; ++i) s.addItem (1 + v * 16 + i, names[v * 16 + i], true, value == v * 16 + i); m.addSubMenu (grp[v], s, true, nullptr, value / 16 == v); }
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this), [safe = juce::Component::SafePointer<WaveView> (this)] (int i) { if (safe && i > 0) safe->att.setValueAsCompleteGesture ((float) (i - 1)); });
 }
@@ -212,7 +222,7 @@ void Meter::paint (juce::Graphics& g)
 }
 
 //==============================================================================
-static const char* laneNames[kLanes] = { "A Cutoff", "A Güte", "A Resonanz", "B Cutoff", "B Güte", "B Resonanz", "Gate" };
+static const char* laneNames[kLanes] = { "A Cutoff", "A Q", "A Resonance", "B Cutoff", "B Q", "B Resonance", "Gate" };
 Knob& Main::knob (int id, const juce::String& l, juce::Colour c) { auto* x = knobs.add (new Knob (p, id, l, c)); addAndMakeVisible (x); return *x; }
 Combo& Main::combo (int id) { auto* x = combos.add (new Combo (p, id)); addAndMakeVisible (x); return *x; }
 
@@ -228,11 +238,13 @@ Main::Main (GezeitenProcessor& pr) : p (pr), curves (pr), steps (pr), pad (pr), 
         if (i == mNotch) { s.startNewSubPath (x, y + 1); s.quadraticTo (x + w * 0.42f, y + 1, x + w * 0.5f, y + h); s.quadraticTo (x + w * 0.58f, y + 1, x + w, y + 1); }
         g.setColour (c); g.strokePath (s, juce::PathStrokeType (2, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     };
-    const char* names[10] = { "Cutoff", "Güte", "Resonanz", "Tempo", "Tiefe", "Hüllkurve", "Folger", "Seq Cutoff", "Seq Güte", "Seq Reso" }; const int ids[10] = { fCut, fQ, fRes, fLfoRate, fLfoAmt, fEnvAmt, fFolAmt, fSeqCut, fSeqQ, fSeqRes };
+    const char* names[10] = { "Cutoff", "Q", "Resonance", "Rate", "Depth", "Envelope", "Follower", "Seq Cutoff", "Seq Q", "Seq Reso" }; const int ids[10] = { fCut, fQ, fRes, fLfoRate, fLfoAmt, fEnvAmt, fFolAmt, fSeqCut, fSeqQ, fSeqRes };
     for (int f = 0; f < 2; ++f)
     {
         const auto c = f ? col::b : col::a; for (int i = 0; i < 10; ++i) k[f][i] = &knob (fp (f, ids[i]), U (names[i]), c);
         (f ? modeB : modeA) = std::make_unique<Segments> (p, fp (f, fMode), c, modeIcon); addAndMakeVisible (*(f ? modeB : modeA)); (f ? waveB : waveA) = std::make_unique<WaveView> (p, f, c); addAndMakeVisible (*(f ? waveB : waveA)); combo (fp (f, fLfoSync));
+        div[f] = new Knob (par (p, fp (f, fLfoSync)), "Rate", c); misc.add (div[f]); addChildComponent (div[f]);
+        div[f]->onDelta = [this, f] (float v) { if (link.getToggleState() && p.value (fp (1 - f, fLfoSync)) > 0.5f) p.setValue (fp (1 - f, fLfoSync), v); };
     }
     // Koppeln: der andere Filter bewegt sich um denselben Betrag mit
     for (int f = 0; f < 2; ++f) for (int i = 0; i < 10; ++i) k[f][i]->onDelta = [this, f, i, ids0 = ids[i]] (float d) { if (! link.getToggleState()) return; auto& o = par (p, fp (1 - f, ids0)); o.setValueNotifyingHost (juce::jlimit (0.0f, 1.0f, o.getValue() + d)); juce::ignoreUnused (i); };
@@ -246,34 +258,34 @@ Main::Main (GezeitenProcessor& pr) : p (pr), curves (pr), steps (pr), pad (pr), 
         if (i == rSerial || i == rFeedback) { box (cx - 13, cy, "A"); box (cx + 13, cy, "B"); ln (cx - 30, cy, cx - 20, cy); ln (cx - 6, cy, cx + 6, cy); ln (cx + 20, cy, cx + 30, cy); }
         else { box (cx, cy - 9, "A"); box (cx, cy + 9, "B"); for (float s : { -1.0f, 1.0f }) { ln (cx + s * 7, cy - 9, cx + s * 18, cy - 9); ln (cx + s * 7, cy + 9, cx + s * 18, cy + 9); if (i != rStereo) { ln (cx + s * 18, cy - 9, cx + s * 18, cy + 9); ln (cx + s * 18, cy, cx + s * 27, cy); } } }
         if (i >= rFeedback) { const float x = i == rFeedback ? 27.0f : 24.0f, y = cy - 19; ln (cx + x, cy, cx + x, y); ln (cx + x, y, cx - x, y); juce::Path a; a.addTriangle (cx - x - 3.5f, cy - 6, cx - x + 3.5f, cy - 6, cx - x, cy - 1); ln (cx - x, y, cx - x, cy - 5); g.fillPath (a); }
-        const char* n[] = { "Stereo", "Seriell", "Parallel", "Rückk.", "Par. + Rückk." }; g.setFont (font (12)); g.drawFittedText (U (n[i]), r.removeFromBottom (17).toNearestInt(), juce::Justification::centred, 1, 0.8f);
+        const char* n[] = { "Stereo", "Serial", "Parallel", "Feedback", "Par. + Feedb." }; g.setFont (font (12)); g.drawFittedText (U (n[i]), r.removeFromBottom (17).toNearestInt(), juce::Justification::centred, 1, 0.8f);
     });
     addAndMakeVisible (*route); addAndMakeVisible (curves); addAndMakeVisible (steps); addAndMakeVisible (pad); addAndMakeVisible (meter);
-    pad.setTooltip (U ("Ziehen moduliert die beiden Ziele, Doppelklick stellt auf Mitte"));
+    pad.setTooltip (U ("Drag to modulate both targets, double-click to center"));
     pattern = std::make_unique<Segments> (p, pPattern, col::ink, [] (juce::Graphics& g, int i, Rect r, juce::Colour c) { g.setColour (c); g.setFont (font (13, true)); g.drawText (juce::String::charToString ((juce::juce_wchar) ('A' + i)), r, juce::Justification::centred); }); addAndMakeVisible (*pattern);
 
     const auto ink = col::ink;
-    for (auto& x : std::initializer_list<std::pair<int, const char*>> { { pLoop, "Rückkopplung" }, { pDrive, "Eingang" }, { pNoise, "Rauschen" }, { pMetal, "Metall" }, { pFolAtk, "Folger An" }, { pFolRel, "Folger Ab" }, { pFA, "A" }, { pFD, "D" }, { pFS, "S" }, { pFR, "R" }, { pVA, "A" }, { pVD, "D" }, { pVS, "S" }, { pVR, "R" }, { pVcaAmt, "Tiefe" }, { pKeyTrack, "Tonfolge" } }) knob (x.first, U (x.second), ink);
-    for (int i = 0; i < 5; ++i) fx[i] = &knob (pFx1 + i, i == 3 ? "Feedback" : i == 4 ? "Anteil" : "", ink);
+    for (auto& x : std::initializer_list<std::pair<int, const char*>> { { pLoop, "Feedback" }, { pDrive, "Gain" }, { pNoise, "Noise" }, { pMetal, "Metal" }, { pFolAtk, "Follow Atk" }, { pFolRel, "Follow Rel" }, { pFA, "A" }, { pFD, "D" }, { pFS, "S" }, { pFR, "R" }, { pVA, "A" }, { pVD, "D" }, { pVS, "S" }, { pVR, "R" }, { pVcaAmt, "Amount" }, { pKeyTrack, "Key Track" } }) knob (x.first, U (x.second), ink);
+    for (int i = 0; i < 5; ++i) fx[i] = &knob (pFx1 + i, i == 3 ? "Feedback" : i == 4 ? "Amount" : "", ink);
     for (int i = 0; i < 3; ++i) fx[i]->text = [this, i] { auto& q = par (p, pFx1 + i); if (i == 0 && fxInfo ((int) p.value (pFxType)).timed) { const float v = p.value (pFx1); if (p.value (pFxSync) > 0.5f) return juce::String (delayName (v)); return juce::String (juce::roundToInt (2 * std::pow (750.0f, v))) + " ms"; }
-        const int t = (int) p.value (pFxType); if ((t == 9 && i == 0) || (t == 10 && i == 1)) { const int s = juce::roundToInt ((q.getValue() - 0.5f) * 48); return (s > 0 ? "+" : "") + juce::String (s) + " HT"; } return q.getCurrentValueAsText(); };
-    for (auto& x : std::initializer_list<std::pair<int, const char*>> { { pVcaDrive, "Drive" }, { pMix, "Mix" }, { pOut, "Pegel" }, { pSwing, "Swing" }, { pGlide, "Glide" } }) knob (x.first, U (x.second), ink);
+        const int t = (int) p.value (pFxType); if (fxInfo (t).rate == i && p.value (pFxSync) > 0.5f) return juce::String (modName (p.value (pFx1 + i))); if ((t == 9 && i == 0) || (t == 10 && i == 1)) { const int s = juce::roundToInt ((q.getValue() - 0.5f) * 48); return (s > 0 ? "+" : "") + juce::String (s) + " st"; } return q.getCurrentValueAsText(); };
+    for (auto& x : std::initializer_list<std::pair<int, const char*>> { { pVcaDrive, "Drive" }, { pMix, "Mix" }, { pOut, "Output" }, { pSwing, "Swing" }, { pGlide, "Glide" } }) knob (x.first, U (x.second), ink);
     for (int id : { (int) pTrig, (int) pFxType, (int) pFxPos, (int) pFxSync, (int) pRun, (int) pRate, (int) pSteps, (int) pPadXTo, (int) pPadYTo }) combo (id);
 
     auto btn = [this] (juce::TextButton& b, const char* t, const char* tip, std::function<void()> f) { if (*t) b.setButtonText (U (t)); b.setTooltip (U (tip)); b.onClick = std::move (f); b.setColour (juce::TextButton::buttonOnColourId, col::ink); addAndMakeVisible (b); };
-    btn (prev, "", "Voriges Preset", [this] { p.remember(); p.step (-1); refresh(); }); btn (next, "", "Nächstes Preset", [this] { p.remember(); p.step (1); refresh(); });
-    btn (name, "", "Presets nach Stil", [this] { presetMenu(); }); name.setComponentID ("name");
-    btn (random, "Zufall", "Neuer Klang samt Sequenz", [this] { p.randomise (GezeitenProcessor::All); refresh(); }); btn (undo, "Zurück", "Letzten Schritt zurücknehmen", [this] { p.undo(); refresh(); }); btn (save, "Speichern", "Eigenes Preset sichern", [this] { saveDialog(); });
-    btn (link, "A + B koppeln", "Beide Filter gemeinsam bewegen", [] {}); link.setClickingTogglesState (true);
-    btn (rec, "Aufnahme", "Pad-Bewegung in die Steps schreiben", [this] { p.engine.rec = rec.getToggleState(); }); rec.setClickingTogglesState (true); rec.setColour (juce::TextButton::buttonOnColourId, col::a); rec.setToggleState (p.engine.rec, juce::dontSendNotification);
-    btn (clear, "Leeren", "Gewählte Spur leeren", [this] { p.remember(); p.engine.pat[(size_t) p.value (pPattern)].clearLane (steps.lane); });
+    btn (prev, "", "Previous preset", [this] { p.remember(); p.step (-1); refresh(); }); btn (next, "", "Next preset", [this] { p.remember(); p.step (1); refresh(); });
+    btn (name, "", "Presets by style", [this] { presetMenu(); }); name.setComponentID ("name");
+    btn (random, "Random", "New sound with its own sequence", [this] { p.randomise (GezeitenProcessor::All); refresh(); }); btn (undo, "Undo", "Take back the last step", [this] { p.undo(); refresh(); }); btn (save, "Save", "Save your own preset", [this] { saveDialog(); });
+    btn (link, "Link A + B", "Move both filters together", [] {}); link.setClickingTogglesState (true);
+    btn (rec, "Record", "Write pad movement into the steps", [this] { p.engine.rec = rec.getToggleState(); }); rec.setClickingTogglesState (true); rec.setColour (juce::TextButton::buttonOnColourId, col::a); rec.setToggleState (p.engine.rec, juce::dontSendNotification);
+    btn (clear, "Clear", "Clear the selected lane", [this] { p.remember(); p.engine.pat[(size_t) p.value (pPattern)].clearLane (steps.lane); });
     auto shift = [this] (int d) { p.remember(); auto& v = p.engine.pat[(size_t) p.value (pPattern)].v[(size_t) steps.lane]; const int n = (int) p.value (pSteps) + 1; float o[kSteps]; for (int i = 0; i < n; ++i) o[i] = v[(size_t) i]; for (int i = 0; i < n; ++i) v[(size_t) ((i + d + n) % n)] = o[i]; };
-    btn (left, "", "Spur nach links schieben", [shift] { shift (-1); }); btn (right, "", "Spur nach rechts schieben", [shift] { shift (1); });
+    btn (left, "", "Shift lane left", [shift] { shift (-1); }); btn (right, "", "Shift lane right", [shift] { shift (1); });
     for (int i = 0; i < kLanes; ++i)
     {
         auto* b = lanes.add (new juce::TextButton (U (laneNames[i]))); b->setColour (juce::TextButton::buttonOnColourId, i == lGate ? col::ink : i < 3 ? col::a : col::b); b->setRadioGroupId (7); b->setClickingTogglesState (true); b->setToggleState (i == 0, juce::dontSendNotification); b->onClick = [this, i] { steps.lane = i; steps.repaint(); }; addAndMakeVisible (b);
     }
-    using S = GezeitenProcessor; for (auto s : { S::FilterA, S::FilterB, S::Source, S::Envelopes, S::Effect, S::Sequence }) addAndMakeVisible (dice.add (new Dice ([this, s] { p.randomise (s); refresh(); }, U ("Nur diesen Bereich würfeln"))));
+    using S = GezeitenProcessor; for (auto s : { S::FilterA, S::FilterB, S::Source, S::Envelopes, S::Effect, S::Sequence }) addAndMakeVisible (dice.add (new Dice ([this, s] { p.randomise (s); refresh(); }, U ("Randomize this section only"))));
     setSize (GezeitenEditor::W, GezeitenEditor::H); refresh(); startTimerHz (30); tips = std::make_unique<juce::TooltipWindow> (this, 700);
 }
 Main::~Main() { stopTimer(); tips.reset(); dialog.reset(); setLookAndFeel (nullptr); }
@@ -283,23 +295,25 @@ void Main::timerCallback()
 {
     curves.repaint(); steps.repaint(); meter.repaint(); pad.repaint(); refresh();
     const int t = (int) p.value (pFxType), s = (int) p.value (pFxSync);
-    if (t != fxShown || s != fxSyncShown) { fxShown = t; fxSyncShown = s; for (int i = 0; i < 3; ++i) { fx[i]->label = U (fxInfo (t).p[i]); fx[i]->repaint(); } for (auto* c : combos) if (c->getTitle() == "Effekt Sync") { c->setEnabled (fxInfo (t).timed); c->setAlpha (fxInfo (t).timed ? 1.0f : 0.35f); } }
+    if (t != fxShown || s != fxSyncShown) { fxShown = t; fxSyncShown = s; for (int i = 0; i < 3; ++i) { fx[i]->label = U (fxInfo (t).p[i]); fx[i]->repaint(); } for (auto* c : combos) if (c->getTitle() == "Effect Sync") { const bool can = fxInfo (t).timed || fxInfo (t).rate >= 0; c->setEnabled (can); c->setAlpha (can ? 1.0f : 0.35f); } }
+    for (int f = 0; f < 2; ++f) if (const int y = p.value (fp (f, fLfoSync)) > 0.5f; y != lfoSyncShown[f]) { lfoSyncShown[f] = y; k[f][3]->setVisible (! y); div[f]->setVisible (y != 0); }
+    repaint (906, 14, 100, 36);
 }
 void Main::presetMenu()
 {
     juce::PopupMenu m; const bool own = p.currentName() != p.getProgramName (p.getCurrentProgram());
     for (int c = 0; c < kCats; ++c) { juce::PopupMenu s; for (int i = c * kPerCat; i < (c + 1) * kPerCat; ++i) s.addItem (i + 1, U (presetName (i)), true, ! own && i == p.getCurrentProgram()); m.addSubMenu (U (catName (c)), s, true, nullptr, ! own && c == p.getCurrentProgram() / kPerCat); }
     const auto f = GezeitenProcessor::files(); juce::PopupMenu mine; for (int i = 0; i < f.size(); ++i) mine.addItem (1000 + i, f[i].getFileNameWithoutExtension(), true, f[i].getFileNameWithoutExtension() == p.currentName());
-    m.addSeparator(); m.addSubMenu ("Eigene", mine, ! f.isEmpty());
+    m.addSeparator(); m.addSubMenu ("User", mine, ! f.isEmpty());
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (name), [safe = juce::Component::SafePointer<Main> (this), f] (int i) { if (! safe || i <= 0) return; safe->p.remember(); if (i >= 1000) safe->p.loadFile (f[i - 1000]); else safe->p.setCurrentProgram (i - 1); safe->refresh(); });
 }
 void Main::saveDialog()
 {
-    dialog = std::make_unique<juce::AlertWindow> ("Preset speichern", U ("Name für dein Preset"), juce::MessageBoxIconType::NoIcon, this); dialog->setLookAndFeel (&look); dialog->addTextEditor ("n", p.currentName()); dialog->addButton ("Speichern", 1, juce::KeyPress (juce::KeyPress::returnKey)); dialog->addButton ("Abbrechen", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+    dialog = std::make_unique<juce::AlertWindow> ("Save preset", U ("Name of your preset"), juce::MessageBoxIconType::NoIcon, this); dialog->setLookAndFeel (&look); dialog->addTextEditor ("n", p.currentName()); dialog->addButton ("Save", 1, juce::KeyPress (juce::KeyPress::returnKey)); dialog->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
     dialog->enterModalState (true, juce::ModalCallbackFunction::create ([safe = juce::Component::SafePointer<Main> (this)] (int r)
     {
         if (! safe) return; const auto n = juce::File::createLegalFileName (safe->dialog->getTextEditorContents ("n").trim()); safe->dialog->setVisible (false);
-        if (r == 1 && n.isNotEmpty()) { if (! safe->p.saveFile (GezeitenProcessor::folder().getChildFile (n + ".gezeiten"))) juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, U ("Nicht gespeichert"), U ("Der Ordner „GEZEITEN Presets“ in deinen Dokumenten ist nicht beschreibbar.")); safe->refresh(); }
+        if (r == 1 && n.isNotEmpty()) { if (! safe->p.saveFile (GezeitenProcessor::folder().getChildFile (n + ".gezeiten"))) juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, U ("Not saved"), U ("The folder \"GEZEITEN Presets\" in your Documents is not writable.")); safe->refresh(); }
     }), false);
 }
 
@@ -308,12 +322,18 @@ static const juce::Rectangle<int> rA { 16, 68, 292, 344 }, rC { 320, 68, 560, 34
 void Main::paint (juce::Graphics& g)
 {
     g.fillAll (col::paper); g.setColour (col::ink); g.setFont (font (30, true)); g.drawText ("GEZEITEN", 16, 12, 170, 40, juce::Justification::centredLeft);
+    // Takt der DAW
+    if (p.wrapperType != juce::AudioProcessor::wrapperType_Standalone)
+    {
+        const bool on = p.engine.hostPlaying; const float cy = 32; juce::Path m; if (on) m.addTriangle (916, cy - 5, 916, cy + 5, 924, cy); else m.addRectangle (916.0f, cy - 4, 8.0f, 8.0f);
+        g.setColour (on ? col::a : col::soft); g.fillPath (m); g.setColour (on ? col::ink : col::soft); g.setFont (font (13, true)); g.drawText (juce::String (p.engine.hostBpm.load(), 1) + " BPM", 929, 22, 78, 20, juce::Justification::centredLeft);
+    }
     auto sheet = [&] (juce::Rectangle<int> r, const char* t, juce::Colour c) { g.setColour (col::sheet); g.fillRect (r); g.setColour (c); g.setFont (font (16, true)); g.drawText (U (t), r.getX() + 12, r.getY() + 8, 160, 20, juce::Justification::centredLeft); };
-    sheet (rA, "Filter A", col::a); sheet (rB, "Filter B", col::b); sheet (rSrc, "Eingang", col::ink); sheet (rEnv, "Hüllkurven", col::ink); sheet (rFx, "Effekt", col::ink); sheet (rSeq, "Sequencer", col::ink); sheet (rPad, "Pad", col::ink); g.setColour (col::sheet); g.fillRect (rC);
+    sheet (rA, "Filter A", col::a); sheet (rB, "Filter B", col::b); sheet (rSrc, "Input", col::ink); sheet (rEnv, "Envelopes", col::ink); sheet (rFx, "Effect", col::ink); sheet (rSeq, "Sequencer", col::ink); sheet (rPad, "Pad", col::ink); g.setColour (col::sheet); g.fillRect (rC);
     g.setFont (font (12.5f)); g.setColour (col::soft);
     for (auto r : { rA, rB }) { g.drawText ("LFO", r.getX() + 12, r.getY() + 170, 60, 14, juce::Justification::left); g.setColour (col::line); g.fillRect (r.getX() + 12, r.getY() + 164, r.getWidth() - 24, 1); g.fillRect (r.getX() + 12, r.getY() + 262, r.getWidth() - 24, 1); g.setColour (col::soft); }
     g.drawText ("Filter", rEnv.getX() + 14, rEnv.getY() + 34, 60, 14, juce::Justification::left); g.drawText ("VCA", rEnv.getX() + 232, rEnv.getY() + 34, 60, 14, juce::Justification::left);
-    g.drawText (U ("Auslöser"), rEnv.getX() + 330, rEnv.getY() + 9, 66, 18, juce::Justification::right); g.setColour (col::line); g.fillRect (rEnv.getX() + 222, rEnv.getY() + 40, 1, 76);
+    g.drawText (U ("Trigger"), rEnv.getX() + 330, rEnv.getY() + 9, 66, 18, juce::Justification::right); g.setColour (col::line); g.fillRect (rEnv.getX() + 222, rEnv.getY() + 40, 1, 76);
     g.setColour (col::soft); g.drawText ("X", rPad.getX() + 172, rPad.getY() + 36, 12, 22, juce::Justification::centred); g.drawText ("Y", rPad.getX() + 172, rPad.getY() + 62, 12, 22, juce::Justification::centred);
 }
 void Main::resized()
@@ -324,10 +344,10 @@ void Main::resized()
     {
         const auto r = f ? rB : rA; const int x = r.getX(), y = r.getY(); (f ? modeB : modeA)->setBounds (x + 12, y + 36, 268, 28); dice[f]->setBounds (x + 262, y + 8, 20, 20);
         at (knobs[ki++], x + 14, y + 72, 96, 88); at (knobs[ki++], x + 122, y + 84, 70, 74); at (knobs[ki++], x + 206, y + 84, 70, 74);
-        (f ? waveB : waveA)->setBounds (x + 12, y + 188, 104, 40); combos[ci++]->setBounds (x + 12, y + 233, 104, 22); at (knobs[ki++], x + 128, y + 180, 66, 74); at (knobs[ki++], x + 208, y + 180, 66, 74);
+        (f ? waveB : waveA)->setBounds (x + 12, y + 188, 104, 40); combos[ci++]->setBounds (x + 12, y + 233, 104, 22); at (knobs[ki++], x + 128, y + 180, 66, 74); div[f]->setBounds (x + 128, y + 180, 66, 74); at (knobs[ki++], x + 208, y + 180, 66, 74);
         for (int i = 0; i < 5; ++i) at (knobs[ki++], x + 8 + i * 56, y + 272, 52, 62);
     }
-    curves.setBounds (rC.getX(), rC.getY(), rC.getWidth(), 262); route->setBounds (rC.getX() + 10, rC.getY() + 272, 384, 62); at (knobs[ki++], rC.getX() + 398, rC.getY() + 268, 72, 68); link.setBounds (rC.getX() + 474, rC.getY() + 290, 80, 26); link.setButtonText ("Koppeln");
+    curves.setBounds (rC.getX(), rC.getY(), rC.getWidth(), 262); route->setBounds (rC.getX() + 10, rC.getY() + 272, 384, 62); at (knobs[ki++], rC.getX() + 398, rC.getY() + 268, 72, 68); link.setBounds (rC.getX() + 474, rC.getY() + 290, 80, 26); link.setButtonText ("Link A+B");
     for (int i = 0; i < 5; ++i) at (knobs[ki++], rSrc.getX() + 8 + i * 56, rSrc.getY() + 44, 52, 68); dice[2]->setBounds (rSrc.getX() + 262, rSrc.getY() + 8, 20, 20);
     for (int i = 0; i < 4; ++i) at (knobs[ki++], rEnv.getX() + 10 + i * 52, rEnv.getY() + 52, 48, 62); for (int i = 0; i < 6; ++i) at (knobs[ki++], rEnv.getX() + 230 + i * 53 + (i > 3 ? 4 : 0), rEnv.getY() + 52, 50, 62); dice[3]->setBounds (rEnv.getX() + 530, rEnv.getY() + 8, 20, 20);
     for (int i = 0; i < 5; ++i) at (knobs[ki++], rFx.getX() + 8 + i * 56, rFx.getY() + 58, 52, 62); dice[4]->setBounds (rFx.getX() + 262, rFx.getY() + 8, 20, 20);

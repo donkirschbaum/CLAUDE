@@ -1,10 +1,10 @@
 #!/bin/bash
-# GEZEITEN Installer - kopiert die Plugins in deinen Benutzer-Plugin-Ordner
+# GEZEITEN installer - copies the plug-ins to your user plug-in folder
 cd "$(dirname "$0")" || exit 1
 DEST="$HOME/Library/Audio/Plug-Ins"
 mkdir -p "$DEST/VST3" "$DEST/Components"
 
-echo "Installiere GEZEITEN ..."
+echo "Installing GEZEITEN ..."
 rm -rf "$DEST/VST3/GEZEITEN.vst3" "$DEST/Components/GEZEITEN.component"
 cp -R "GEZEITEN.vst3" "$DEST/VST3/"
 cp -R "GEZEITEN.component" "$DEST/Components/"
@@ -15,13 +15,13 @@ if [ -d "GEZEITEN.app" ]; then
   cp -R "GEZEITEN.app" "/Applications/" && xattr -dr com.apple.quarantine "/Applications/GEZEITEN.app" 2>/dev/null
 fi
 
-# Audio-Unit-Cache auffrischen, damit die DAW das AU sofort findet
+# refresh the Audio Unit cache so the DAW finds the AU right away
 killall -9 AudioComponentRegistrar 2>/dev/null
 
 echo ""
-echo "Fertig!"
+echo "Done!"
 echo "  VST3: $DEST/VST3/GEZEITEN.vst3"
 echo "  AU:   $DEST/Components/GEZEITEN.component"
 echo ""
-echo "DAW neu starten und Plugins neu suchen lassen."
-echo "Du findest GEZEITEN unter Plug-Ins > donkirschbaum > GEZEITEN (Audio-Effekt)."
+echo "Restart your DAW and rescan plug-ins."
+echo "Find GEZEITEN under Plug-Ins > donkirschbaum > GEZEITEN (audio effect)."

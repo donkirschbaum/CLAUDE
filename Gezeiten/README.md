@@ -1,21 +1,22 @@
 # GEZEITEN
 
-Stereo-Filter-Effekt mit Step-Sequencer (VST3, AU, Standalone) für macOS und Windows.
+Stereo filter effect with step sequencer (VST3, AU, standalone) for macOS and Windows.
 
-![Oberfläche](docs/screenshot.png)
+![Interface](docs/screenshot.png)
 
-- zwei Multimode-Filter (Tiefpass, Bandpass, Hochpass, Kerbe) mit getrennter Güte und Resonanz, 2x Oversampling, stimmstabile Eigenschwingung
-- fünf Verschaltungen: stereo, seriell, parallel, zwei mit Rückkopplung, auch durch den Effekt
-- je Filter ein LFO mit 64 Formen, Hüllkurve und Hüllkurvenfolger
-- Sequencer mit 32 Steps, 7 Spuren und 8 Patterns, synchron zum Host
-- 15 Effekte vor oder nach dem Filter, Rausch- und Metallquelle, VCA mit Sättigung
-- XY-Pad mit Aufnahme in die Steps
-- 256 Presets in 16 Stilen, Zufall gesamt und je Bereich
+- two multimode filters (low-pass, band-pass, high-pass, notch) with separate Q and resonance, 2x oversampling, in-tune self-oscillation
+- five routings: stereo, serial, parallel and two with feedback, also through the effect
+- per filter one LFO with 64 shapes, envelope and envelope follower
+- sequencer with 32 steps, 7 lanes and 8 patterns
+- sequencer, LFOs, delays and effect modulation locked to the DAW's tempo and song position
+- 15 effects before or after the filter, noise and metal source, VCA with drive
+- XY pad that records into the steps
+- 256 presets in 16 styles, random for everything or per section
 
-GEZEITEN ist ein eigenständiges Plugin mit eigenem Code und eigener Gestaltung. Die Idee „zwei Filter plus Sequencer plus rückgekoppelter Effekt“ ist von Hardware-Filterboxen inspiriert; es besteht keine Verbindung zu deren Herstellern.
+GEZEITEN is an independent plug-in with its own code and design. The idea of "two filters plus sequencer plus fed-back effect" is inspired by hardware filter boxes; there is no connection to their makers.
 
-Bauen: `cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build --config Release`
+Build: `cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build --config Release`
 
-Klangtest: `c++ -std=c++17 -O3 -ISource Tests/EngineTest.cpp -o engine-test && ./engine-test`
+Sound test: `c++ -std=c++17 -O3 -ISource Tests/EngineTest.cpp -o engine-test && ./engine-test`
 
-Schrift: Familjen Grotesk (SIL Open Font License, siehe `Fonts`).
+Font: Familjen Grotesk (SIL Open Font License, see `Fonts`).

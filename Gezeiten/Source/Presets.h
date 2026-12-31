@@ -8,29 +8,29 @@ namespace gz
 constexpr int kCats = 16, kPerCat = 16, kPresets = kCats * kPerCat;
 inline const char* catName (int c)
 {
-    static const char* n[kCats] = { "Filter pur", "Wobble", "Acid", "Dub", "Gezupft", "Trance-Gate", "Drumloops", "Techno",
-                                    "House", "Weite Räume", "Metall", "Vokale", "Resonatoren", "Kaputt", "Ambient", "Spielbar (MIDI)" };
+    static const char* n[kCats] = { "Pure Filter", "Wobble", "Acid", "Dub", "Plucked", "Trance Gate", "Drum Loops", "Techno",
+                                    "House", "Wide Spaces", "Metal", "Vowels", "Resonators", "Broken", "Ambient", "Playable (MIDI)" };
     return n[c];
 }
 inline const char* presetName (int i)
 {
     static const char* n[kPresets] = {
-        "Ebbe", "Flut", "Stille See", "Kimm", "Warmes Wasser", "Dünung", "Untiefe", "Pegelstand", "Klare Kante", "Bernstein", "Kiesel", "Priel", "Schleuse", "Nebelhorn", "Leuchtfeuer", "Buhne",
-        "Schaukelboot", "Wellengang", "Kabbelwasser", "Seekrank", "Brandung", "Wackelpier", "Gegenstrom", "Quallentanz", "Boje", "Kielwasser", "Schlingern", "Strudel", "Rollende See", "Gurgler", "Wellenreiter", "Zweitakter",
-        "Säurebad", "Zitronenhai", "Ätznatron", "Silberfisch", "Beißzange", "Limette", "Stichling", "Batterie", "Rhabarber", "Schwefel", "Sauerampfer", "Quecksilber", "Neonröhre", "Giftgrün", "Essigfliege", "Lauge",
-        "Hafenecho", "Containerdub", "Rostkai", "Kammerton Nord", "Tiefgarage", "Nachtfähre", "Echolot", "Werftnebel", "Rauchzeichen", "Drei Uhr früh", "Lagerhalle", "Teerfass", "Schwimmdock", "Langer Atem", "Kaimauer", "Speicherstadt",
-        "Harfenklammer", "Tropfstein", "Pinzette", "Kalimbahn", "Muschelkalk", "Perlenkette", "Stecknadel", "Zahnstocher", "Glasmurmel", "Regenrinne", "Klappmesser", "Ticker", "Morsetaste", "Gräte", "Klammeraffe", "Fingerhut",
-        "Lattenrost", "Jalousie", "Stroboskop", "Rolltreppe", "Zebrastreifen", "Taktgeber", "Laufband", "Lochkarte", "Gitterzaun", "Schranke", "Drehkreuz", "Reißverschluss", "Blinklicht", "Klöppel", "Nähmaschine", "Schnellfeuer",
-        "Trommelfeuer", "Kistenklopfer", "Bretterbude", "Schepperer", "Rumpelkammer", "Presslufthammer", "Stampfer", "Klapperschlange", "Knochenarbeit", "Dosenwerfen", "Holzhacker", "Pflasterstein", "Schuttberg", "Schrittmacher", "Hammerfest", "Polterabend",
-        "Umspannwerk", "Kesselhaus", "Förderband", "Turbine", "Schichtwechsel", "Walzstraße", "Betonmischer", "Heizkeller", "Hochspannung", "Stahlträger", "Nordkurve", "Kühlturm", "Zwölfzylinder", "Druckkammer", "Notstrom", "Lichtschacht",
-        "Dachterrasse", "Sonnendeck", "Kopfsteinpflaster", "Discokugel", "Aperitif", "Strandbar", "Sommerregen", "Goldzahn", "Tanzboden", "Küchenparty", "Cabrio", "Rollschuh", "Spätkauf", "Hinterhof", "Morgenrot", "Zugabe",
-        "Kathedrale", "Gletscher", "Eishöhle", "Sternwarte", "Bergsee", "Polarlicht", "Hallenbad", "Wattenmeer", "Aussichtsturm", "Tunnelblick", "Steinbruch", "Milchstraße", "Seilbahn", "Hochnebel", "Gewölbe", "Weites Land",
-        "Blechdose", "Klangschale", "Ankerkette", "Hufeisen", "Sägeblatt", "Triangel", "Eisenbahn", "Gusseisen", "Drahtseil", "Glockenturm", "Amboss", "Besteckkasten", "Fahrradspeiche", "Wellblech", "Kupferkessel", "Schlüsselbund",
-        "Bauchredner", "Roboterchor", "Gemurmel", "Sirene", "Ahoi", "Papagei", "Megafon", "Mundharmonika", "Froschkönig", "Unterwassergespräch", "Gähnen", "Vokalschaukel", "Zungenbrecher", "Kehlkopf", "Flüstertüte", "Jodler",
-        "Orgelpfeife", "Glasröhre", "Saitensprung", "Didgeridoo", "Brunnen", "Flaschenpost", "Windharfe", "Stimmgabel", "Hohlraum", "Regenrohr", "Kontrabass", "Bambus", "Summstein", "Zither", "Resonanzboden", "Tonröhre",
-        "Kurzschluss", "Wasserschaden", "Bandsalat", "Wackelkontakt", "Totalschaden", "Altes Radio", "Rostlaube", "Funkloch", "Scherbenhaufen", "Kabelbrand", "Fehlpressung", "Sperrmüll", "Bruchrechnung", "Störsender", "Pixelbrei", "Havarie",
-        "Mondaufgang", "Treibgut", "Morgendunst", "Tiefsee", "Zugvögel", "Schneefall", "Traumfänger", "Inselwelt", "Blaue Stunde", "Schwebeteilchen", "Seegras", "Wolkenbank", "Fernlicht", "Mitternachtssonne", "Leise Drift", "Horizont",
-        "Pfeifton", "Sinusbass", "Glasflöte", "Quintenpaar", "Doppelstern", "Metallzunge", "Flötenkessel", "Basspfeife", "Laserpointer", "Kuhglocke", "Zauberstab", "Unkenruf", "Theremin", "Blubberbass", "Windspiel", "Sonar" };
+        "Ebb", "High Tide", "Still Sea", "Horizon Line", "Warm Water", "Long Swell", "Shallows", "Water Level", "Clean Edge", "Amber", "Pebbles", "Tidal Creek", "Floodgate", "Foghorn", "Beacon", "Breakwater",
+        "Rowing Boat", "Wave Motion", "Choppy Water", "Seasick", "Surf", "Wobbly Pier", "Countercurrent", "Jellyfish Dance", "Buoy", "Wake", "Listing", "Whirlpool", "Rolling Sea", "Gurgler", "Wave Rider", "Two Stroke",
+        "Acid Bath", "Lemon Shark", "Caustic", "Silverfish", "Pliers", "Lime Peel", "Stickleback", "Battery", "Rhubarb", "Sulphur", "Sorrel", "Quicksilver", "Neon Tube", "Toxic Green", "Vinegar Fly", "Lye",
+        "Harbour Echo", "Container Dub", "Rusty Quay", "North Chamber", "Underground Garage", "Night Ferry", "Echo Sounder", "Shipyard Fog", "Smoke Signal", "3 AM", "Warehouse", "Tar Barrel", "Floating Dock", "Long Breath", "Quay Wall", "Old Storehouse",
+        "Harp Clip", "Dripstone", "Tweezers", "Kalimba Line", "Shell Lime", "String of Pearls", "Pinhead", "Toothpick", "Glass Marble", "Rain Gutter", "Pocket Knife", "Ticker", "Morse Key", "Fishbone", "Clip Monkey", "Thimble",
+        "Slatted Frame", "Venetian Blind", "Strobe", "Escalator", "Zebra Crossing", "Timekeeper", "Treadmill", "Punch Card", "Mesh Fence", "Barrier", "Turnstile", "Zipper", "Turn Signal", "Bobbin", "Sewing Machine", "Rapid Fire",
+        "Drum Fire", "Crate Knocker", "Wooden Shack", "Rattler", "Lumber Room", "Jackhammer", "Stomper", "Rattlesnake", "Bone Work", "Tin Can Alley", "Woodchopper", "Cobblestone", "Rubble", "Pacemaker", "Hammer Party", "Loud Neighbours",
+        "Substation", "Boiler House", "Conveyor", "Turbine", "Shift Change", "Rolling Mill", "Concrete Mixer", "Boiler Room", "High Voltage", "Steel Girder", "North Curve", "Cooling Tower", "Twelve Cylinders", "Pressure Chamber", "Emergency Power", "Light Shaft",
+        "Roof Terrace", "Sun Deck", "Old Town Street", "Mirror Ball", "Aperitif", "Beach Bar", "Summer Rain", "Gold Tooth", "Dance Floor", "Kitchen Party", "Convertible", "Roller Skate", "Corner Shop", "Back Yard", "Sunrise", "Encore",
+        "Cathedral", "Glacier", "Ice Cave", "Observatory", "Mountain Lake", "Northern Lights", "Indoor Pool", "Mudflats", "Lookout Tower", "Tunnel Vision", "Quarry", "Milky Way", "Cable Car", "High Fog", "Vault", "Wide Country",
+        "Tin Box", "Singing Bowl", "Anchor Chain", "Horseshoe", "Saw Blade", "Triangle Hit", "Railway", "Cast Iron", "Wire Rope", "Bell Tower", "Anvil", "Cutlery Box", "Bike Spoke", "Corrugated Iron", "Copper Kettle", "Bunch of Keys",
+        "Ventriloquist", "Robot Choir", "Murmur", "Siren", "Ahoy", "Parrot", "Megaphone", "Harmonica", "Bullfrog", "Underwater Talk", "Yawn", "Vowel Swing", "Tongue Twister", "Larynx", "Loudhailer", "Yodeller",
+        "Organ Pipe", "Glass Tube", "String Leap", "Didgeridoo", "Deep Well", "Message in a Bottle", "Wind Harp", "Tuning Fork", "Cavity", "Rainstick", "Double Bass", "Bamboo", "Humming Stone", "Zither", "Soundboard", "Clay Pipe",
+        "Short Circuit", "Water Damage", "Tape Salad", "Loose Contact", "Total Loss", "Old Radio", "Rust Bucket", "Dead Zone", "Pile of Shards", "Cable Fire", "Bad Pressing", "Bulky Waste", "Fractions", "Jammer", "Pixel Mush", "Shipwreck",
+        "Moonrise", "Driftwood", "Morning Haze", "Deep Sea", "Migrating Birds", "Snowfall", "Dreamcatcher", "Island World", "Blue Hour", "Floating Dust", "Seagrass", "Cloud Bank", "High Beam", "Midnight Sun", "Quiet Drift", "Skyline",
+        "Whistle", "Sine Bass", "Glass Flute", "Pair of Fifths", "Double Star", "Metal Tongue", "Flute Kettle", "Bass Whistle", "Laser Pointer", "Cowbell", "Magic Wand", "Toad Call", "Ghost Wave", "Bubble Bass", "Wind Chime", "Sonar" };
     return n[i];
 }
 
@@ -74,7 +74,7 @@ inline PresetData generate (int cat, uint32_t seed)
     auto& p = d.p;
     for (size_t i = 0; i < kNumParams; ++i) p[i] = params()[i].def;
     auto both = [&] (int k, float v) { p[(size_t) fp (0, k)] = v; p[(size_t) fp (1, k)] = v; };
-    struct Two { int k; float a, b; }; struct Lfo { int wa, wb, sync; float a, b; }; struct FxSet { int t; float a, b, c, fb, mix; bool sync = false; }; struct Twin { int style, len; float detune; }; struct Euc { float* out; int hits, len, rot; };
+    struct Two { int k; float a, b; }; struct Lfo { int wa, wb, sync; float a, b; }; struct FxSet { int t; float a, b, c, fb, mix; bool sync = true; }; struct Twin { int style, len; float detune; }; struct Euc { float* out; int hits, len, rot; };
     // Geschweifte Klammern erzwingen dieselbe Auswertungsreihenfolge auf jedem Compiler, sonst klingen Presets je System anders
     auto pair = [&] (Two x) { const auto [k, a, b] = x; p[(size_t) fp (0, k)] = a; p[(size_t) fp (1, k)] = b; };
     auto lfo = [&] (Lfo x) { const auto [wa, wb, sync, a, b] = x; pair ({ fLfoWave, (float) wa, (float) wb }); both (fLfoSync, (float) sync); pair ({ fLfoAmt, a, b }); };
@@ -149,7 +149,7 @@ inline PresetData generate (int cat, uint32_t seed)
         }
         case 9: // Weite Raeume
         {
-            both (fMode, (float) R.of ({ 0, 1, 2 })); pair ({ fCut, R.lg (500, 3000), R.lg (500, 3000) }); both (fRes, R.r (0.1f, 0.55f)); noSeq(); const float a = R.r (0.08f, 0.3f); lfo ({ 15, 0, R.of ({ 0, 1, 2 }), a, -a }); pair ({ fLfoRate, R.lg (0.05f, 0.5f), R.lg (0.05f, 0.5f) });
+            both (fMode, (float) R.of ({ 0, 1, 2 })); pair ({ fCut, R.lg (500, 3000), R.lg (500, 3000) }); both (fRes, R.r (0.1f, 0.55f)); noSeq(); const float a = R.r (0.08f, 0.3f); lfo ({ 15, 0, R.of ({ 1, 2, 3 }), a, -a }); pair ({ fLfoRate, R.lg (0.05f, 0.5f), R.lg (0.05f, 0.5f) });
             const int t = R.of ({ 3, 3, 5, 2 }); fxs ({ t, t == 5 ? 0.25f : t == 2 ? dly ({ 5, 6 }) : R.r (0.5f, 0.95f), R.r (0.4f, 0.8f), R.r (0.3f, 0.7f), R.r (0.1f, 0.5f), R.r (0.4f, 0.7f), true }); break;
         }
         case 10: // Metall
@@ -164,24 +164,24 @@ inline PresetData generate (int cat, uint32_t seed)
         }
         case 12: // Resonatoren
         {
-            both (fMode, (float) R.of ({ 0, 1, 2 })); both (fCut, R.lg (500, 4000)); both (fRes, R.r (0.1f, 0.5f)); noSeq(); const float a = R.r (0.05f, 0.25f); lfo ({ R.of ({ 0, 1, 15 }), 15, R.of ({ 0, 2, 3 }), a, -a }); pair ({ fLfoRate, R.lg (0.1f, 1), R.lg (0.1f, 1) });
+            both (fMode, (float) R.of ({ 0, 1, 2 })); both (fCut, R.lg (500, 4000)); both (fRes, R.r (0.1f, 0.5f)); noSeq(); const float a = R.r (0.05f, 0.25f); lfo ({ R.of ({ 0, 1, 15 }), 15, R.of ({ 1, 2, 3 }), a, -a }); pair ({ fLfoRate, R.lg (0.1f, 1), R.lg (0.1f, 1) });
             fxs ({ 11, (float) R.of ({ 0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24, 27, 29, 31, 36 }) / 60.0f, R.r (0.3f, 0.95f), (float) R.of ({ 0, 0, 7, 12, 5 }) / 12.0f, R.r (0.6f, 0.97f), R.r (0.45f, 0.85f) }); p[pFxPos] = (float) R.i (2); break;
         }
         case 13: // Kaputt
         {
-            pair ({ fMode, (float) R.i (4), (float) R.i (4) }); pair ({ fCut, R.lg (300, 5000), R.lg (300, 5000) }); both (fQ, R.f() * 0.6f); both (fRes, R.r (0.3f, 0.95f)); seq (lCutA, 0, 16); seq (lCutB, 2, 7); both (fSeqCut, R.r (0.1f, 0.7f)); lfo ({ R.of ({ 14, 30, 48, 62 }), R.of ({ 14, 45, 52 }), R.of ({ 0, 10, 12 }), R.f() * 0.4f, R.f() * 0.4f });
+            pair ({ fMode, (float) R.i (4), (float) R.i (4) }); pair ({ fCut, R.lg (300, 5000), R.lg (300, 5000) }); both (fQ, R.f() * 0.6f); both (fRes, R.r (0.3f, 0.95f)); seq (lCutA, 0, 16); seq (lCutB, 2, 7); both (fSeqCut, R.r (0.1f, 0.7f)); lfo ({ R.of ({ 14, 30, 48, 62 }), R.of ({ 14, 45, 52 }), R.of ({ 7, 10, 12 }), R.f() * 0.4f, R.f() * 0.4f });
             p[pNoise] = R.r (0, 0.25f); p[pMetal] = R.f(); p[pDrive] = R.r (6, 22); p[pVcaDrive] = R.r (0.4f, 1); p[pRoute] = (float) R.i (5); p[pLoop] = R.r (0, 0.6f); fxs ({ R.of ({ 12, 12, 13, 13, 9 }), R.r (0.2f, 0.7f), R.r (0.3f, 0.9f), R.r (0.3f, 0.9f), R.r (0.1f, 0.6f), R.r (0.35f, 0.9f) }); break;
         }
         case 14: // Ambient
         {
-            both (fMode, (float) R.of ({ 0, 1, 0 })); pair ({ fCut, R.lg (300, 1800), R.lg (300, 1800) }); both (fQ, R.r (0, 0.4f)); both (fRes, R.r (0.2f, 0.7f)); const float a = R.r (0.15f, 0.45f); lfo ({ 15, 15, 0, a, a }); pair ({ fLfoRate, R.lg (0.04f, 0.3f), R.lg (0.04f, 0.3f) }); twin ({ 4, 16, -0.7f }); both (fSeqCut, R.r (0, 0.2f)); p[pRate] = (float) R.of ({ 0, 1, 6 }); p[pGlide] = R.r (0.6f, 1);
+            both (fMode, (float) R.of ({ 0, 1, 0 })); pair ({ fCut, R.lg (300, 1800), R.lg (300, 1800) }); both (fQ, R.r (0, 0.4f)); both (fRes, R.r (0.2f, 0.7f)); const float a = R.r (0.15f, 0.45f); lfo ({ 15, 15, R.of ({ 1, 1, 2 }), a, a }); pair ({ fLfoRate, R.lg (0.04f, 0.3f), R.lg (0.04f, 0.3f) }); twin ({ 4, 16, -0.7f }); both (fSeqCut, R.r (0, 0.2f)); p[pRate] = (float) R.of ({ 0, 1, 6 }); p[pGlide] = R.r (0.6f, 1);
             const int t = R.of ({ 3, 5, 10, 2, 13 }); fxs ({ t, t == 2 || t == 10 ? dly ({ 6, 7 }) : R.r (0.3f, 0.9f), t == 10 ? 0.75f : R.r (0.3f, 0.7f), R.r (0.3f, 0.6f), R.r (0.3f, 0.7f), R.r (0.35f, 0.65f), true }); p[pNoise] = R.r (0, 0.06f); break;
         }
         default: // Spielbar: die Filter schwingen selbst und folgen den MIDI-Noten
         {
             both (fMode, (float) R.of ({ 0, 1, 0 })); const float o = std::pow (2.0f, (float) R.of ({ 0, 0, 1, -1 })); const int iv = R.of ({ 0, 0, 7, 12, 5 });
             pair ({ fCut, 261.626f * o, 261.626f * o * std::pow (2.0f, (float) iv / 12) * (iv ? 1.0f : 1.004f) }); both (fQ, R.r (0.15f, 0.35f)); both (fRes, R.r (0.96f, 1)); noSeq(); p[pKeyTrack] = 1; p[pVcaAmt] = 1; p[pTrig] = 0; p[pRun] = 0;
-            p[pVA] = R.lg (0.002f, 0.05f); p[pVD] = R.lg (0.15f, 1.5f); p[pVS] = R.r (0.2f, 0.9f); p[pVR] = R.lg (0.08f, 0.8f); p[pFD] = R.lg (0.02f, 0.1f); if (R.c (0.4f)) both (fEnvAmt, R.r (0.1f, 0.4f)); lfo ({ 0, 0, 0, 0.004f, 0.004f }); both (fLfoRate, R.r (4, 6));
+            p[pVA] = R.lg (0.002f, 0.05f); p[pVD] = R.lg (0.15f, 1.5f); p[pVS] = R.r (0.2f, 0.9f); p[pVR] = R.lg (0.08f, 0.8f); p[pFD] = R.lg (0.02f, 0.1f); if (R.c (0.4f)) both (fEnvAmt, R.r (0.1f, 0.4f)); lfo ({ 0, 0, 10, 0.004f, 0.004f }); both (fLfoRate, R.r (4, 6));
             p[pRoute] = (float) R.of ({ 0, 2 }); p[pVcaDrive] = R.r (0.1f, 0.6f); p[pOut] = 4; fxs ({ R.of ({ 0, 1, 2, 3, 5 }), dly ({ 3, 5 }), 0.5f, 0.5f, 0.35f, R.r (0.15f, 0.4f), true });
         }
     }

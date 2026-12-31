@@ -4,7 +4,7 @@ set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "")
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>" CACHE STRING "")
 
-project(Gezeiten VERSION 1.0.0 LANGUAGES C CXX)
+project(Gezeiten VERSION 1.1.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(MSVC)
@@ -46,7 +46,7 @@ juce_add_plugin(Gezeiten
     AU_MAIN_TYPE kAudioUnitType_MusicEffect
     VST3_CATEGORIES Fx Filter
     MICROPHONE_PERMISSION_ENABLED TRUE
-    MICROPHONE_PERMISSION_TEXT "GEZEITEN filtert das Signal deines Audioeingangs.")
+    MICROPHONE_PERMISSION_TEXT "GEZEITEN filters the signal of your audio input.")
 target_sources(Gezeiten PRIVATE ${GZ_SOURCES})
 target_include_directories(Gezeiten PRIVATE Source)
 target_compile_definitions(Gezeiten PUBLIC

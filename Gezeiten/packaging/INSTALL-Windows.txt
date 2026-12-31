@@ -1,0 +1,44 @@
+GEZEITEN - Installation on Windows (10/11, 64-bit)
+==================================================
+
+1. Extract the whole zip (right-click > Extract All).
+2. Double-click Install.bat and confirm the admin prompt.
+   It copies GEZEITEN.vst3 to C:\Program Files\Common Files\VST3.
+   If SmartScreen appears: More info > Run anyway. The plug-in is not signed.
+3. Restart your DAW and rescan plug-ins.
+4. Drag GEZEITEN onto a track as an audio effect (vendor: donkirschbaum).
+
+Controls
+--------
+Curve display     drag points A and B: left/right = cutoff, up/down = resonance
+Knobs             drag up/down, Shift = fine, double-click = default
+Routing           stereo (A left, B right), serial, parallel, or with feedback
+Feedback          sends the output, including the effect, back into the filters.
+                  Turn it up carefully, it can get loud.
+Sequencer         pick a lane on the left, draw steps with the mouse,
+                  right-click = zero
+Gate lane         triggers the envelopes. Audible once "Envelope" in a filter or
+                  "Amount" of the VCA is turned up.
+Pad               modulates the X and Y targets. With "Record" the movement is
+                  written into the steps (cutoff, Q and resonance only).
+Dice              randomizes that section only, "Random" the whole sound
+Save              stores your own presets in Documents/GEZEITEN Presets
+
+DAW sync
+--------
+Tempo, song position and start/stop come from your DAW. The top bar shows its
+tempo and whether it is playing.
+Sequencer         "With DAW" runs while the DAW plays, "Always" keeps running
+                  when it is stopped.
+LFOs              the menu under the wave sets the note value. The Rate knob then
+                  steps through note values. "Free" switches back to Hz.
+Effect            "Sync" locks delay times and modulation rates to the beat.
+
+MIDI
+----
+Notes trigger the envelopes; "Key Track" makes the cutoff follow the note.
+The "Playable (MIDI)" presets only sound when they receive notes.
+Ableton Live: create a MIDI track, set "MIDI To" to the track with GEZEITEN,
+choose GEZEITEN below it, set Monitor to "In".
+Logic Pro: load GEZEITEN as a MIDI-controlled effect on an instrument track and
+choose the audio source under Side Chain at the top of the plug-in window.

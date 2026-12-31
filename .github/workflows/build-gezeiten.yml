@@ -37,7 +37,7 @@ jobs:
           mkdir -p "$D"
           cp -R "$A/VST3/GEZEITEN.vst3" "$A/AU/GEZEITEN.component" "$A/Standalone/GEZEITEN.app" "$D/"
           codesign --force --deep -s - "$D/GEZEITEN.vst3" "$D/GEZEITEN.component" "$D/GEZEITEN.app"
-          cp packaging/Install.command INSTALLIEREN.txt "$D/"
+          cp packaging/Install.command INSTALL.txt "$D/"
           chmod +x "$D/Install.command"
           lipo "$D/GEZEITEN.vst3/Contents/MacOS/GEZEITEN" -verify_arch arm64 x86_64
           cd dist && ditto -c -k --keepParent GEZEITEN-macOS ../GEZEITEN-macOS.zip
@@ -81,8 +81,8 @@ jobs:
           D="dist/GEZEITEN-Windows"
           mkdir -p "$D"
           cp -R "$A/VST3/GEZEITEN.vst3" "$A/Standalone/GEZEITEN.exe" packaging/Install.bat "$D/"
-          cp packaging/INSTALLIEREN-Windows.txt "$D/INSTALLIEREN.txt"
-          unix2dos "$D/Install.bat" "$D/INSTALLIEREN.txt"
+          cp packaging/INSTALL-Windows.txt "$D/INSTALL.txt"
+          unix2dos "$D/Install.bat" "$D/INSTALL.txt"
           cd dist && 7z a -tzip ../GEZEITEN-Windows.zip GEZEITEN-Windows
       - name: Validate VST3 (pluginval)
         timeout-minutes: 15
@@ -108,7 +108,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          NOTES="Stereo-Filter-Effekt mit Step-Sequencer: zwei Multimode-Filter, 5 Verschaltungen, 15 Effekte, 32 Steps, 256 Presets. GEZEITEN-macOS.zip: VST3 + AU + Standalone (Apple Silicon und Intel). GEZEITEN-Windows.zip: VST3 + Standalone (64 Bit). Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: siehe INSTALLIEREN.txt im ZIP."
-          gh release view gezeiten-latest >/dev/null 2>&1 || gh release create gezeiten-latest --latest=false --target "$GITHUB_SHA" --title "GEZEITEN – neuester Build" --notes "$NOTES"
-          gh release edit gezeiten-latest --notes "$NOTES"
+          NOTES="Stereo filter effect with step sequencer, locked to your DAW: two multimode filters, 5 routings, 15 effects, 32 steps, 256 presets. GEZEITEN-macOS.zip: VST3 + AU + standalone (Apple Silicon and Intel). GEZEITEN-Windows.zip: VST3 + standalone (64-bit). Built from ${GITHUB_SHA::7}. Installation: see INSTALL.txt in the zip."
+          gh release view gezeiten-latest >/dev/null 2>&1 || gh release create gezeiten-latest --latest=false --target "$GITHUB_SHA" --title "GEZEITEN – latest build" --notes "$NOTES"
+          gh release edit gezeiten-latest --title "GEZEITEN – latest build" --notes "$NOTES"
           gh release upload gezeiten-latest GEZEITEN-macOS.zip GEZEITEN-Windows.zip --clobber

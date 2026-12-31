@@ -62,21 +62,26 @@ void GezeitenProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     if (buffer.getNumChannels() < 2 || n == 0) return;
     if (getTotalNumInputChannels() == 1) buffer.copyFrom (1, 0, buffer, 0, 0, n);
 
-    double bpm = 120.0, ppq = -1.0;
+    // Im Plugin gibt die DAW Tempo, Position und Start/Stopp vor; die App hat keinen Host und laeuft durch
+    double bpm = 120.0, ppq = 0.0; bool havePos = false, playing = wrapperType == wrapperType_Standalone;
     if (auto* head = getPlayHead())
         if (auto pos = head->getPosition())
         {
             if (auto b = pos->getBpm()) bpm = juce::jlimit (20.0, 999.0, *b);
             if (pos->getIsPlaying())
-                if (auto q = pos->getPpqPosition()) ppq = juce::jmax (0.0, *q);
+            {
+                playing = true;
+                if (auto q = pos->getPpqPosition()) { ppq = *q; havePos = true; }
+            }
         }
+    engine.hostBpm = (float) bpm; engine.hostPlaying = playing;
     pull();
     auto* L = buffer.getWritePointer (0); auto* R = buffer.getWritePointer (1);
     int at = 0;
     auto advance = [&] (int to)
     {
         if (to <= at) return;
-        engine.process (L + at, R + at, to - at, bpm, ppq < 0 ? -1.0 : ppq + at * bpm / 60.0 / getSampleRate());
+        engine.process (L + at, R + at, to - at, bpm, ppq + at * bpm / 60.0 / getSampleRate(), havePos, playing);
         at = to;
     };
     for (const auto m : midi)
@@ -159,7 +164,7 @@ void GezeitenProcessor::randomise (Section s)
             for (int i = 0; i < kSteps; ++i) P.v[(size_t) l][(size_t) i] = v[i];
         }
     }
-    if (s == All) userName = "Zufall";
+    if (s == All) userName = "Random";
 }
 
 std::unique_ptr<juce::XmlElement> GezeitenProcessor::stateXml()
