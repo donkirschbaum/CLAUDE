@@ -20,6 +20,7 @@ int main()
     }
     { // send switches
         auto tail = [&] (float dl, float rv, float swd, float swr) { auto X = std::make_unique<Engine>(); X->p[sendD] = dl; X->p[sendR] = rv; X->p[swD] = swd; X->p[swR] = swr; X->p[decay] = .2f; X->prepare (48000); std::vector<float> l (48000), q (48000); X->trig (0, 1, 0); X->process (l.data(), q.data(), 48000); double e = 0; for (size_t i = 17000; i < 48000; ++i) e += l[i] * l[i] + q[i] * q[i]; return e; };
+        { auto X = std::make_unique<Engine>(); X->p[sendD] = 1; X->p[decay] = .1f; X->p[dSync] = 0; X->p[dMs] = 700; X->p[dWide] = 0; X->p[mComp] = 0; X->prepare (48000); std::vector<float> l (60000), q (60000); X->trig (0, 1, 0); X->process (l.data(), q.data(), 60000); size_t k = 20000; while (k < 60000 && std::abs (l[k]) < .02f) ++k; ok (std::abs ((double) k / 48. - 700) < 8, "Free delay time in ms", (double) k / 48); }
         const double dry = tail (0, 0, 1, 1); ok (tail (.8f, 0, 1, 1) > dry + .1, "Delay switched on"); ok (tail (0, .8f, 1, 1) > dry + .01, "Reverb switched on"); ok (std::abs (tail (.8f, .8f, 0, 0) - dry) < 1e-6, "Both switched off: dry"); ok (NT * NTP + 29 == swD, "Old presets keep their order");
     }
     std::printf (bad ? "%d failed\n" : "All good\n", bad); return bad != 0;

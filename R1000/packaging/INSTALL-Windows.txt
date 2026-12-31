@@ -37,6 +37,7 @@ Patterns          A to H with up to 64 steps each. Edit Chain: press the letters
                   order, then Done.
 BD to RC buttons  above the Delay and Reverb knobs: which tracks go into the effect.
                   How much of each track is set in Mix > Delay and Reverb.
+Delay Time        with Sync on in note values, with Sync off in milliseconds.
 Sounds            < and > in Engine step through the sounds for the track, the
                   name opens the list.
 Settings          dark or light look; in the plug-in also the track outputs.
@@ -60,6 +61,6 @@ MIDI              36 BD, 38 SD, 45 LT, 48 HT, 37 RS, 39 HC, 42 CH, 46 OH, 49 CC,
                   51 RC. Notes from 60 up play the selected track chromatically.
 Outputs           stereo mix plus ten track outputs. Settings switches them between
                   copies and separate signals.
-Automation        409 parameters
+Automation        411 parameters
 Your files        Mac: ~/Library/Application Support/R1000
                   Windows: %APPDATA%\R1000

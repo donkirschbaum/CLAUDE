@@ -170,7 +170,7 @@ private:
     }
     void delay (float* L, float* R, const float* il, const float* ir, int n)
     {
-        const int N = (int) dl.size(); const float want = std::min ((float) N - 4, divLen[(int) p[dTime]] * 15 / p[bpm] * sr); if (dcur == 0) dcur = want; const float f = p[dFb] * .96f, pp = p[dWide], lv = p[dLev] * 1.1f; const float fc = 500 * std::pow (28.f, p[dTone]); dfl.set (fc, .6f, sr); dfr.set (fc, .6f, sr);
+        const int N = (int) dl.size(); const float want = std::min ((float) N - 4, p[dSync] > .5f ? divLen[(int) p[dTime]] * 15 / p[bpm] * sr : p[dMs] * .001f * sr); if (dcur == 0) dcur = want; const float f = p[dFb] * .96f, pp = p[dWide], lv = p[dLev] * 1.1f; const float fc = 500 * std::pow (28.f, p[dTone]); dfl.set (fc, .6f, sr); dfr.set (fc, .6f, sr);
         for (int j = 0; j < n; ++j) { dcur += (want - dcur) * .0006f; float q = (float) dw - dcur; if (q < 0) q += (float) N; const int i = (int) q, i2 = i + 1 >= N ? 0 : i + 1; const float x = q - (float) i; const float y = dl[(size_t) i] + (dl[(size_t) i2] - dl[(size_t) i]) * x, z = dr[(size_t) i] + (dr[(size_t) i2] - dr[(size_t) i]) * x; dfl.run (y); dfr.run (z); const float a = dfl.lp, b = dfr.lp, m = .5f * (il[j] + ir[j]);
             dl[(size_t) dw] = ftanh (il[j] + (m * 1.6f - il[j]) * pp + f * (a + (b - a) * pp)); dr[(size_t) dw] = ftanh (ir[j] * (1 - pp) + f * (b + (a - b) * pp)); if (++dw >= N) dw = 0; L[j] += y * lv; R[j] += z * lv; }
     }
