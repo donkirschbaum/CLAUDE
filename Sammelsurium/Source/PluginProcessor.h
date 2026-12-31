@@ -19,7 +19,7 @@ struct SamProcessor : juce::AudioProcessor
     struct Job { juce::String patch, base; int bars = 8; juce::StringArray names; juce::Array<int> ch; }; static juce::Array<juce::File> render (const Job&, double sr, juce::String& error);
     std::atomic<bool> inner { false }, playing { false }, hasHost { false }; std::atomic<double> bpm { 122 }, ownBpm { 122 }; int editorW = 1280, editorH = 860; std::atomic<int> version { 0 }; SamApi& api = SamApi::get(); juce::Array<juce::File> lastExport;
 private:
-    void* h = nullptr; juce::CriticalSection lock, textLock; double sr = 48000; juce::String patch; int mixId = -1; bool hostWas = false;
+    static BusesProperties buses(); void* h = nullptr; juce::CriticalSection lock, textLock; double sr = 48000; juce::String patch; int mixId = -1; bool hostWas = false;
     struct Macro { std::atomic<int> m { -1 }, p { 0 }; std::atomic<float> lo { 0 }, hi { 1 }; }; std::array<Macro, NumMacros> macros;
     std::array<juce::AudioParameterFloat*, NumMacros> macro {}; std::array<juce::AudioParameterFloat*, NumCh> level {}; std::array<juce::AudioParameterBool*, NumCh> mute {}; std::array<std::atomic<float>, NumMacros + 2 * NumCh> seen {};
     std::map<int, std::vector<float>> last; juce::AudioBuffer<float> tmp; void findMixer (const juce::var&); void sync();

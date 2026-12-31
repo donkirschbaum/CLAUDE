@@ -41,6 +41,7 @@ const std::string APP_OS = "lin";
 const std::string API_URL = "";
 Exception::Exception(const char* format, ...) { va_list a; va_start(a, format); msg = string::fV(format, a); va_end(a); }
 
+namespace logger { std::string logPath; void init() {} void destroy() {} void log(Level, const char*, int, const char*, const char*, ...) {} bool wasTruncated() { return false; } }
 namespace window {
 Font::~Font() {} void Font::loadFile(const std::string&, NVGcontext*) {}
 std::shared_ptr<Font> Font::load(const std::string&) { return std::make_shared<Font>(); }

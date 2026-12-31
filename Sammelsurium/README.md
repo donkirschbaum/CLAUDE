@@ -1,0 +1,27 @@
+# SAMMELSURIUM
+
+Modulares Rack mit über 1500 Open-Source-Modulen: Mutable Instruments samt Parasites-Firmware, Befaco, Benjolin, rund 45 Drum- und Percussion-Module und vieles mehr, sortiert nach Hersteller und nach Typ. VST3, AU und Standalone für macOS, VST3 und Standalone für Windows, dazu eine Browser-Version mit demselben Klangkern. Oberfläche auf Englisch.
+
+**Download:** [SAMMELSURIUM-macOS.zip](https://github.com/donkirschbaum/CLAUDE/releases/download/sammelsurium-latest/SAMMELSURIUM-macOS.zip) · [SAMMELSURIUM-Windows.zip](https://github.com/donkirschbaum/CLAUDE/releases/download/sammelsurium-latest/SAMMELSURIUM-Windows.zip) · [SAMMELSURIUM-Web.zip](https://github.com/donkirschbaum/CLAUDE/releases/download/sammelsurium-latest/SAMMELSURIUM-Web.zip)
+
+![SAMMELSURIUM](docs/screenshot.png)
+
+- **Start mit leerem Rack**, darin nur der Mixer als Ausgang
+- **Presets in 37 Genres**, fertig verkabelt: Deep House, House, Tribal, Minimal, Rominimal, Techno, Dub Techno, Dub, Experimental, Benjolin, Percussion, Polyrhythm, FX and Noise und weitere. RANDOM baut im gewählten Genre ein neues Rack
+- **Mixer 16** als letztes Modul jedes Presets: 16 Stereokanäle mit Mute, Solo, Pan und zwei Sends
+- **Export:** 2 bis 32 Takte als 24-Bit-WAV, Mix und jeder Kanal einzeln. Im Plugin per Ziehen in die DAW, im Browser als Download oder per Ziehen in einen Ordner
+- **DAW:** Tempo und Position vom Host, MIDI, 16 Makros, Level und Mute der 16 Kanäle automatisierbar, 16 zusätzliche Stereo-Ausgänge
+
+Bedienung und Installation: [INSTALL.txt](INSTALL.txt). Urheber und Lizenzen aller Module: [CREDITS.md](CREDITS.md).
+
+## Was fehlt
+Module, die eigene Dateien laden (Sampler), Modul-Displays und die Kontextmenüs der Originale sind nicht dabei. Die Frontplatten sind eigene Entwürfe und zeigen Regler und Buchsen mit Namen. Ein paar Module gibt es nur im Plugin, weil sie im Browser nicht laufen.
+
+## Aufbau
+- `Engine/` – C-Schnittstelle, eigene Module (`native.cpp`) und der Ersatz für alles, was sonst ein Fenster braucht
+- `Tools/fetch.sh` – holt die Modulsammlungen in den Ständen aus `versions.json`; `build.py` – baut sie für macOS, Windows (MinGW), WebAssembly und Linux
+- `Tools/catalogue.*` – prüft jedes Modul einzeln und schreibt `Web/catalogue.json`; `bank.js` – rendert, misst und pegelt die Presets
+- `Web/` – Oberfläche, Patch-Generator (`gen.js`), Browser-Version; `Source/` – Plugin-Hülle (JUCE)
+
+## Lizenz
+GPL-3.0. Grundlage sind VCV Rack und die fensterlose Anpassung aus DISTRHO Cardinal. Eigenständiges Projekt ohne Verbindung zu VCV, DISTRHO oder den genannten Herstellern.

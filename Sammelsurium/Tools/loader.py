@@ -32,7 +32,7 @@ def mini(path):
     j=json.load(open(path,encoding='utf-8'))
     return json.dumps({'slug':j['slug'],'name':j.get('name') or j['slug'],'version':'2.0','modules':[{'slug':m['slug'],'name':m.get('name') or m['slug']} for m in j['modules']]},ensure_ascii=True,separators=(',',':'))
 for u in used: man[u]=mini(f'{PL}/{u}/plugin.json')
-ex='#include "rack.hpp"\n#include "plugin.hpp"\nusing namespace rack;\nconst char* sam_manifest(const char* name);\nstruct SamNone : plugin::Model { SamNone() { slug = "-none-"; } engine::Module* createModule() override { return nullptr; } app::ModuleWidget* createModuleWidget(engine::Module*) override { return nullptr; } };\n'
+ex='#include "rack.hpp"\n#include "plugin.hpp"\nusing namespace rack;\nconst char* sam_manifest(const char* name);\nstruct SamNone : CardinalPluginModelHelper { SamNone() { slug = "-none-"; } engine::Module* createModule() override { return nullptr; } app::ModuleWidget* createModuleWidget(engine::Module*) override { return nullptr; } };\n'
 body='';calls=''
 for n,p in over['extras'].items():
     root=SRC+'/extra/'+p['dir']; j=json.load(open(root+'/plugin.json',encoding='utf-8')); man[n]=mini(root+'/plugin.json')

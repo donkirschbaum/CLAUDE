@@ -59,6 +59,7 @@ for s,i in d['files']:
     ex=[e for e in ex if not e.startswith('-std=') or 'gnu11' in e]
     for k,v in over['extra_flags'].items():
         if s.startswith(k): ex+=v
+    if target=='mingw' and s.startswith(('BaconPlugs/','JW-Modules/','MockbaModular/')) and s.endswith('.cpp'): ex+=['-include','x86intrin.h'] # windows.h kommt sonst nach den SIMDe-Namen
     if target=='wasm' and s.startswith('ValleyAudio/') and s.endswith('.cpp'): ex+=['-include',ENG+'/overlay-wasm/valley_alloc.h']
     add(PL+'/'+s,PL,ex,'plugins/'+s)
 for name,p in over['extras'].items():
@@ -72,7 +73,7 @@ r=CAR+'/src'
 import glob
 rk=[r+'/override/'+x for x in ('blendish.c','minblep.cpp','Engine.cpp','Model.cpp','ModuleWidget.cpp','OpenGlWidget.cpp','Scene.cpp','context.cpp','plugin.cpp')]
 rk+=[r+'/AsyncDialog.cpp',r+'/CardinalModuleWidget.cpp',r+'/custom/dep.cpp',r+'/custom/library.cpp',r+'/custom/network.cpp',r+'/custom/osdialog.cpp',RACK+'/dep/osdialog/osdialog.c',RACK+'/dep/tinyexpr/tinyexpr.c']
-ign='asset audio common context dep discord gamepad keyboard library midi midiloopback network plugin rtaudio rtmidi app/AudioDisplay app/Browser app/MenuBar app/MidiDisplay app/ModuleWidget app/Scene app/TipWindow dsp/minblep engine/Engine plugin/Model widget/OpenGlWidget window/Window'.split()
+ign='asset audio common context dep discord gamepad keyboard library logger midi midiloopback network plugin rtaudio rtmidi app/AudioDisplay app/Browser app/MenuBar app/MidiDisplay app/ModuleWidget app/Scene app/TipWindow dsp/minblep engine/Engine plugin/Model widget/OpenGlWidget window/Window'.split()
 for f in sorted(glob.glob(RACK+'/src/*.c*')+glob.glob(RACK+'/src/*/*.c*')):
     n=os.path.relpath(f,RACK+'/src')
     if n.rsplit('.',1)[0] in ign or n.startswith('core/'): continue

@@ -2,7 +2,7 @@
 #include "PluginEditor.h"
 using Lock = juce::ScopedLock;
 static const char* emptyRack = R"({"bpm":122,"modules":[{"id":1,"p":"Sammelsurium","m":"Mix16","v":{}}],"cables":[],"names":{},"info":{"genre":"House","name":"Empty rack","idx":-1}})";
-static juce::AudioProcessor::BusesProperties buses() { juce::AudioProcessor::BusesProperties b; b = b.withOutput ("Mix", juce::AudioChannelSet::stereo(), true); for (int i = 1; i <= SamProcessor::NumCh; ++i) b = b.withOutput ("Channel " + juce::String (i), juce::AudioChannelSet::stereo(), false); return b; }
+juce::AudioProcessor::BusesProperties SamProcessor::buses() { BusesProperties b; b = b.withOutput ("Mix", juce::AudioChannelSet::stereo(), true); for (int i = 1; i <= SamProcessor::NumCh; ++i) b = b.withOutput ("Channel " + juce::String (i), juce::AudioChannelSet::stereo(), false); return b; }
 SamProcessor::SamProcessor() : AudioProcessor (buses())
 {
     for (int i = 0; i < NumMacros; ++i) addParameter (macro[(size_t) i] = new juce::AudioParameterFloat (juce::ParameterID ("m" + juce::String (i + 1), 1), "Macro " + juce::String (i + 1), 0.f, 1.f, 0.f));

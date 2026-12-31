@@ -15,4 +15,6 @@ base=T('cat','application/json',esc(r(W+'catalogue.json')))+T('bank','applicatio
 make(W+'plugin.html',base)
 if B:
     g=r(B+'/engine.js'); poly="var self=globalThis;if(!globalThis.performance)globalThis.performance={now:()=>Date.now()};if(!globalThis.crypto)globalThis.crypto={getRandomValues:a=>{for(let i=0;i<a.length;i++)a[i]=Math.random()*256;return a}};if(typeof importScripts==='undefined'&&typeof window==='undefined')globalThis.importScripts=()=>{};if(!globalThis.location)globalThis.location={href:''};\n"
-    make(W+'index.html',base+T('eng','text/plain',esc(poly+g+'\n'+r(W+'engine.js')))+T('pack','text/plain',b(gzip.compress(r(W+'samples.pack','rb'),9)))+T('wasm','text/plain',b(gzip.compress(r(B+'/engine.wasm','rb'),9))))
+    eng=T('eng','text/plain',esc(poly+g+'\n'+r(W+'engine.js')))
+    if len(sys.argv)>2: make(sys.argv[2],base+eng) # Seite mit engine.wasm und samples.pack daneben
+    make(W+'index.html',base+eng+T('pack','text/plain',b(gzip.compress(r(W+'samples.pack','rb'),9)))+T('wasm','text/plain',b(gzip.compress(r(B+'/engine.wasm','rb'),9))))

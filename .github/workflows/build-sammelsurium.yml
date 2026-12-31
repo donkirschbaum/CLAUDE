@@ -43,7 +43,7 @@ jobs:
       - name: Tools
         if: steps.lib.outputs.cache-hit != 'true'
         run: |
-          if [ "$RUNNER_OS" = macOS ]; then brew install ninja ccache || true; else sudo apt-get update -q; P="ninja-build ccache"; [ "${{ matrix.target }}" = mingw ] && P="$P mingw-w64"; [ "${{ matrix.target }}" = wasm ] && P="$P emscripten"; sudo apt-get install -y -q $P; fi
+          if [ "$RUNNER_OS" = macOS ]; then pip3 install --break-system-packages -q ninja; curl -fsSL https://github.com/ccache/ccache/releases/download/v4.10.2/ccache-4.10.2-darwin.tar.gz | tar xz -C "$RUNNER_TEMP"; sudo cp "$RUNNER_TEMP"/ccache-4.10.2-darwin/ccache /usr/local/bin/; ccache --version | head -1; ninja --version; else sudo apt-get update -q; P="ninja-build ccache"; [ "${{ matrix.target }}" = mingw ] && P="$P mingw-w64"; [ "${{ matrix.target }}" = wasm ] && P="$P emscripten"; sudo apt-get install -y -q $P; fi
       - name: Sources
         if: steps.lib.outputs.cache-hit != 'true'
         run: Tools/fetch.sh "$RUNNER_TEMP/src"
