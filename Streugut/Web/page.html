@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STREUGUT – Granular Synthesizer</title>
+<style>
+@font-face{font-family:Barlow;font-weight:500;src:url(data:font/woff2;base64,%%F1%%) format('woff2')}
+@font-face{font-family:Barlow;font-weight:700;src:url(data:font/woff2;base64,%%F2%%) format('woff2')}
+:root{--frost:#d3dce0;--plate:#e6ecee;--edge:#aebcc3;--ink:#12191d;--mute:#4c5c65;--grit:#ffd21c;--asphalt:#141b1f;--ice:#8fd0f0}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--frost);color:var(--ink);font:500 14px/1.15 Barlow,'Arial Narrow',sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#app{width:1280px;height:800px;transform-origin:0 0;padding:10px 14px;display:flex;flex-direction:column;gap:7px;position:absolute;left:0;top:0}
+button,select,input{font:inherit;color:inherit;border:0;border-radius:3px;background:var(--plate);height:32px;padding:0 10px}
+button{cursor:pointer;white-space:nowrap}
+button:hover{background:#fff}button:active{transform:translateY(1px)}
+:focus{outline:none}:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+button.on{background:var(--ink);color:var(--grit)}
+select{-webkit-appearance:none;appearance:none;cursor:pointer;padding:0 20px 0 8px;background:var(--plate) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0h8L4 5z' fill='%2312191d'/%3E%3C/svg%3E") no-repeat right 7px center}
+header{display:flex;gap:6px;align-items:center;flex:none}
+h1{font-size:30px;font-weight:700;letter-spacing:-.01em;margin-right:12px;line-height:32px}
+.grp{display:flex;gap:2px;align-items:center}
+.grp label,.lab{font-size:13px;color:var(--mute);margin:0 4px 0 6px}
+#name{width:236px;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:8px;overflow:hidden}
+#name b{font-size:16px;overflow:hidden;text-overflow:ellipsis}#name i{font-style:normal;font-size:12px;color:var(--mute)}
+.arrow{width:32px;padding:0;font-size:15px}
+#random{background:var(--grit);font-weight:700;font-size:16px;padding:0 16px;display:flex;align-items:center;gap:8px}
+#random:hover{background:#ffe05e}
+#bpm{width:64px;text-align:center;font-weight:700;font-size:16px;-moz-appearance:textfield;-webkit-user-select:text;user-select:text}
+#bpm::-webkit-inner-spin-button{display:none}#bpm:disabled{opacity:1;color:var(--mute)}
+.sp{flex:1}
+#vol{width:84px}
+input[type=range]{-webkit-appearance:none;appearance:none;background:none;padding:0;height:32px;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--edge)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:22px;margin-top:-8px;border-radius:2px;background:var(--ink)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--edge)}input[type=range]::-moz-range-thumb{width:12px;height:22px;border:0;border-radius:2px;background:var(--ink)}
+#screen{position:relative;height:206px;flex:none;background:var(--asphalt);border-radius:4px;overflow:hidden;color:#dfe8ec}
+#screen canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+#bar{position:absolute;left:8px;top:8px;right:8px;display:flex;gap:3px;align-items:center;pointer-events:none}
+#bar>*{pointer-events:auto}#bar button,#bar select{background-color:#26323a;color:#dfe8ec;height:28px}#bar button:hover{background-color:#364650}#bar button.on{background:var(--grit);color:var(--ink)}
+#bar select{width:158px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0h8L4 5z' fill='%23dfe8ec'/%3E%3C/svg%3E")}
+#info{pointer-events:none!important;font-size:13px;color:#a9bac3;font-variant-numeric:tabular-nums}
+#hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:13px;color:#a9bac3;pointer-events:none}
+.row{display:flex;gap:7px;flex:1;min-height:0}
+section{background:var(--plate);border-radius:4px;padding:6px 8px 5px;display:flex;flex-direction:column;min-width:0}
+section>div:first-child{display:flex;align-items:center;gap:4px;height:22px}
+h2{font-size:15px;font-weight:700;flex:1;white-space:nowrap}
+section button{height:21px;padding:0 7px;font-size:12px;background:var(--frost)}section button:hover{background:#fff}section button.on{background:var(--ink)}
+.die{width:23px;padding:0!important;display:grid;place-items:center}.die svg{width:15px;height:15px}
+.die:hover{background:var(--grit)!important}
+.ks{display:flex;flex:1;align-items:center}
+.k{flex:1 1 0;min-width:0;text-align:center;cursor:ns-resize;touch-action:none;border-radius:4px}
+.k svg{width:42px;height:42px;display:block;margin:0 auto -4px;overflow:visible}
+.k span{display:block;font-size:13px;white-space:nowrap}.k em{display:block;font-style:normal;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.k.mod svg .d{stroke:var(--ink);stroke-width:1.5}
+.sel{flex:2 1 0;min-width:0;display:flex;flex-direction:column;gap:4px;padding-right:6px}.sel select{height:26px;width:100%;background-color:var(--frost);font-size:13px}.sel small{font-size:12px;color:var(--mute);margin-bottom:-3px}
+#keys{display:flex;gap:7px;height:92px;flex:none}
+#side{display:grid;grid-template-columns:auto auto;gap:3px 4px;align-content:space-between;width:176px}#side button{height:24px}
+.slide{display:flex;align-items:center;gap:5px;font-size:13px;grid-column:span 2}.slide input{flex:1;min-width:0;height:18px}.slide input::-webkit-slider-thumb{height:16px;margin-top:-5px}.slide span{width:34px}
+#kb{position:relative;flex:1;touch-action:none;border-radius:4px;overflow:hidden;background:var(--ink)}
+#kb div{position:absolute;top:0}
+#kb .w{height:100%;background:#f7fafa;border-right:1px solid var(--edge)}#kb .b{height:60%;background:var(--ink);border-radius:0 0 3px 3px;z-index:1}
+#kb .off.w{background:#bcc8cd}#kb .off.b{background:#55646c}#kb .root::after{content:'';position:absolute;left:50%;bottom:7px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--grit);box-shadow:0 0 0 1.5px var(--ink)}
+#kb .dn{background:var(--grit)!important}
+#kb u{position:absolute;bottom:18px;left:0;right:0;text-align:center;text-decoration:none;font-size:12px;color:var(--mute);pointer-events:none}
+.dlg{position:fixed;inset:0;background:rgba(18,25,29,.55);display:none;place-items:center;z-index:9}.dlg.open{display:grid}
+.dlg>div{background:var(--frost);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px;width:min(1060px,94vw);height:min(660px,90vh)}
+.dlg .top{display:flex;gap:6px;align-items:center}.dlg h3{font-size:22px;font-weight:700;margin-right:8px}
+#q{flex:1;min-width:60px;-webkit-user-select:text;user-select:text}
+#lib{display:flex;gap:10px;flex:1;min-height:0}
+#cats{width:148px;overflow:auto;display:flex;flex-direction:column;gap:2px;flex:none}#cats button{text-align:left;flex:none;height:28px;display:flex;justify-content:space-between;align-items:center}#cats small{color:var(--mute);font-size:12px}#cats .on small{color:inherit}
+#list{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:3px;align-content:start}
+.pr{display:flex;background:var(--plate);border-radius:3px;height:34px}.pr button{background:none;height:34px}.pr button:first-child{flex:1;text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis}.pr:hover{background:#fff}.pr.cur{background:var(--ink);color:var(--grit)}.pr.cur button:hover{background:none}
+.star{width:32px;padding:0;color:var(--edge);font-size:16px}.star.y{color:#c79a00}.pr.cur .star.y{color:var(--grit)}
+#saver>div{width:380px;height:auto}#sname{width:100%;-webkit-user-select:text;user-select:text;background:#fff}
+#toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:4px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;font-size:15px}#toast.show{opacity:1}
+body.drop #screen{box-shadow:inset 0 0 0 3px var(--grit)}
+body.m{overflow:auto}body.m #app{position:static;width:100%;height:auto;transform:none!important;padding:8px}
+body.m header,body.m .row{flex-wrap:wrap}body.m .row section{flex:1 1 100%!important}body.m .ks{padding:6px 0;flex-wrap:wrap;row-gap:8px}body.m .k{flex:0 0 20%}body.m .sel{flex:1 0 40%}body.m .sp{display:none}body.m #keys{position:sticky;bottom:0;flex-wrap:wrap;height:auto;background:var(--frost);padding-top:6px}body.m #kb{flex:1 0 100%;height:92px}body.m #side{width:100%;grid-template-columns:repeat(4,1fr)}body.m #side .slide{grid-column:span 2}body.m #name{flex:1}body.m #bar{flex-wrap:wrap}body.m #bar .sp{display:block}body.m #bar select{flex:1}body.m #side button{height:36px}body.m .slide input{height:28px}
+body.m .dlg .top{flex-wrap:wrap}body.m #cats{width:112px}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style></head>
+<body>
+<div id="app">
+<header>
+ <h1>STREUGUT</h1>
+ <div class="grp"><button class="arrow" id="prev" title="Previous preset" aria-label="Previous preset">◀</button><button id="name" title="Open preset browser"><b></b><i></i></button><button class="arrow" id="next" title="Next preset" aria-label="Next preset">▶</button></div>
+ <button id="save">Save</button>
+ <button id="random" title="New random sound"></button>
+ <div class="grp"><button id="undo" title="Undo">Undo</button><button id="redo" title="Redo">Redo</button></div>
+ <span class="sp"></span>
+ <div class="grp"><button id="scaleon" title="Snap all notes to the scale">Scale</button><select id="root" aria-label="Root key" title="Root key"></select><select id="scale" aria-label="Scale type" title="Scale type"></select></div>
+ <div class="grp"><label for="bpm">BPM</label><input id="bpm" type="number" min="40" max="240" step="1"><button id="host" title="Sync tempo and position to the DAW">Host</button></div>
+ <div class="grp"><label for="vol">Volume</label><input id="vol" type="range" min="0" max="1" step=".001"></div>
+</header>
+<div id="screen"><canvas id="wave" aria-label="Waveform: drag sideways for Position, up and down for Spray"></canvas>
+ <div id="bar"><button class="arrow" id="sprev" title="Previous sound source" aria-label="Previous sound source">◀</button><select id="src" aria-label="Sound source"></select><button class="arrow" id="snext" title="Next sound source" aria-label="Next sound source">▶</button><button id="load" title="Load your own audio file, or drop it here">Load Sample</button><button class="die" id="srnd" title="Random sound source" aria-label="Random sound source" style="width:28px"></button><button id="lock" title="Keep this source when using Random or changing presets">Lock Source</button><span class="sp"></span><span id="info"></span></div>
+ <div id="hint">Drag sideways for Position, up and down for Spray</div><input id="file" type="file" accept="audio/*,.wav,.aif,.aiff,.mp3,.flac,.ogg,.m4a" hidden></div>
+<div class="row" id="r1"></div><div class="row" id="r2"></div><div class="row" id="r3"></div><div class="row" id="r4"></div>
+<div id="keys"><div id="side"><button id="hold" title="Keep notes ringing">Hold</button><button id="panic" title="Stop all notes">Panic</button><button id="octd">Oct −</button><button id="octu">Oct +</button><label class="slide"><span>Bend</span><input id="bend" type="range" min="-1" max="1" step=".01" value="0"></label><label class="slide"><span>Wheel</span><input id="whl" type="range" min="0" max="1" step=".01" value="0"></label></div><div id="kb"></div></div>
+</div>
+<div class="dlg" id="browser"><div><div class="top"><h3>Presets</h3><input id="q" type="search" placeholder="Search by name" aria-label="Search presets"><button id="bprev" class="arrow" aria-label="Previous preset">◀</button><button id="bnext" class="arrow" aria-label="Next preset">▶</button><button id="bclose">Close</button></div><div id="lib"><div id="cats"></div><div id="list"></div></div></div></div>
+<div class="dlg" id="saver"><div><h3>Save preset</h3><input id="sname" maxlength="40" aria-label="Preset name" placeholder="Name"><div class="top"><span class="sp"></span><button id="scancel">Cancel</button><button id="sok" class="on">Save</button></div></div></div>
+<div id="toast" role="status"></div>
+<script>
+%%JS%%
+</script></body></html>

@@ -1,0 +1,13 @@
+STREUGUT - Installation auf dem Mac (ab macOS 11, Apple Silicon und Intel)
+
+1. ZIP entpacken.
+2. Rechtsklick auf "Install.command" > Öffnen > Öffnen.
+   Falls macOS blockiert: Systemeinstellungen > Datenschutz & Sicherheit > "Trotzdem öffnen".
+3. Ableton Live neu starten. Einstellungen > Plug-Ins: Audio Units bzw. VST3 einschalten, neu scannen.
+4. Zu finden unter Plug-Ins > donkirschbaum > STREUGUT (Instrument).
+
+Das Plugin ist nur ad-hoc signiert und nicht von Apple notarisiert, daher der Umweg über den Rechtsklick.
+
+Von Hand: STREUGUT.vst3 nach ~/Library/Audio/Plug-Ins/VST3,
+STREUGUT.component nach ~/Library/Audio/Plug-Ins/Components kopieren, dann im Terminal:
+xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/STREUGUT.vst3 ~/Library/Audio/Plug-Ins/Components/STREUGUT.component

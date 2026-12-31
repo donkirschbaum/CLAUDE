@@ -1,0 +1,164 @@
+name: Build STREUGUT macOS + Windows
+
+on:
+  push:
+    paths:
+      - 'Streugut/**'
+      - '.github/workflows/build-streugut.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Neuer Push ersetzt einen noch wartenden Lauf
+concurrency:
+  group: streugut-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: Streugut
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Engine test
+        run: clang++ -std=c++17 -O2 -Wno-misleading-indentation Tests/EngineTest.cpp -o engine-test && ./engine-test
+
+      - name: "Configure (universal arm64 + x86_64)"
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DSG_TESTS=ON -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+
+      - name: Build
+        run: cmake --build build --config Release -j 4
+
+      - name: Plugin test
+        run: $(find build -name StreugutTest -type f -perm -u+x | head -1)
+
+      - name: Package (ad-hoc signed)
+        run: |
+          A="build/Streugut_artefacts/Release"
+          D="dist/STREUGUT-macOS"
+          mkdir -p "$D"
+          cp -R "$A/VST3/STREUGUT.vst3" "$A/AU/STREUGUT.component" "$A/Standalone/STREUGUT.app" "$D/"
+          codesign --force --deep -s - "$D/STREUGUT.vst3" "$D/STREUGUT.component" "$D/STREUGUT.app"
+          cp packaging/Install.command INSTALLIEREN.txt "$D/"
+          chmod +x "$D/Install.command"
+          lipo -info "$D/STREUGUT.vst3/Contents/MacOS/STREUGUT"
+          cp Web/index.html STREUGUT-Web.html
+          cd dist && ditto -c -k --keepParent STREUGUT-macOS ../STREUGUT-macOS.zip
+
+      - name: Validate VST3 (pluginval)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/pluginval.zip" https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          ditto -x -k "$RUNNER_TEMP/pluginval.zip" "$RUNNER_TEMP"
+          "$RUNNER_TEMP/pluginval.app/Contents/MacOS/pluginval" --strictness-level 6 --validate-in-process --validate "$PWD/dist/STREUGUT-macOS/STREUGUT.vst3"
+
+      - name: Validate Audio Unit (auval)
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "dist/STREUGUT-macOS/STREUGUT.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 2
+          auval -v aumu Strg Dnkb
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: STREUGUT-macOS
+          path: |
+            Streugut/STREUGUT-macOS.zip
+            Streugut/STREUGUT-Web.html
+
+  windows:
+    runs-on: windows-2022
+    defaults:
+      run:
+        working-directory: Streugut
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: WebView2 SDK
+        run: |
+          Invoke-WebRequest https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.3485.44 -OutFile "$env:RUNNER_TEMP/wv2.zip"
+          Expand-Archive "$env:RUNNER_TEMP/wv2.zip" "$env:RUNNER_TEMP/nuget/Microsoft.Web.WebView2.1.0.3485.44"
+
+      - name: Configure (x64)
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64 -DSG_TESTS=ON "-DJUCE_WEBVIEW2_PACKAGE_LOCATION=$($env:RUNNER_TEMP -replace '\\','/')/nuget"
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+
+      - name: Engine test
+        run: |
+          $t = (Get-ChildItem build -Recurse -Filter StreugutEngineTest.exe | Select-Object -First 1).FullName
+          & $t; if ($LASTEXITCODE) { exit 1 }
+
+      - name: Plugin test
+        run: |
+          $t = (Get-ChildItem build -Recurse -Filter StreugutTest.exe | Select-Object -First 1).FullName
+          & $t; if ($LASTEXITCODE) { exit 1 }
+
+      - name: Window test with screenshot
+        run: |
+          $t = (Get-ChildItem build -Recurse -Filter StreugutTest.exe | Select-Object -First 1).FullName
+          $p = Start-Process $t "window 60" -PassThru -NoNewWindow -RedirectStandardOutput window.log; $null = $p.Handle
+          Start-Sleep 22
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$PWD/window.png")
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); Get-Content window.log; exit 1 }
+          Get-Content window.log; if ($p.ExitCode) { exit 1 }
+
+      - name: Package
+        run: |
+          $d = "dist/STREUGUT-Windows"; New-Item -ItemType Directory -Force $d | Out-Null; $a = "build/Streugut_artefacts/Release"
+          Copy-Item -Recurse "$a/VST3/STREUGUT.vst3" $d
+          Copy-Item "$a/Standalone/STREUGUT.exe", packaging/Install.bat $d
+          Copy-Item packaging/INSTALLIEREN-Windows.txt "$d/INSTALLIEREN.txt"; Copy-Item Web/index.html "$d/STREUGUT-Web.html"
+          Compress-Archive $d STREUGUT-Windows.zip
+
+      - name: Validate VST3 (pluginval)
+        run: |
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile "$env:RUNNER_TEMP/pluginval.zip"
+          Expand-Archive "$env:RUNNER_TEMP/pluginval.zip" "$env:RUNNER_TEMP/pluginval"
+          $e = (Get-ChildItem "$env:RUNNER_TEMP/pluginval" -Recurse -Filter pluginval.exe | Select-Object -First 1).FullName
+          $p = Start-Process $e "--strictness-level 6 --validate-in-process --validate `"$PWD/dist/STREUGUT-Windows/STREUGUT.vst3`"" -PassThru -NoNewWindow -RedirectStandardOutput pv.log; $null = $p.Handle
+          $done = $p.WaitForExit(600000); Get-Content pv.log | Select-Object -Last 25; if (-not $done -or $p.ExitCode) { exit 1 }
+
+      - name: Install.bat test
+        run: |
+          "" | cmd /c "dist\STREUGUT-Windows\Install.bat"
+          if (-not (Test-Path "C:/Program Files/Common Files/VST3/STREUGUT.vst3/Contents/x86_64-win/STREUGUT.vst3")) { exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: STREUGUT-Windows
+          path: |
+            Streugut/STREUGUT-Windows.zip
+            Streugut/window.png
+
+  release: # ein Release für beide Systeme, damit kein Build die Datei des anderen entfernt
+    needs: [macos, windows]
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/streugut'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Publish as release "streugut-latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          F="STREUGUT-macOS.zip STREUGUT-Windows.zip STREUGUT-Web.html"; T="STREUGUT – neuester Build"
+          N="Granular-Synthesizer mit 1280 Presets, 72 Klangquellen, Scale, Host-Sync und Random für jede Sektion. STREUGUT-macOS.zip: VST3 + AU + Standalone (Apple Silicon und Intel). STREUGUT-Windows.zip: VST3 + Standalone (64 Bit). STREUGUT-Web.html: Browser-Version. Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: ZIP entpacken, Mac: Rechtsklick auf Install.command > Öffnen, Windows: Doppelklick auf Install.bat (siehe INSTALLIEREN.txt)."
+          # Vorhandenen Release aktualisieren, nie zuerst loeschen: sonst sind bei einem Fehler alle Links tot.
+          # Ziel ist main: Auf einen aelteren Commit darf das Token keinen Tag setzen, wenn sich Workflows geaendert haben.
+          if gh release view streugut-latest >/dev/null 2>&1; then
+            gh release upload streugut-latest $F --clobber && gh release edit streugut-latest --title "$T" --notes "$N"
+          else
+            for i in 1 2 3; do gh release create streugut-latest $F --latest=false --title "$T" --notes "$N" --target main && exit 0; sleep 10; done; exit 1
+          fi
