@@ -60,6 +60,7 @@ for s,i in d['files']:
     for k,v in over['extra_flags'].items():
         if s.startswith(k): ex+=v
     if target=='mingw' and s.startswith(('BaconPlugs/','JW-Modules/','MockbaModular/')) and s.endswith('.cpp'): ex+=['-include','x86intrin.h'] # windows.h kommt sonst nach den SIMDe-Namen
+    if target=='mac' and s.startswith(('MindMeldModular/','stoermelder-packone/')) and s.endswith('.cpp'): ex=[e for e in ex if 'REMOVED_FEATURES' not in e]+['-include',ENG+'/overlay-mac/shuffle.h']
     if target=='wasm' and s.startswith('ValleyAudio/') and s.endswith('.cpp'): ex+=['-include',ENG+'/overlay-wasm/valley_alloc.h']
     add(PL+'/'+s,PL,ex,'plugins/'+s)
 for name,p in over['extras'].items():
