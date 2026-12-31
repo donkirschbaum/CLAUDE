@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Doppelrungler</title>
+<meta name="claude:search" content="A patchable dual Benjolin-style chaos synthesizer that runs in the browser. Two units with two oscillators, a rungler shift register and a filter each, on one aluminium panel with wooden cheeks. The player turns knobs, drags patch cables between jacks, picks presets, makes random patches and records a WAV. Similar to a virtual modular or noise synth.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Barlow;font-weight:600;src:url(data:font/woff2;base64,%%F1%%) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url(data:font/woff2;base64,%%F2%%) format("woff2")}
+:root{color-scheme:dark;--bg:#17211f;--bar:#0f1716;--ink:#eef2ec;--line:#3b4a47;--red:#e5412d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 15px/1.4 Barlow,"Arial Narrow",Arial,sans-serif;display:flex;flex-direction:column;overflow-x:clip}
+body.tall{height:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;background:var(--bar);border-bottom:1px solid #000}
+h1{font:700 23px/1 "Barlow Condensed",Barlow,sans-serif;margin:0 8px 0 2px;letter-spacing:.01em}
+button,select{font:inherit;color:var(--ink);background:#22302d;border:1px solid var(--line);border-radius:5px;height:38px;padding:0 12px;cursor:pointer}
+button:hover,select:hover{background:#2d3e3a}button:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid #ffd35a;outline-offset:2px}
+button:active{transform:translateY(1px)}button[aria-pressed=true]{background:#ece9dd;color:#14201e;border-color:#ece9dd}
+#power{min-width:86px}#power.on{background:var(--red);border-color:var(--red);color:#fff}
+#rec.on{background:var(--red);border-color:var(--red);color:#fff}
+#name{width:210px;padding:0 6px}.set{display:flex;gap:4px}.set button{padding:0 11px}
+#say{flex:1 1 130px;font-size:14px;color:#b9c7c1;text-align:right;min-height:20px}
+main{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:10px}
+.tall main{display:block;padding:6px}
+svg{display:block;width:100%;height:100%;max-height:100%;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.tall svg{height:auto;max-height:none}
+svg text{font-family:Barlow,"Arial Narrow",Arial,sans-serif;font-weight:600;fill:#1b1c1c;text-anchor:middle;pointer-events:none}
+svg .cap{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700}
+svg .inv{fill:#f3f1ea}
+.k,.s{cursor:grab;touch-action:none}.s{cursor:pointer}.j{cursor:crosshair;touch-action:none}
+.k:focus,.s:focus,.j:focus{outline:none}.k:focus-visible .f,.s:focus-visible .f,.j:focus-visible .f{stroke:#ffb300;stroke-opacity:1}
+.f{fill:#000;fill-opacity:0;stroke-opacity:0;stroke-width:3}
+.j.hint .f{stroke:#ff5a36;stroke-opacity:1;stroke-width:3}.j.pick .f{stroke:#fff;stroke-opacity:1;stroke-width:4}
+#cables{pointer-events:none;transition:opacity .15s}#cables.thin{opacity:.22}
+dialog{color:#1b1c1c;background:#ece9dd;border:0;border-radius:8px;max-width:560px;width:calc(100% - 28px);padding:22px 24px;font-size:16px;line-height:1.45;max-height:88vh;overflow:auto}
+dialog::backdrop{background:#000a}dialog h2{font:700 26px/1.05 "Barlow Condensed",sans-serif;margin:0 0 12px}dialog dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0 0 14px}dialog dt{font-weight:600}dialog dd{margin:0;font-weight:600;color:#4a4c48}dialog p{margin:0 0 12px}
+dialog button{background:#1b2624}dialog input{font:inherit;font-size:16px;height:44px;width:100%;padding:0 10px;border:1px solid #777;border-radius:5px;background:#fff;color:#111;margin-bottom:12px}
+@media(max-width:700px){header{padding:8px}h1{flex:1}#say{order:9;flex-basis:100%;text-align:left}#name{flex:1;width:auto}.set.pre{flex:1 1 100%}button,select{height:44px}header>.set:not(.pre){flex:1 1 100%}header>.set:not(.pre) button{flex:1;padding:0 4px;white-space:nowrap}}
+</style></head><body>
+<header>
+<h1>Doppelrungler</h1>
+<button id="power" aria-pressed="false">Start</button>
+<div class="set pre"><button id="prev" aria-label="Previous preset">&#8249;</button><select id="name" aria-label="Preset"></select><button id="next" aria-label="Next preset">&#8250;</button></div>
+<div class="set"><button id="random">Random</button><button id="undo">Undo</button><button id="unplug">Unplug all</button></div>
+<div class="set"><button id="dim" aria-pressed="false">Dim cables</button><button id="save">Save</button><button id="rec">Record</button><button id="help" aria-label="Help">?</button></div>
+<div id="say" role="status"></div>
+</header>
+<main><svg id="panel" role="group" aria-label="Synthesizer panel"></svg></main>
+<dialog id="info"><h2>How to play it</h2><dl>
+<dt>Knobs</dt><dd>Drag up or down. Shift is fine, double-click resets.</dd>
+<dt>Patch</dt><dd>Drag from jack to jack, or tap one jack and then the other. Black fields are outputs. An input can take several cables, they add up.</dd>
+<dt>Unplug</dt><dd>Drag a cable away from its input, or double-click a jack.</dd>
+<dt>Rung</dt><dd>The stepped voltage of the rungler. Osc 2 clocks it, Osc 1 feeds it. Cables in CLOCK and DATA replace those two.</dd>
+<dt>A to B</dt><dd>Sends one rungler to the oscillators of the other unit.</dd>
+<dt>Chaos / Loop</dt><dd>Loop freezes the eight bits and lets them circle.</dd>
+<dt>Low / High</dt><dd>Low turns an oscillator into an LFO.</dd>
+<dt>Note, Gate</dt><dd>From MIDI or computer keys A to K. With the CV knob fully right, NOTE tracks one octave per octave.</dd>
+<dt>Clock</dt><dd id="clockhelp">Sixteenth notes at the Tempo knob.</dd></dl>
+<p>Own code and own panel design, after the circuit idea of the Benjolin by Rob Hordijk. Not affiliated with him or any manufacturer.</p><button data-close>Close</button></dialog>
+<dialog id="saver"><h2>Save this patch</h2><form method="dialog"><input id="newname" maxlength="40" aria-label="Patch name" autocomplete="off"><button id="dosave" value="ok">Save</button> <button value="no" formnovalidate>Cancel</button></form></dialog>
+<script>
+{
+/*CORE*/
+/*BANK*/
+/*PATCH*/
+const WASM="/*WASM*/";
+/*APP*/
+}
+</script></body></html>

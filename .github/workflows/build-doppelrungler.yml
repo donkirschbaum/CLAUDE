@@ -1,0 +1,130 @@
+name: Build DOPPELRUNGLER (macOS + Windows)
+
+on:
+  push:
+    paths:
+      - 'Doppelrungler/**'
+      - '.github/workflows/build-doppelrungler.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    runs-on: macos-15-intel   # gebaut wird universal (arm64 + x86_64)
+    defaults:
+      run:
+        working-directory: Doppelrungler
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Engine test
+        run: clang++ -std=c++17 -O3 -ffast-math -fno-finite-math-only -ISource Tests/EngineTest.cpp -o engine-test && ./engine-test
+
+      - name: "Configure (universal arm64 + x86_64)"
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DDR_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --config Release -j 4
+
+      - name: Plugin test
+        run: $(find build -name DoppelrunglerTest -type f -perm -u+x | head -1)
+
+      - name: Package (ad-hoc signed)
+        run: |
+          A="build/Doppelrungler_artefacts/Release"
+          D="dist/DOPPELRUNGLER-macOS"
+          mkdir -p "$D"
+          cp -R "$A/VST3/DOPPELRUNGLER.vst3" "$A/AU/DOPPELRUNGLER.component" "$A/Standalone/DOPPELRUNGLER.app" "$D/"
+          codesign --force --deep -s - "$D/DOPPELRUNGLER.vst3" "$D/DOPPELRUNGLER.component" "$D/DOPPELRUNGLER.app"
+          cp packaging/Install.command INSTALLIEREN.txt "$D/"
+          chmod +x "$D/Install.command"
+          lipo -info "$D/DOPPELRUNGLER.vst3/Contents/MacOS/DOPPELRUNGLER"
+          cp Web/index.html DOPPELRUNGLER-Web.html
+          cp Web/index.html "$D/DOPPELRUNGLER-Web.html"
+          zip -q DOPPELRUNGLER-Web.zip DOPPELRUNGLER-Web.html
+          cd dist && ditto -c -k --keepParent DOPPELRUNGLER-macOS ../DOPPELRUNGLER-macOS.zip
+
+      - name: Validate VST3 (pluginval)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/pluginval.zip" https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          ditto -x -k "$RUNNER_TEMP/pluginval.zip" "$RUNNER_TEMP"
+          "$RUNNER_TEMP/pluginval.app/Contents/MacOS/pluginval" --strictness-level 6 --validate-in-process --validate "$PWD/dist/DOPPELRUNGLER-macOS/DOPPELRUNGLER.vst3"
+
+      - name: Validate Audio Unit (auval)
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "dist/DOPPELRUNGLER-macOS/DOPPELRUNGLER.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 2
+          auval -v aumu Dplr Dnkb
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DOPPELRUNGLER-macOS
+          path: |
+            Doppelrungler/DOPPELRUNGLER-macOS.zip
+            Doppelrungler/DOPPELRUNGLER-Web.zip
+
+  windows:
+    runs-on: windows-2022
+    defaults:
+      run:
+        working-directory: Doppelrungler
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: WebView2 SDK
+        run: nuget install Microsoft.Web.WebView2 -Version 1.0.2903.40 -OutputDirectory packages
+
+      - name: Configure
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64 -DDR_TESTS=ON -DJUCE_WEBVIEW2_PACKAGE_LOCATION="$(cygpath -m "$PWD/packages")"
+
+      - name: Build
+        run: cmake --build build --config Release -j 4
+
+      - name: Plugin test (mit Fenster und WebView2)
+        timeout-minutes: 5
+        run: build/DoppelrunglerTest_artefacts/Release/DoppelrunglerTest.exe fenster
+
+      - name: Package
+        run: |
+          A="build/Doppelrungler_artefacts/Release"
+          D="dist/DOPPELRUNGLER-Windows"
+          mkdir -p "$D"
+          cp -R "$A/VST3/DOPPELRUNGLER.vst3" "$A/Standalone/DOPPELRUNGLER.exe" packaging/Install.bat "$D/"
+          cp packaging/INSTALLIEREN-Windows.txt "$D/INSTALLIEREN.txt"
+          cp Web/index.html "$D/DOPPELRUNGLER-Web.html"
+          unix2dos "$D/Install.bat" "$D/INSTALLIEREN.txt"
+          cd dist && 7z a -tzip ../DOPPELRUNGLER-Windows.zip DOPPELRUNGLER-Windows
+
+      - name: Validate VST3 (pluginval)
+        timeout-minutes: 10
+        run: |
+          curl -fsSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
+          7z x -y pluginval.zip
+          ./pluginval.exe --strictness-level 6 --validate-in-process --validate "$(cygpath -w "$PWD/dist/DOPPELRUNGLER-Windows/DOPPELRUNGLER.vst3")"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DOPPELRUNGLER-Windows
+          path: Doppelrungler/DOPPELRUNGLER-Windows.zip
+
+  release:
+    needs: [macos, windows]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+
+      - name: Publish as release "doppelrungler-latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete doppelrungler-latest --yes --cleanup-tag || true
+          gh release create doppelrungler-latest DOPPELRUNGLER-macOS.zip DOPPELRUNGLER-Windows.zip DOPPELRUNGLER-Web.zip --latest=false --title "DOPPELRUNGLER – neuester Build" --notes "Patchbarer Doppel-Synth nach dem Prinzip von Rob Hordijks Benjolin: 29 Ausgaenge, 16 Eingaenge, 34 Presets, Zufallspatches. DOPPELRUNGLER-macOS.zip: VST3 + AU + Standalone (Apple Silicon und Intel). DOPPELRUNGLER-Windows.zip: VST3 + Standalone (64 Bit). Beide enthalten auch die Browser-Version. DOPPELRUNGLER-Web.zip: nur die Browser-Version. Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: siehe INSTALLIEREN.txt im ZIP." --target "$GITHUB_SHA"

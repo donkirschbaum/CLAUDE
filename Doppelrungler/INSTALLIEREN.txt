@@ -1,0 +1,28 @@
+DOPPELRUNGLER - Installation auf dem Mac (ab macOS 11, Apple Silicon und Intel)
+===============================================================================
+
+1. ZIP entpacken.
+2. Rechtsklick auf Install.command > Oeffnen. Das kopiert VST3 und AU in deinen
+   Plugin-Ordner und die App nach Programme.
+   Die Dateien sind nicht bei Apple beglaubigt. Blockiert macOS das Skript:
+   Systemeinstellungen > Datenschutz & Sicherheit > Dennoch oeffnen.
+   Oder im Terminal: bash, Leertaste, Install.command ins Fenster ziehen, Enter.
+3. DAW neu starten und Plugins neu suchen. Hersteller: donkirschbaum.
+
+Ohne DAW: DOPPELRUNGLER.app starten.
+
+Im Browser: DOPPELRUNGLER-Web.html doppelklicken, dann Start druecken.
+
+Bedienung
+---------
+Regler        hoch oder runter ziehen, Umschalt = fein, Doppelklick = Grundwert
+Kabel         von Buchse zu Buchse ziehen oder beide nacheinander antippen.
+              Schwarze Felder sind Ausgaenge. Mehrere Kabel an einem Eingang
+              werden addiert.
+Abziehen      Kabel am Eingang wegziehen oder Buchse doppelklicken
+On/Off        im Plugin drei Stellungen: Off, On, With DAW (klingt nur, solange
+              die DAW spielt). Das Instrument droehnt sonst von selbst.
+CLOCK         Sechzehntel im Takt der DAW, ohne DAW nach dem Regler TEMPO
+NOTE, GATE    kommen vom MIDI-Keyboard. Fuer spielbare Klaenge die Presets unter
+              "Play with MIDI" nehmen oder NOTE in CV 1 und GATE in VCA stecken.
+Automation    alle Regler. Kabel werden mit dem Projekt gespeichert.

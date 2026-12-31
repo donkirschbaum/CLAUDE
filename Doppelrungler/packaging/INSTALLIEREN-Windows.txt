@@ -1,0 +1,29 @@
+DOPPELRUNGLER - Installation unter Windows (10/11, 64 Bit)
+==========================================================
+
+1. ZIP zuerst ganz entpacken (Rechtsklick > Alle extrahieren).
+2. Install.bat doppelklicken und die Admin-Abfrage bestaetigen. Das kopiert
+   DOPPELRUNGLER.vst3 nach C:\Program Files\Common Files\VST3.
+   Die Dateien sind nicht signiert. Meldet sich SmartScreen:
+   Weitere Informationen > Trotzdem ausfuehren.
+3. In der DAW Plugins neu suchen. Hersteller: donkirschbaum.
+
+Ohne DAW: DOPPELRUNGLER.exe starten.
+Fenster bleibt leer? Microsoft Edge WebView2 Runtime installieren:
+https://developer.microsoft.com/microsoft-edge/webview2/
+
+Im Browser: DOPPELRUNGLER-Web.html doppelklicken, dann Start druecken.
+
+Bedienung
+---------
+Regler        hoch oder runter ziehen, Umschalt = fein, Doppelklick = Grundwert
+Kabel         von Buchse zu Buchse ziehen oder beide nacheinander antippen.
+              Schwarze Felder sind Ausgaenge. Mehrere Kabel an einem Eingang
+              werden addiert.
+Abziehen      Kabel am Eingang wegziehen oder Buchse doppelklicken
+On/Off        im Plugin drei Stellungen: Off, On, With DAW (klingt nur, solange
+              die DAW spielt). Das Instrument droehnt sonst von selbst.
+CLOCK         Sechzehntel im Takt der DAW, ohne DAW nach dem Regler TEMPO
+NOTE, GATE    kommen vom MIDI-Keyboard. Fuer spielbare Klaenge die Presets unter
+              "Play with MIDI" nehmen oder NOTE in CV 1 und GATE in VCA stecken.
+Automation    alle Regler. Kabel werden mit dem Projekt gespeichert.
