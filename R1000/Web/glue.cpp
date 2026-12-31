@@ -36,6 +36,6 @@ X_(rfree) void rfree() { delete Q; Q = nullptr; }
 X_(desc) const char* desc()
 {
     if (D.empty()) { auto n = [] (float v) { return std::to_string (v); }; auto add = [&] (const Par& p, float def) { D += std::string (p.id) + "\t" + p.sec + "\t" + p.name + "\t" + n (p.lo) + "\t" + n (p.hi) + "\t" + n (def) + "\t" + std::to_string ((int) p.kind) + "\t" + p.opt + "\n"; };
-        for (int i = 0; i < NTP; ++i) add (tpar[i], tpar[i].def); D += "#\n"; for (int i = NT * NTP; i < NumPar; ++i) add (par (i), par (i).def); D += "#\n"; for (auto& f : factory) D += std::string (f.cat) + "\t" + f.name + "\n"; D += "#\n"; for (int i = 0; i < NT * NTP; ++i) D += n (defVal (i)) + " "; }
+        for (int i = 0; i < NTP; ++i) add (tpar[i], tpar[i].def); D += "#\n"; for (int i = NT * NTP; i < NumPar; ++i) add (par (i), par (i).def); D += "#\n"; for (auto& f : factory) D += f.cat + "\t" + f.name + "\n"; D += "#\n"; for (int i = 0; i < NT * NTP; ++i) D += n (defVal (i)) + " "; }
     return D.c_str();
 }

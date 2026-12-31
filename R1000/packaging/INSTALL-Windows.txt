@@ -35,6 +35,11 @@ Step Lock         pick steps, then turn knobs: these steps keep their own values
 Rec               while playing, pads become steps and knob moves become motion.
 Patterns          A to H with up to 64 steps each. Edit Chain: press the letters in
                   order, then Done.
+BD to RC buttons  above the Delay and Reverb knobs: which tracks go into the effect.
+                  How much of each track is set in Mix > Delay and Reverb.
+Sounds            < and > in Engine step through the sounds for the track, the
+                  name opens the list.
+Settings          dark or light look; in the plug-in also the track outputs.
 Snapshots, Morph  an empty slot stores the kit, a filled slot recalls it. Set Target,
                   then Morph moves the whole kit towards that slot.
 Sample library    Choose Sample > Import Samples, or drop files into the window
@@ -53,8 +58,8 @@ In the DAW
 Sync              Host follows tempo, start, stop and position of the DAW.
 MIDI              36 BD, 38 SD, 45 LT, 48 HT, 37 RS, 39 HC, 42 CH, 46 OH, 49 CC,
                   51 RC. Notes from 60 up play the selected track chromatically.
-Outputs           stereo mix plus ten track outputs. "Host Track Outs" (automation
-                  list) switches them between copies and separate signals.
-Automation        389 parameters
+Outputs           stereo mix plus ten track outputs. Settings switches them between
+                  copies and separate signals.
+Automation        409 parameters
 Your files        Mac: ~/Library/Application Support/R1000
                   Windows: %APPDATA%\R1000

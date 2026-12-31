@@ -7,8 +7,8 @@ Drum machine with ten tracks, a synth and a sample layer per track, and a step s
 ![R1000](docs/screenshot.png)
 
 - **1152 presets** in 36 styles, each with a kit, eight patterns, a chain and effects, plus **768 single sounds** and your own presets
-- **Master BPM, Master Tune, Master Random**, a dice for every section, undo and redo
-- **48 synth models** and 80 factory samples, all computed in code
+- **Master BPM, Master Tune, Master Random**, a dice for every section, undo and redo; dark and light look
+- **48 synth models** and 335 factory samples, all computed in code
 - **Own sample library:** import WAV, AIFF, FLAC, OGG and MP3, folders, preview; saved permanently and stored inside DAW projects
 - **Sequencer:** 8 patterns up to 64 steps, chance, rolls, timing, conditions, step locks, motion recording, length, rate and direction per track, Euclidean fill, chain
 - **Per track:** filter, drive, crush, six insert effects, punch, LFO, ducking, sends. **Master:** delay, reverb, filter, drive, compressor, lo-fi, roll, eight snapshots with morph

@@ -18,5 +18,9 @@ int main()
         Smp smp; smp.l.assign (48000, .5f); auto run = [&] (int m, float dc, bool sample) { auto X = std::make_unique<Engine>(); X->p[5 * NTP + model] = (float) m; X->p[5 * NTP + decay] = dc; X->p[5 * NTP + reso] = 0; if (sample) { X->smp[5] = &smp; X->p[5 * NTP + engLev] = 0; } X->prepare (48000); std::vector<float> l (24000), q (24000); X->process (l.data(), q.data(), 480); X->trig (5, 1, 0); X->process (l.data(), q.data(), 24000); double e = 0; for (float x : l) e += x * x; return (float) std::sqrt (e / 24000); };
         float worst = 0; for (int m = 0; m < NumModels; ++m) worst = std::max (worst, run (m, 0, false)); ok (worst < 1e-5f, "Decay 0 silences every model", worst); ok (run (0, 0, true) < 1e-5f, "Decay 0 silences the sample layer", run (0, 0, true)); const float a = run (21, .05f, false), b = run (21, .15f, false), c = run (21, .3f, false), d = run (21, .6f, false); ok (0 < a && a < b && b < c && c < d, "Clap opens up with decay", a / d); ok (std::abs (run (0, .5f, true) - run (0, .9f, true)) < 1e-6f, "Long samples stay whole from decay 35 up");
     }
+    { // send switches
+        auto tail = [&] (float dl, float rv, float swd, float swr) { auto X = std::make_unique<Engine>(); X->p[sendD] = dl; X->p[sendR] = rv; X->p[swD] = swd; X->p[swR] = swr; X->p[decay] = .2f; X->prepare (48000); std::vector<float> l (48000), q (48000); X->trig (0, 1, 0); X->process (l.data(), q.data(), 48000); double e = 0; for (size_t i = 17000; i < 48000; ++i) e += l[i] * l[i] + q[i] * q[i]; return e; };
+        const double dry = tail (0, 0, 1, 1); ok (tail (.8f, 0, 1, 1) > dry + .1, "Delay switched on"); ok (tail (0, .8f, 1, 1) > dry + .01, "Reverb switched on"); ok (std::abs (tail (.8f, .8f, 0, 0) - dry) < 1e-6, "Both switched off: dry"); ok (NT * NTP + 29 == swD, "Old presets keep their order");
+    }
     std::printf (bad ? "%d failed\n" : "All good\n", bad); return bad != 0;
 }

@@ -1,10 +1,11 @@
 #include "PluginEditor.h"
 #include "BinaryData.h"
 using namespace r1;
-namespace { const juce::Colour kase (0xffd5d2e0), face (0xffeceaf2), ink (0xff1b1630), vio (0xff5636ea), line (0xffbdb8cd); }
+bool DragTile::dark = true;
+namespace { juce::Colour pick (juce::uint32 d, juce::uint32 l) { return juce::Colour (DragTile::dark ? d : l); } juce::Colour face() { return pick (0xff1f1b2d, 0xffeceaf2); } juce::Colour ink() { return pick (0xffece9f7, 0xff1b1630); } juce::Colour vio() { return pick (0xff6a4bf0, 0xff5636ea); } juce::Colour line() { return pick (0xff443d5e, 0xffbdb8cd); } juce::Colour ctl() { return pick (0xff2b263d, 0xffffffff); } }
 void DragTile::paint (juce::Graphics& g)
 {
-    auto r = getLocalBounds().toFloat().reduced (.5f); g.setColour (strong ? vio : juce::Colours::white); g.fillRoundedRectangle (r, 5); g.setColour (strong ? vio : line); g.drawRoundedRectangle (r, 5, 1); g.setColour (strong ? juce::Colours::white : ink); g.setFont (juce::FontOptions (15.f, juce::Font::bold)); g.drawFittedText (text, getLocalBounds().reduced (4, 0), juce::Justification::centred, 1, .7f);
+    auto r = getLocalBounds().toFloat().reduced (.5f); g.setColour (strong ? vio() : ctl()); g.fillRoundedRectangle (r, 5); g.setColour (strong ? vio() : line()); g.drawRoundedRectangle (r, 5, 1); g.setColour (strong ? juce::Colours::white : ink()); g.setFont (juce::FontOptions (15.f, juce::Font::bold)); g.drawFittedText (text, getLocalBounds().reduced (4, 0), juce::Justification::centred, 1, .7f);
 }
 void DragTile::mouseDrag (const juce::MouseEvent& e) { if (dragging || e.getDistanceFromDragStart() < 6 || ! files) return; dragging = true; juce::MouseCursor::showWaitCursor(); const auto f = files(); juce::MouseCursor::hideWaitCursor(); if (! f.isEmpty()) juce::DragAndDropContainer::performExternalDragDropOfFiles (f, false, this); }
 
@@ -19,10 +20,14 @@ ExportBar::ExportBar (R1000Processor& p) : proc (p)
    #else
     show.setButtonText ("Show in Folder");
    #endif
-    show.onClick = [this] { if (last.exists()) last.revealToUser(); else if (say) say ("Nothing exported yet."); }; show.setColour (juce::TextButton::buttonColourId, juce::Colours::white); show.setColour (juce::TextButton::textColourOffId, ink); for (auto* c : { static_cast<juce::Component*> (&show), static_cast<juce::Component*> (&len) }) c->setColour (juce::ComboBox::outlineColourId, line);
-    len.setColour (juce::ComboBox::backgroundColourId, juce::Colours::white); len.setColour (juce::ComboBox::textColourId, ink); len.setColour (juce::ComboBox::arrowColourId, ink); hint.setText ("Drag to DAW", juce::dontSendNotification); hint.setColour (juce::Label::textColourId, ink); hint.setFont (juce::FontOptions (15.f, juce::Font::bold)); addAndMakeVisible (hint); addAndMakeVisible (len); addAndMakeVisible (show);
+    show.onClick = [this] { if (last.exists()) last.revealToUser(); else if (say) say ("Nothing exported yet."); }; look (DragTile::dark); hint.setText ("Drag to DAW", juce::dontSendNotification); hint.setFont (juce::FontOptions (15.f, juce::Font::bold)); addAndMakeVisible (hint); addAndMakeVisible (len); addAndMakeVisible (show);
 }
-void ExportBar::paint (juce::Graphics& g) { g.fillAll (face); g.setColour (line); g.fillRect (0, 0, getWidth(), 1); }
+void ExportBar::look (bool d)
+{
+    DragTile::dark = d; show.setColour (juce::TextButton::buttonColourId, ctl()); show.setColour (juce::TextButton::textColourOffId, ink()); for (auto* c : { static_cast<juce::Component*> (&show), static_cast<juce::Component*> (&len) }) c->setColour (juce::ComboBox::outlineColourId, line());
+    len.setColour (juce::ComboBox::backgroundColourId, ctl()); len.setColour (juce::ComboBox::textColourId, ink()); len.setColour (juce::ComboBox::arrowColourId, ink()); hint.setColour (juce::Label::textColourId, ink()); repaint(); for (auto* t : tiles) t->repaint();
+}
+void ExportBar::paint (juce::Graphics& g) { g.fillAll (face()); g.setColour (line()); g.fillRect (0, 0, getWidth(), 1); }
 void ExportBar::resized()
 {
     auto r = getLocalBounds().withTrimmedTop (1).reduced (12, 7); const bool wide = r.getWidth() > 860; hint.setVisible (wide); if (wide) hint.setBounds (r.removeFromLeft (100)); show.setVisible (wide); if (wide) { show.setBounds (r.removeFromRight (122)); r.removeFromRight (6); } len.setBounds (r.removeFromRight (wide ? 116 : 92)); r.removeFromRight (8); const float u = (float) r.getWidth() / (2.f + 2.4f + 11); float x = (float) r.getX(); for (int i = 0; i < tiles.size(); ++i) { const float w = u * (i == 0 ? 2.f : i == 1 ? 2.4f : 1.f); tiles[i]->setBounds (juce::Rectangle<float> (x, (float) r.getY(), w - 4, (float) r.getHeight()).toNearestInt()); x += w; }
@@ -46,7 +51,7 @@ R1000Editor::R1000Editor (R1000Processor& p) : AudioProcessorEditor (p), proc (p
             if (path != "/" && path != "/index.html") return std::nullopt; const auto* b = reinterpret_cast<const std::byte*> (BinaryData::index_html); return juce::WebBrowserComponent::Resource { std::vector<std::byte> (b, b + BinaryData::index_htmlSize), "text/html" };
         })), bar (p)
 {
-    const int w = proc.editorW, h = proc.editorH; bar.say = [this] (juce::String s) { say (s); }; addAndMakeVisible (web); addAndMakeVisible (bar); setResizable (true, true); setResizeLimits (480, 420, 2600, 1800); setSize (w, h); web.goToURL (juce::WebBrowserComponent::getResourceProviderRoot()); startTimerHz (30);
+    bar.look (lookFile().loadFileAsString().trim() != "light"); const int w = proc.editorW, h = proc.editorH; bar.say = [this] (juce::String s) { say (s); }; addAndMakeVisible (web); addAndMakeVisible (bar); setResizable (true, true); setResizeLimits (480, 420, 2600, 1800); setSize (w, h); web.goToURL (juce::WebBrowserComponent::getResourceProviderRoot()); startTimerHz (30);
 }
 R1000Editor::~R1000Editor() { stopTimer(); pool.removeAllJobs (true, 20000); grab (-1); }
 void R1000Editor::resized() { auto r = getLocalBounds(); bar.setBounds (r.removeFromBottom (50)); web.setBounds (r); proc.editorW = getWidth(); proc.editorH = getHeight(); }
@@ -56,7 +61,7 @@ void R1000Editor::grab (int i) { if (held >= 0) proc.gesture (held, false); held
 void R1000Editor::sendLib (const juce::String& put) { auto* o = new juce::DynamicObject(); o->setProperty ("lib", Library::list()); if (put.isNotEmpty()) o->setProperty ("put", put); emit (o); }
 void R1000Editor::sendAll()
 {
-    version = proc.stateVersion; bar.sync(); auto* o = new juce::DynamicObject(); juce::Array<juce::var> a; for (int i = 0; i < NumPar; ++i) { sent[(size_t) i] = proc.value (i); a.add (sent[(size_t) i]); } o->setProperty ("all", a); o->setProperty ("mem", juce::Base64::toBase64 (proc.engine->mem, (size_t) MemSize)); o->setProperty ("i", proc.uiInfo); o->setProperty ("lib", Library::list()); if (auto f = Library::userPresets(); f.existsAsFile()) o->setProperty ("user", f.loadFileAsString()); emit (o);
+    version = proc.stateVersion; bar.sync(); auto* o = new juce::DynamicObject(); juce::Array<juce::var> a; for (int i = 0; i < NumPar; ++i) { sent[(size_t) i] = proc.value (i); a.add (sent[(size_t) i]); } o->setProperty ("all", a); o->setProperty ("mem", juce::Base64::toBase64 (proc.engine->mem, (size_t) MemSize)); o->setProperty ("i", proc.uiInfo); { const bool d = lookFile().loadFileAsString().trim() != "light"; bar.look (d); o->setProperty ("look", d ? "dark" : "light"); } o->setProperty ("lib", Library::list()); if (auto f = Library::userPresets(); f.existsAsFile()) o->setProperty ("user", f.loadFileAsString()); emit (o);
 }
 void R1000Editor::event (const juce::var& e)
 {
@@ -74,6 +79,7 @@ void R1000Editor::event (const juce::var& e)
     else if (t == "preview") proc.preview (e["ref"].toString());
     else if (t == "import") { juce::MemoryOutputStream m; juce::String id; if (juce::Base64::convertFromBase64 (m, e["b"].toString())) id = Library::import (std::make_unique<juce::MemoryInputStream> (m.getMemoryBlock(), true), (e["name"].toString().containsChar ('.') ? e["name"].toString().upToLastOccurrenceOf (".", false, false) : e["name"].toString()), e["folder"].toString()); if (id.isEmpty()) say ("Could not read " + e["name"].toString() + "."); else { sendLib ("u:" + id); say ("Saved in My Samples."); } }
     else if (t == "choose") { const auto sub = e["folder"].toString(); chooser = std::make_unique<juce::FileChooser> ("Import samples", juce::File(), "*.wav;*.aif;*.aiff;*.flac;*.ogg;*.mp3;*.m4a"); chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::canSelectMultipleItems, [this, sub] (const juce::FileChooser& c) { juce::String id; int n = 0, bad = 0; for (auto& f : c.getResults()) { const auto x = Library::import (f.createInputStream(), f.getFileNameWithoutExtension(), sub); if (x.isEmpty()) ++bad; else { id = x; ++n; } } if (n) sendLib ("u:" + id); if (n + bad) say (juce::String (n) + (n == 1 ? " sample" : " samples") + " saved in My Samples" + (bad ? ", " + juce::String (bad) + " could not be read." : juce::String ("."))); }); }
+    else if (t == "look") { const bool d = e["v"].toString() != "light"; lookFile().replaceWithText (d ? "dark" : "light"); bar.look (d); }
     else if (t == "libdel") Library::remove (e["id"].toString());
     else if (t == "libmeta") Library::edit (e["id"].toString(), e["name"].toString(), e["folder"].toString());
     else if (t == "file") { juce::MemoryOutputStream m; if (juce::Base64::convertFromBase64 (m, e["b"].toString())) { const auto data = m.getMemoryBlock(); chooser = std::make_unique<juce::FileChooser> ("Save", juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile (juce::File::createLegalFileName (e["name"].toString())), "*.json"); chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting, [this, data] (const juce::FileChooser& c) { const auto f = c.getResult(); if (f != juce::File()) say (f.replaceWithData (data.getData(), data.getSize()) ? "Presets exported." : "The file could not be written."); }); } }

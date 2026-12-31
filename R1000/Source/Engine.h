@@ -12,7 +12,7 @@ struct Ev { float pos; uint8_t t, v; float semi; };
 
 struct Track {
     Voice v; const Smp* s = nullptr; double sp = 0; bool sOn = false; float sRev = 1, sEnv = 0, sDk = 1, sTail = 0, sTailR = 0, lastL = 0, lastR = 0; double sLo = 0, sHi = 0; int sMode = 0; float sNote = 0;
-    Svf fl, fr; float ve = 1, vd = 1; float fe = 0, at = 1, ai = 1, vel = 1, gl = 0, gr = 0; float crH = 0, crHr = 0, crC = 0; std::vector<float> bl, br; int bw = 0; float ip = 0, ig = 0, igr = 0, ef = 0, es = 0; float peak = 0; float hitFlash = 0;
+    Svf fl, fr; float ve = 1, vd = 1, gd = 0, grv = 0; float fe = 0, at = 1, ai = 1, vel = 1, gl = 0, gr = 0; float crH = 0, crHr = 0, crC = 0; std::vector<float> bl, br; int bw = 0; float ip = 0, ig = 0, igr = 0, ef = 0, es = 0; float peak = 0; float hitFlash = 0;
     float e[NTP] {}; uint8_t lkP[Locks] {}; float lkV[Locks] {}; int lkN = 0; long long k = 0; int step = 0; float note = 0; // e = effective values
     int subN = 0; double subT = 0, subI = 0; float subV = 0; int cyc = 0;
 };
@@ -80,7 +80,7 @@ private:
         }
         { // decay also closes both layers: open from 35 % up, silent at 0
             const float q = dc / .35f; x.ve = std::min (1.f, dc / .03f); x.vd = q >= 1 ? 1.f : std::exp (-6.9f / (std::max (.0005f, .6f * q * q / (1 - q)) * sr)); }
-        x.fe = 1; const float at = e[attack] * e[attack] * .6f; x.at = at > 0 ? 0.f : 1.f; x.ai = at > 0 ? 1 / (at * sr) : 1; if (i == 0) duckE = 1; if (e[sendR] > 0) gate = 1;
+        x.fe = 1; const float at = e[attack] * e[attack] * .6f; x.at = at > 0 ? 0.f : 1.f; x.ai = at > 0 ? 1 / (at * sr) : 1; if (i == 0) duckE = 1; if (e[sendR] * p[swR + i] > 0) gate = 1;
     }
     static void cut (Track& x) { if (x.sOn) { x.sTail += x.lastL; x.sTailR += x.lastR; x.sOn = false; } x.lastL = x.lastR = 0; }
     float lfo (int i) const { return fsin ((float) std::fmod ((playing ? pos : freePos) / divLen[(int) t[i].e[lfoRate]] , 1.)); }
@@ -124,12 +124,12 @@ private:
             float cut_ = e[cutoff]; const float fm = (e[fEnv] * x.fe * 60 + (ld == 1 ? ph * 48 : 0)) / 12; const int ft = (int) e[fType]; x.fe *= std::exp (-(float) n / ((.02f + .5f * e[decay]) * sr));
             if (ft != 0 || cut_ < 19500 || fm < 0) { cut_ = lim (cut_ * std::exp2 (fm), 20, 20000); const float q = .6f + e[reso] * e[reso] * 14; x.fl.set (cut_, q, sr); x.fr.g = x.fl.g; x.fr.k = x.fl.k; x.fr.n = x.fl.n; const float mk = 1 / (1 + e[reso] * .8f); for (int j = 0; j < n; ++j) { x.fl.run (a[j]); x.fr.run (b[j]); a[j] = mk * (ft == 0 ? x.fl.lp : ft == 1 ? x.fl.bp : ft == 2 ? x.fl.hp : x.fl.hp + x.fl.lp); b[j] = mk * (ft == 0 ? x.fr.lp : ft == 1 ? x.fr.bp : ft == 2 ? x.fr.hp : x.fr.hp + x.fr.lp); } }
             const bool aud = p[i * NTP + mute] < .5f && (! anySolo || p[i * NTP + solo] > .5f) && (only < 0 || only == i); float g = aud ? e[level] * e[level] * 1.1f : 0; g *= 1 - e[duck] * duckE * .95f; if (ld == 2) g *= lim (1 + ph, 0, 2);
-            const float pn = lim (e[pan] + (ld == 3 ? ph : 0), -1, 1), tl = g * std::min (1.f, 1 - pn), tr = g * std::min (1.f, 1 + pn); if (first) { x.gl = tl; x.gr = tr; } const float dg = (tl - x.gl) / (float) n, dgr = (tr - x.gr) / (float) n; float pk = 0;
-            for (int j = 0; j < n; ++j) { x.gl += dg; x.gr += dgr; a[j] *= x.gl; b[j] *= x.gr; pk = std::max (pk, std::max (std::abs (a[j]), std::abs (b[j]))); xd[j] += a[j] * e[sendD]; xdr[j] += b[j] * e[sendD]; xr[j] += (a[j] + b[j]) * e[sendR]; }
+            const float pn = lim (e[pan] + (ld == 3 ? ph : 0), -1, 1), tl = g * std::min (1.f, 1 - pn), tr = g * std::min (1.f, 1 + pn); if (first) { x.gl = tl; x.gr = tr; } const float dg = (tl - x.gl) / (float) n, dgr = (tr - x.gr) / (float) n; float pk = 0; const float wd = e[sendD] * p[swD + i], wr = e[sendR] * p[swR + i], cs = 1 - std::exp (-1 / (.004f * sr));
+            for (int j = 0; j < n; ++j) { x.gd += cs * (wd - x.gd); x.grv += cs * (wr - x.grv); x.gl += dg; x.gr += dgr; a[j] *= x.gl; b[j] *= x.gr; pk = std::max (pk, std::max (std::abs (a[j]), std::abs (b[j]))); xd[j] += a[j] * x.gd; xdr[j] += b[j] * x.gd; xr[j] += (a[j] + b[j]) * x.grv; }
             const bool own = outL[i] != nullptr; if (own) for (int j = 0; j < n; ++j) { outL[i][at0 + j] = a[j]; outR[i][at0 + j] = b[j]; } if (! (own && sep)) for (int j = 0; j < n; ++j) { sl[j] += a[j]; sr_[j] += b[j]; }
             x.peak = std::max (pk, x.peak * .93f); x.hitFlash *= .97f;
         }
-        first = false; duckE *= dkc; delay (sl, sr_, xd, xdr, xr, n); reverb (sl, sr_, xr, n); master (sl, sr_, n); for (int j = 0; j < n; ++j) { L[j] = sl[j]; R[j] = sr_[j]; }
+        first = false; duckE *= dkc; delay (sl, sr_, xd, xdr, n); reverb (sl, sr_, xr, n); master (sl, sr_, n); for (int j = 0; j < n; ++j) { L[j] = sl[j]; R[j] = sr_[j]; }
         if (playing) pos += inc; freePos += inc;
     }
     void sample (Track& x, float* a, float* b, int from, int to, float bend)
@@ -168,11 +168,11 @@ private:
         if (dv > 0) { const float g = 1 + dv * dv * 24, mk = 1 / std::pow (g, .62f), bi = dv * .12f, o = ftanh (bi); for (int j = 0; j < n; ++j) { a[j] = (ftanh (a[j] * g + bi) - o) * mk * 1.15f; b[j] = (ftanh (b[j] * g + bi) - o) * mk * 1.15f; } }
         if (cr > 0) { const float st_ = 1 / (1 + cr * cr * 30 * sr / 48000), q = std::exp2 (14 - 11 * cr); for (int j = 0; j < n; ++j) { x.crC += st_; if (x.crC >= 1) { x.crC -= 1; x.crH = std::floor (a[j] * q + .5f) / q; x.crHr = std::floor (b[j] * q + .5f) / q; } a[j] = x.crH; b[j] = x.crHr; } }
     }
-    void delay (float* L, float* R, const float* il, const float* ir, float* rev, int n)
+    void delay (float* L, float* R, const float* il, const float* ir, int n)
     {
         const int N = (int) dl.size(); const float want = std::min ((float) N - 4, divLen[(int) p[dTime]] * 15 / p[bpm] * sr); if (dcur == 0) dcur = want; const float f = p[dFb] * .96f, pp = p[dWide], lv = p[dLev] * 1.1f; const float fc = 500 * std::pow (28.f, p[dTone]); dfl.set (fc, .6f, sr); dfr.set (fc, .6f, sr);
         for (int j = 0; j < n; ++j) { dcur += (want - dcur) * .0006f; float q = (float) dw - dcur; if (q < 0) q += (float) N; const int i = (int) q, i2 = i + 1 >= N ? 0 : i + 1; const float x = q - (float) i; const float y = dl[(size_t) i] + (dl[(size_t) i2] - dl[(size_t) i]) * x, z = dr[(size_t) i] + (dr[(size_t) i2] - dr[(size_t) i]) * x; dfl.run (y); dfr.run (z); const float a = dfl.lp, b = dfr.lp, m = .5f * (il[j] + ir[j]);
-            dl[(size_t) dw] = ftanh (il[j] + (m * 1.6f - il[j]) * pp + f * (a + (b - a) * pp)); dr[(size_t) dw] = ftanh (ir[j] * (1 - pp) + f * (b + (a - b) * pp)); if (++dw >= N) dw = 0; L[j] += y * lv; R[j] += z * lv; rev[j] += (y + z) * lv * .12f; }
+            dl[(size_t) dw] = ftanh (il[j] + (m * 1.6f - il[j]) * pp + f * (a + (b - a) * pp)); dr[(size_t) dw] = ftanh (ir[j] * (1 - pp) + f * (b + (a - b) * pp)); if (++dw >= N) dw = 0; L[j] += y * lv; R[j] += z * lv; }
     }
     void reverb (float* L, float* R, const float* in, int n)
     {
