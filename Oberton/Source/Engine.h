@@ -85,6 +85,7 @@ public:
         for (auto& v : V) if (v.act && v.live && v.tr == t && v.note == n) rel(v); }
     void allOff() { for (auto& v : V) if (v.act) rel(v); for (auto& t : T) t.key.n = t.sq.n = 0; for (auto& p : pend) p.on = false; }
     void bend(float s) { bnd = s; }
+    double totalSteps() const { if (nchain < 2) return plen(pidx()); double t = 0; for (int i = 0; i < nchain; ++i) t += plen(chain[i]); return t; }   // Pattern oder ganze Kette in 16teln
 
     void process(float* L, float* R, int n) { while (n > 0) { const int m = n < BLK ? n : BLK; block(L, R, m); L += m; R += m; n -= m; } }
 

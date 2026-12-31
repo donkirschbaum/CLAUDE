@@ -18,6 +18,17 @@ juce::File ObertonEditor::userFile()
    #endif
     return d.getChildFile ("OBERTON").getChildFile ("Eigene.json");
 }
+void DragTile::paint (juce::Graphics& g)
+{
+    const auto r = getLocalBounds().toFloat(); g.setColour (juce::Colour (ready ? (over ? 0xffb6f2e4 : 0xff8fe3d0) : 0xff174b4c)); g.fillRoundedRectangle (r, 5); g.setColour (juce::Colour (ready ? 0xff06302b : 0xffa9cbc2)); g.setFont (juce::FontOptions (15.f, juce::Font::bold)); const float x = r.getCentreX(), y = r.getCentreY();
+    g.drawText ("A", juce::Rectangle<float> (x - 17, y - 10, 16, 20), juce::Justification::centred); juce::Path p; p.addArrow ({ x + 8, y - 6, x + 8, y + 7 }, 2.2f, 9, 6); g.fillPath (p);
+}
+void DragTile::mouseDrag (const juce::MouseEvent& e)
+{
+    if (dragged || ! ready || e.getDistanceFromDragStart() < 4) return; dragged = true; juce::MouseCursor::showWaitCursor(); const auto f = proc.exportTrack (track); juce::MouseCursor::hideWaitCursor(); if (f.existsAsFile()) juce::DragAndDropContainer::performExternalDragDropOfFiles ({ f.getFullPathName() }, false, this);
+}
+void DragTile::mouseUp (const juce::MouseEvent& e) { if (! dragged && ready && e.getDistanceFromDragStart() < 4) if (const auto f = proc.exportTrack (track); f.existsAsFile()) f.revealToUser(); }
+
 ObertonEditor::ObertonEditor (ObertonProcessor& p)
     : AudioProcessorEditor (p), proc (p),
       web (webOptions()
@@ -29,12 +40,18 @@ ObertonEditor::ObertonEditor (ObertonProcessor& p)
                    return juce::WebBrowserComponent::Resource { std::vector<std::byte> (b, b + BinaryData::index_htmlSize), "text/html" };
                }))
 {
-    const int w = proc.editorW, h = proc.editorH; addAndMakeVisible (web); setResizable (true, true); setResizeLimits (800, 560, 2400, 1600); setSize (w, h);
+    const int w = proc.editorW, h = proc.editorH; for (int k = 0; k < NT; ++k) addAndMakeVisible (tiles.add (new DragTile (p, k))); addAndMakeVisible (web); setResizable (true, true); setResizeLimits (1000, 560, 2400, 1600); setSize (w, h);
     web.goToURL (juce::WebBrowserComponent::getResourceProviderRoot()); startTimerHz (30);
 }
 ObertonEditor::~ObertonEditor() { stopTimer(); proc.rec = false; if (held) held->endChangeGesture(); if (proc.g[g_fil].load() > .5f) proc.put (-1, g_fil, 0, true); }
-void ObertonEditor::resized() { web.setBounds (getLocalBounds()); proc.editorW = getWidth(); proc.editorH = getHeight(); }
+void ObertonEditor::resized() { web.setBounds (getLocalBounds().withTrimmedTop (strip)); placeTiles(); proc.editorW = getWidth(); proc.editorH = getHeight(); }
 
+// Die Seite meldet, wo ihre 16 Spuren liegen; bis dahin gilt eine Schätzung nach demselben Raster
+void ObertonEditor::placeTiles()
+{
+    const float w = juce::jmin (1360.f, (float) getWidth()) - 20, col = (w - 60) / 16, x0 = ((float) getWidth() - w) / 2;
+    for (int k = 0; k < NT; ++k) { const float x = tw > 0 ? tx[(size_t) k] : x0 + (float) k * (col + 4); tiles[k]->setBounds (juce::Rectangle<float> (x, 4, tw > 0 ? tw : col, strip - 5).toNearestInt()); }
+}
 void ObertonEditor::event (const juce::var& e)
 {
     const auto t = e["t"].toString(); const int i = (int) e["i"], k = (int) e["k"], p = (int) e["p"]; const float v = (float) (double) e["v"];
@@ -48,6 +65,7 @@ void ObertonEditor::event (const juce::var& e)
     else if (t == "n") proc.uiNote (k, (int) e["n"], v);
     else if (t == "sel") proc.sel = juce::jlimit (0, NT - 1, k);
     else if (t == "rec") proc.rec = (int) e["on"] != 0;
+    else if (t == "lay") { if (const auto* a = e["x"].getArray(); a && a->size() == NT) { for (int j = 0; j < NT; ++j) tx[(size_t) j] = (float) (double) (*a)[j]; tw = (float) (double) e["w"]; placeTiles(); } }
     else if (t == "go") proc.go = true;
     else if (t == "all") { proc.load (e["a"], true); proc.meta = e["m"].toString(); for (size_t j = 0; j < NGP; ++j) gs[j] = proc.g[j].load(); for (size_t a = 0; a < NT; ++a) for (size_t j = 0; j < NTP; ++j) ts[a][j] = proc.t[a][j].load(); }
     else if (t == "meta") proc.meta = e["m"].toString();
@@ -61,6 +79,7 @@ void ObertonEditor::sendAll (bool keep)
 }
 void ObertonEditor::timerCallback()
 {
+    if (++tick % 8 == 0) for (int k = 0; k < NT; ++k) tiles[k]->setReady (proc.hasSteps (k));
     if (! ready) return; if (version != proc.version.load()) { sendAll (true); return; }
     auto* o = new juce::DynamicObject(); const juce::var msg (o); juce::Array<juce::var> m, s, g, t, r; for (auto& x : proc.meter) m.add (x.load()); for (auto& x : proc.scope) s.add (juce::roundToInt (x.load() * 1000) * .001);
     for (int i = 0; i < NGP; ++i) if (const float v = proc.g[(size_t) i].load(); ! juce::approximatelyEqual (v, gs[(size_t) i])) { gs[(size_t) i] = v; juce::Array<juce::var> q; q.add (i); q.add (v); g.add (juce::var (q)); }

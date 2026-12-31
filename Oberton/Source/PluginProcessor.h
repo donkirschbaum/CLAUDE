@@ -67,6 +67,9 @@ public:
     std::array<std::atomic<float>, ob::NMET> meter {}; std::array<std::atomic<float>, ob::NSCOPE> scope {};
     void uiNote (int track, int n, float v);
     std::vector<ob::Rec> takeRec();
+    bool hasSteps (int track) const;                                    // im gewählten Pattern oder in der Kette
+    bool renderTrack (int track, juce::AudioBuffer<float>&, double& rate, double& bpm) const;
+    juce::File exportTrack (int track) const;                           // nahtloser Loop als WAV in Musik/OBERTON
 
 private:
     ob::Engine engine; ob::PTrack pat[ob::NPAT][ob::NT]; std::vector<int> chain; bool dirty[ob::NPAT][ob::NT] {}, chainDirty = true; std::atomic<bool> any { true }; mutable juce::SpinLock lock;
