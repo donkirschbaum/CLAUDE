@@ -1,0 +1,137 @@
+name: Build SANDBANK (macOS + Windows)
+
+on:
+  push:
+    paths:
+      - 'Sandbank/**'
+      - '.github/workflows/build-sandbank.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15-intel   # Apple-Silicon-Runner waren mehrfach nicht verfuegbar; gebaut wird universal
+    defaults:
+      run:
+        working-directory: Sandbank
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Engine test
+        run: clang++ -std=c++17 -O3 -ffast-math -fno-finite-math-only -ISource Tests/EngineTest.cpp -o engine-test && ./engine-test
+
+      - name: "Configure (universal arm64 + x86_64)"
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DSB_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --config Release -j 4
+
+      - name: Plugin test
+        run: $(find build -name SandbankTest -type f -perm -u+x | head -1)
+
+      - name: Package (ad-hoc signed)
+        run: |
+          A="build/Sandbank_artefacts/Release"
+          D="dist/SANDBANK-macOS"
+          mkdir -p "$D"
+          cp -R "$A/VST3/SANDBANK.vst3" "$A/AU/SANDBANK.component" "$A/Standalone/SANDBANK.app" "$D/"
+          codesign --force --deep -s - "$D/SANDBANK.vst3" "$D/SANDBANK.component" "$D/SANDBANK.app"
+          cp packaging/Install.command INSTALL.txt "$D/"
+          chmod +x "$D/Install.command"
+          lipo -info "$D/SANDBANK.vst3/Contents/MacOS/SANDBANK"
+          cp Web/index.html SANDBANK-Web.html
+          cp Web/index.html "$D/SANDBANK-Web.html"
+          cd dist && ditto -c -k --keepParent SANDBANK-macOS ../SANDBANK-macOS.zip
+
+      - name: Validate VST3 (pluginval)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/pluginval.zip" https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          ditto -x -k "$RUNNER_TEMP/pluginval.zip" "$RUNNER_TEMP"
+          "$RUNNER_TEMP/pluginval.app/Contents/MacOS/pluginval" --strictness-level 6 --validate-in-process --validate "$PWD/dist/SANDBANK-macOS/SANDBANK.vst3"
+
+      - name: Validate Audio Unit (auval)
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "dist/SANDBANK-macOS/SANDBANK.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 2
+          auval -v aumu Sbnk Dnkb
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SANDBANK-macOS
+          path: |
+            Sandbank/SANDBANK-macOS.zip
+            Sandbank/SANDBANK-Web.html
+
+  windows:
+    runs-on: windows-2022
+    defaults:
+      run:
+        working-directory: Sandbank
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: WebView2 SDK
+        run: nuget install Microsoft.Web.WebView2 -Version 1.0.2903.40 -OutputDirectory packages
+
+      - name: Configure
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64 -DSB_TESTS=ON -DJUCE_WEBVIEW2_PACKAGE_LOCATION="$(cygpath -m "$PWD/packages")"
+
+      - name: Build
+        run: cmake --build build --config Release -j 4
+
+      - name: Engine test
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          cl /nologo /std:c++17 /O2 /EHsc /utf-8 /ISource Tests\EngineTest.cpp /Fe:engine-test.exe
+          engine-test.exe
+
+      - name: Plugin test (mit Fenster und WebView2)
+        timeout-minutes: 5
+        run: build/SandbankTest_artefacts/Release/SandbankTest.exe fenster
+
+      - name: Package
+        run: |
+          A="build/Sandbank_artefacts/Release"
+          D="dist/SANDBANK-Windows"
+          mkdir -p "$D"
+          cp -R "$A/VST3/SANDBANK.vst3" "$A/Standalone/SANDBANK.exe" packaging/Install.bat "$D/"
+          cp packaging/INSTALL-Windows.txt "$D/INSTALL.txt"
+          cp Web/index.html "$D/SANDBANK-Web.html"
+          unix2dos "$D/Install.bat" "$D/INSTALL.txt"
+          cd dist && 7z a -tzip ../SANDBANK-Windows.zip SANDBANK-Windows
+
+      - name: Validate VST3 (pluginval)
+        timeout-minutes: 10
+        run: |
+          curl -fsSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
+          7z x -y pluginval.zip
+          ./pluginval.exe --strictness-level 6 --validate-in-process --validate "$(cygpath -w "$PWD/dist/SANDBANK-Windows/SANDBANK.vst3")"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SANDBANK-Windows
+          path: Sandbank/SANDBANK-Windows.zip
+
+  release:
+    needs: [build, windows]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+
+      - name: Publish as release "sandbank-latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir SANDBANK && unzip -q SANDBANK-macOS.zip -d SANDBANK && unzip -q SANDBANK-Windows.zip -d SANDBANK && cp SANDBANK-Web.html SANDBANK/ && zip -qry SANDBANK-All.zip SANDBANK
+          gh release delete sandbank-latest --yes --cleanup-tag || true
+          gh release create sandbank-latest SANDBANK-All.zip SANDBANK-macOS.zip SANDBANK-Windows.zip SANDBANK-Web.html --latest=false --title "SANDBANK – neuester Build" --notes "Vierstimmiger Wavetable-/FM-Synthesizer mit animierter 12-Band-Filterbank, 15-Spur-Sequencer und 2048 Presets. SANDBANK-macOS.zip: VST3 + AU + Standalone (Apple Silicon und Intel) und die Browser-Version. SANDBANK-Windows.zip: VST3 + Standalone (64 Bit) und die Browser-Version. SANDBANK-Web.html: nur die Browser-Version. SANDBANK-All.zip: alles zusammen. Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: siehe INSTALL.txt im ZIP." --target "$GITHUB_SHA"

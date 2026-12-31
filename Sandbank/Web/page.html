@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Sandbank</title>
+<meta name="claude:search" content="Sandbank is a playable software synthesizer in the browser: a four-voice wavetable and FM oscillator feeding a fixed twelve-band filter bank, a 15-track step sequencer, arpeggiator, two LFOs and effects, with 2048 presets. It looks like a nautical chart in sand, shallow blue and magenta. Also: filter bank synth, VST instrument, groovebox.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Asap;font-weight:500;src:url(data:font/woff2;base64,%%F1%%)}
+@font-face{font-family:Asap;font-weight:700;src:url(data:font/woff2;base64,%%F2%%)}
+:root{--land:#f3d583;--land2:#e6c063;--shoal:#abd9e8;--shoal2:#86c3d8;--paper:#fffdf5;--ink:#10222f;--mag:#b3106c;--deep:#12506f;--soft:#3c5361}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--land);color:var(--ink);color-scheme:light;font:500 16px/1.3 Asap,"Arial Narrow",sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+button,select,input{font:inherit;color:inherit;border:0;border-radius:4px;background:var(--paper);height:44px;padding:0 13px;cursor:pointer}
+input{border:2px solid var(--ink);cursor:text}select{padding:0 8px;width:100%}button{user-select:none;-webkit-user-select:none;touch-action:manipulation;white-space:nowrap}
+button:active{filter:brightness(.92)}button[aria-pressed=true]{background:var(--mag);color:#fff}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--mag);outline-offset:2px}h1,h2{margin:0;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:12px 20px;max-width:1480px;margin:auto}
+h1{font-size:34px;line-height:1;letter-spacing:-.01em}
+#name{display:flex;flex:1 1 300px;background:var(--ink);color:#fff;border-radius:4px;overflow:hidden}
+#name button{background:none;color:#fff;height:52px}#pn{flex:1;text-align:left;line-height:1.15;overflow:hidden}#pn b{display:block;font-size:20px;overflow:hidden;text-overflow:ellipsis}#pn span{color:var(--shoal);font-size:14px}
+header>button{height:52px}#rand{background:var(--deep);color:#fff;font-weight:700}#play{font-weight:700;min-width:74px}
+.row{display:flex;align-items:center;gap:8px}header .knob{display:grid;grid-template-columns:46px auto;text-align:left;column-gap:6px;width:112px}header .knob svg{grid-row:1/3;width:46px;height:46px}header .knob b{align-self:end}header .knob span{align-self:start}
+</style>
+<header><h1>SANDBANK</h1>
+<div id="name"><button id="prev" aria-label="Previous preset">&#9664;</button><button id="pn" aria-label="Open preset list"><b></b><span></span></button><button id="fav" aria-label="Favorite">&#9734;</button><button id="next" aria-label="Next preset">&#9654;</button></div>
+<div class="row" id="master"></div>
+<button id="rand">Random</button><button id="play">Play</button><button id="host" aria-pressed="false">Host</button><button id="audio">Save audio</button><button id="undo" disabled>Undo</button><button id="save">Save</button></header>
+<style>
+main{max-width:1480px;margin:auto;padding:0 20px 10px;display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:10px}
+section{background:var(--shoal);border-radius:6px;padding:10px 12px 12px}section>h2,.head h2{font-size:20px;line-height:1.1}.head{display:flex;align-items:center;gap:8px;margin-bottom:8px;min-height:36px}.head h2{flex:1}
+.dice{width:40px;height:36px;padding:0;display:grid;place-items:center;background:var(--shoal2)}.dice svg{width:20px}
+.knobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px 2px}
+.knob{text-align:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:ns-resize;line-height:1.15;border-radius:4px}.knob svg{width:54px;height:54px;display:block;margin:0 auto 2px}.knob b{display:block;font-size:15px;font-weight:700}.knob span{font-size:14px;color:var(--soft);white-space:nowrap}
+.pick{display:block;font-size:14px;font-weight:700}.pick select{margin-top:2px;font-weight:500;font-size:16px}.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px;margin-bottom:10px}
+canvas{display:block;width:100%;border-radius:4px;touch-action:none}
+#bank{grid-column:1/-1;background:none;padding:0;display:grid;grid-template-columns:minmax(0,1fr) 262px;gap:10px}#bank>div{background:var(--shoal);border-radius:6px;padding:10px 12px}#bc{height:330px;cursor:ns-resize;border-radius:0}#bank .knobs{grid-template-columns:1fr 1fr;gap:12px 4px}#bank .big svg{width:84px;height:84px}
+#osc{grid-column:span 8}#env{grid-column:span 6}#lfo1,#lfo2{grid-column:span 5}#osc canvas{height:84px;margin-bottom:8px}#env canvas,#lfo1 canvas,#lfo2 canvas{height:64px;margin-bottom:8px}
+#osc .picks{grid-template-columns:1.3fr 1fr 1.4fr .7fr}#mix{border-top:2px solid var(--shoal2);margin-top:10px;padding-top:10px}
+</style>
+<main>
+<section id="bank"><div><div class="head"><h2>Filter bank</h2><button class="dice" data-dice="bank" aria-label="Randomize filter bank"></button></div><canvas id="bc" aria-label="Twelve band levels. Drag a band up or down, drag the marker on top to move the cutoff."></canvas></div><div id="bk"></div></section>
+<section id="osc"><div class="head"><h2>Oscillator</h2><button class="dice" data-dice="osc" aria-label="Randomize oscillator"></button></div><canvas id="wc"></canvas><div class="picks"></div><div class="knobs"></div>
+<div id="mix"><div class="knobs"></div><div class="row" id="inrow" style="margin-top:8px"><button id="loadin">Load audio file</button><span id="inname" style="font-size:14px;overflow:hidden;text-overflow:ellipsis">Feeds &ldquo;Audio in&rdquo;</span><input type="file" id="infile" accept="audio/*" hidden></div></div></section>
+<section id="env"><div class="head"><h2>Envelope</h2><button class="dice" data-dice="env" aria-label="Randomize envelope"></button></div><canvas id="ec"></canvas><div class="knobs"></div></section>
+<section id="lfo1"><div class="head"><h2>LFO 1</h2><button class="dice" data-dice="lfo1" aria-label="Randomize LFO 1"></button></div><canvas id="l1c"></canvas><div class="picks"></div><div class="knobs"></div></section>
+<section id="lfo2"><div class="head"><h2>LFO 2</h2><button class="dice" data-dice="lfo2" aria-label="Randomize LFO 2"></button></div><canvas id="l2c"></canvas><div class="picks"></div><div class="knobs"></div></section>
+<style>
+#seq{grid-column:span 16}#right{grid-column:span 8;display:grid;gap:10px;align-content:stretch;grid-template-rows:auto 1fr}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}.tools button,.tools select{height:38px;padding:0 11px}.tools select{width:auto;font-size:16px}.seg{display:inline-flex}.seg button{border-radius:0}.seg button:first-child{border-radius:4px 0 0 4px}.seg button:last-child{border-radius:0 4px 4px 0}.lab{font-size:14px;font-weight:700}
+#grid{display:grid;grid-template-columns:92px minmax(0,1fr);margin-bottom:10px}#rows button{display:block;width:100%;height:27px;padding:0 6px;text-align:left;background:none;border-radius:3px 0 0 3px;font-size:15px}#rows button[aria-pressed=true]{background:var(--ink);color:#fff}#rows button.off{opacity:.4;text-decoration:line-through}#gc{height:405px;border-radius:0;touch-action:pan-y;cursor:pointer}
+#note{background:var(--paper);border-radius:4px;padding:6px 8px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}#note[hidden]{display:none}#note button{background:var(--shoal);height:38px}#note button[aria-pressed=true]{background:var(--mag)}
+#seq>.knobs,#seq>.picks{margin-top:4px}
+</style>
+<section id="seq"><div class="head"><h2>Steps</h2><button class="dice" data-dice="seq" aria-label="Randomize steps"></button></div>
+<div class="tools"><span class="seg" id="pages"></span><span class="seg" id="ink"></span><span class="lab" id="tn"></span><button id="ton">On</button><select id="tlen" aria-label="Track length"></select><select id="trate" aria-label="Step rate"></select><button id="sl" aria-label="Shift left">&#9664;</button><button id="sr" aria-label="Shift right">&#9654;</button><button id="tc">Clear track</button></div>
+<div id="note" hidden></div>
+<div id="grid"><div id="rows"></div><canvas id="gc" aria-label="Step grid: tap or drag to set steps"></canvas></div><div class="picks"></div><div class="knobs"></div></section>
+<div id="right"><section id="arp"><div class="head"><h2>Arpeggiator</h2><button class="dice" data-dice="arp" aria-label="Randomize arpeggiator"></button></div><div class="picks"></div><div class="knobs"></div></section>
+<section id="fx"><div class="head"><h2>Effects</h2><button class="dice" data-dice="fx" aria-label="Randomize effects"></button></div><div class="picks"></div><div class="knobs"></div></section></div>
+</main>
+<style>
+#kb{max-width:1480px;margin:auto;padding:0 20px;display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px}#kb .oct{display:grid;gap:6px}#kb .oct button{height:auto;padding:0;font-size:22px}
+#keys{position:relative;height:132px;touch-action:none;user-select:none;-webkit-user-select:none;display:flex}#keys .w{flex:1;background:var(--paper);border:1.5px solid var(--ink);border-left-width:0;border-radius:0 0 4px 4px;display:grid;align-items:end;justify-content:center;font-size:13px;padding-bottom:4px}#keys .w:first-child{border-left-width:1.5px}#keys .b{position:absolute;top:0;height:60%;background:var(--ink);border-radius:0 0 3px 3px}#keys .on{background:var(--mag)!important;color:#fff}#keys .set{background:var(--shoal2)}#keys .b.set{background:var(--deep)}
+footer{max-width:1480px;margin:auto;padding:10px 20px 18px;font-size:14px;color:var(--ink)}
+dialog{border:0;border-radius:6px;padding:0;width:min(1100px,96vw);height:min(760px,92vh);background:var(--land);color:var(--ink);overflow:hidden}dialog[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr)}dialog::backdrop{background:#10222fcc}
+.dh{display:flex;gap:8px;padding:12px}.dh input{flex:1}#cats{display:flex;gap:6px;overflow-x:auto;padding:0 12px 10px}#cats button{flex:none}#list{overflow-y:auto;padding:0 12px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px;align-content:start}#list button{text-align:left;overflow:hidden;text-overflow:ellipsis;background:var(--shoal)}#list button[aria-current]{background:var(--ink);color:#fff}#list p{grid-column:1/-1}
+#say{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:4px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:92vw}#say.on{opacity:1}
+@media(max-width:1180px){#osc,#env{grid-column:span 12}#lfo1,#lfo2{grid-column:span 12}#seq,#right{grid-column:1/-1}#right{grid-template-columns:1fr 1fr;grid-template-rows:auto}}
+@media(max-width:720px){header,main,#kb,footer{padding-inline:10px}h1{font-size:28px;flex:1}#name{order:3;flex-basis:100%}header>button{order:4;flex:1 1 auto;height:46px;padding:0 9px}#master{order:2}header .knob{width:92px;grid-template-columns:40px auto}header .knob svg{width:40px;height:40px}#bank{grid-template-columns:minmax(0,1fr)}#bc{height:270px}#bank .knobs{grid-template-columns:repeat(auto-fill,minmax(90px,1fr))}#bank .big svg{width:54px;height:54px}#osc,#env,#lfo1,#lfo2{grid-column:1/-1}#right{grid-template-columns:minmax(0,1fr)}#grid{grid-template-columns:66px minmax(0,1fr)}#rows button{font-size:14px;padding:0 3px}section{padding-inline:10px}#kb{position:sticky;bottom:0;background:var(--land);padding-block:6px;z-index:2}#keys{height:108px}}
+</style>
+<div id="kb"><div class="oct"><button id="up" aria-label="Octave up">+</button><button id="dn" aria-label="Octave down">&minus;</button></div><div id="keys"></div></div>
+<footer>Drag knobs up or down, double-click to reset, hold Shift for fine moves. Keys A to K play notes, Z and X change the octave, Space plays, R randomizes.</footer>
+<dialog id="lib" aria-label="Presets"><div class="dh"><input id="q" type="search" placeholder="Search presets" aria-label="Search presets" autocomplete="off"><button id="close">Close</button></div><div id="cats"></div><div id="list"></div></dialog>
+<dialog id="sv" aria-label="Save preset" style="height:auto;width:min(460px,92vw)"><form class="dh" id="sf"><input id="sn" aria-label="Preset name" maxlength="40" autocomplete="off"><button>Save</button></form></dialog>
+<div id="say" role="status"></div>
+<script>/*CORE*/</script>
+<script>/*GEN*/</script>
+<script>const BANK=/*BANK*/;const WASM="/*WASM*/";</script>
+<script>/*APP*/</script>
+</body></html>

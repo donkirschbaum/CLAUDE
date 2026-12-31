@@ -1,0 +1,51 @@
+SANDBANK - Installation on Windows (10/11, 64-bit)
+==================================================
+
+1. Extract the whole zip first (right-click > Extract All).
+2. Double-click Install.bat and confirm the admin prompt. It copies
+   SANDBANK.vst3 to C:\Program Files\Common Files\VST3. You can also copy the
+   SANDBANK.vst3 folder there yourself.
+   The files are not code-signed. If SmartScreen appears: More info > Run anyway.
+3. Rescan plug-ins in your DAW. In Ableton Live:
+   Settings > Plug-Ins > turn on VST3 system folders > Rescan.
+4. Drag SANDBANK onto a MIDI track (vendor: donkirschbaum).
+
+Without a DAW: start SANDBANK.exe.
+
+Window stays empty? Install the Microsoft Edge WebView2 Runtime (already part of
+Windows 11 and most Windows 10 systems):
+https://developer.microsoft.com/microsoft-edge/webview2/
+
+In the browser: double-click SANDBANK-Web.html, then press Play.
+
+Controls
+--------
+Filter bank       drag the 12 bands up or down. Drag the red marker on top to move
+                  the cutoff. Filter type blends through 8 shapes. "Filter / Steps"
+                  sets who opens the bands: the filter shape, the step tracks or both.
+Steps             15 tracks: notes, audio in, noise and the 12 bands. Tap a cell to
+                  set it, drag to paint. Pick a track name to change its length
+                  (1 to 64 steps) and rate, or to shift or clear it. Tap a cell in the
+                  Notes row, then press keys to write up to 4 notes into that step.
+Keys start steps  the band tracks run while you hold a key, without pressing Play
+Note track        Off = keys always play notes; With Play = the note track plays while
+                  Play is on and keys transpose it; Play + keys = one key is enough
+Random            new sound with matching steps (key R). If you picked a category in
+                  the preset list, Random stays in that category.
+Small dice        randomizes only that section
+Preset name       opens the list: 2048 presets in 16 categories, search, favorites
+BPM, Tune         stay as they are when you change presets or press Random
+Save, Undo        Save keeps the sound in the User list; Undo is Ctrl/Cmd + Z
+Knobs             drag up or down; Shift = fine; double-click = default
+Audio in          browser: "Load audio file" loops a file through the filter bank.
+                  Plug-in: route a track to the SANDBANK side-chain input, then turn
+                  up "Audio in".
+Audio to DAW      plug-in: drag the blue bar at the bottom onto a track (1 to 16 bars).
+                  Files are kept in Music/SANDBANK. Browser: "Save audio" saves a WAV.
+
+In the DAW
+----------
+Host              press it to follow the DAW: tempo, start, stop and position. With it
+                  off, the BPM knob sets the tempo.
+MIDI              notes, pitch bend (2 semitones), mod wheel (= Color)
+Automation        every knob and menu. Step patterns are saved with the project.
