@@ -55,3 +55,4 @@ GPL v3.0 – siehe `LICENSE`. Werksdaten aus der Shruthi-1-Firmware von Émilie 
 - [`Kabelbaum/`](Kabelbaum/) – **KABELBAUM**, modulares Rack im West-Coast-Stil mit 18 Modulen, 528 fertig verkabelten Presets in 27 Genres und Zufallsracks (AU/VST3 und Browser-Version, Release `kabelbaum-latest`)
 - [`Hundertwerk/`](Hundertwerk/) – **HUNDERTWERK**, modulares Rack nur mit Modulen nach Art der 100er-Serie: 28 Module, 192 fertig verkabelte Presets in sechs Stilen, RANDOM, HOST-Sync, Audio- und MIDI-Export (AU/VST3 und Browser-Version, Release `hundertwerk-latest`)
 - [`Eigensinn/`](Eigensinn/) – **EIGENSINN**, West-Coast-Synth mit Komplexoszillator, Low Pass Gate, Cycler und Sequenz, 2048 Presets, Master Random und Random je Sektion (AU/VST3 und Browser-Version, Release `eigensinn-latest`)
+- [`Gezeiten/`](Gezeiten/) – **GEZEITEN**, Stereo-Filter-Effekt mit Step-Sequencer, zwei Multimode-Filtern, Rückkopplung und 15 Effekten, 256 Presets (AU/VST3, Release `gezeiten-latest`)

@@ -1,0 +1,34 @@
+GEZEITEN - Installation unter Windows (10/11, 64 Bit)
+=====================================================
+
+1. ZIP komplett entpacken (Rechtsklick > Alle extrahieren).
+2. Doppelklick auf Install.bat und die Adminabfrage bestätigen.
+   Das kopiert GEZEITEN.vst3 nach C:\Program Files\Common Files\VST3.
+   Meldet sich SmartScreen: Weitere Informationen > Trotzdem ausführen.
+   Das Plugin ist nicht signiert.
+3. DAW neu starten und Plugins neu suchen lassen.
+4. GEZEITEN als Audio-Effekt auf eine Spur ziehen (Hersteller: donkirschbaum).
+
+Bedienung
+---------
+Kurvenfeld        Punkte A und B ziehen: links/rechts Cutoff, hoch/runter Resonanz
+Regler            hoch/runter ziehen, Shift = fein, Doppelklick = Grundwert
+Verschaltung      Stereo (A links, B rechts), seriell, parallel, mit Rückkopplung
+Rückkopplung      führt den Ausgang samt Effekt zurück in den Filter.
+                  Vorsichtig aufdrehen, das kann laut werden.
+Sequencer         Spur links wählen, Steps mit der Maus malen, Rechtsklick = Null
+Gate-Spur         löst die Hüllkurven aus. Hörbar, sobald "Hüllkurve" im Filter
+                  oder "Tiefe" beim VCA aufgedreht ist.
+Pad               moduliert die Ziele X und Y. Mit "Aufnahme" landet die Bewegung
+                  in den Steps (nur Cutoff, Güte und Resonanz).
+Würfel            würfelt nur diesen Bereich, "Zufall" den ganzen Klang
+Speichern         legt eigene Presets in Dokumente/GEZEITEN Presets ab
+
+MIDI
+----
+Noten lösen die Hüllkurven aus; "Tonfolge" lässt den Cutoff der Note folgen.
+Die Presets unter "Spielbar (MIDI)" klingen nur, wenn Noten ankommen.
+Ableton Live: MIDI-Spur anlegen, "MIDI To" auf die Spur mit GEZEITEN stellen,
+darunter GEZEITEN wählen, Monitor auf "In".
+Logic Pro: GEZEITEN als "MIDI-gesteuerter Effekt" auf einer Instrument-Spur laden
+und oben im Plugin-Fenster unter Side Chain die Audioquelle wählen.

@@ -1,0 +1,114 @@
+name: Build GEZEITEN (macOS + Windows)
+
+on:
+  push:
+    paths:
+      - 'Gezeiten/**'
+      - '.github/workflows/build-gezeiten.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gezeiten-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    runs-on: macos-15-intel   # gebaut wird universal (arm64 + x86_64)
+    defaults:
+      run:
+        working-directory: Gezeiten
+    steps:
+      - uses: actions/checkout@v4
+      - name: Engine test
+        run: clang++ -std=c++17 -O3 -ISource Tests/EngineTest.cpp -o engine-test && ./engine-test
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DGZ_TESTS=ON
+      - name: Build
+        run: cmake --build build --config Release -j 4
+      - name: Plugin test
+        run: $(find build -name GezeitenTest -type f -perm -u+x | head -1)
+      - name: Package (ad-hoc signiert)
+        run: |
+          A="build/Gezeiten_artefacts/Release"
+          D="dist/GEZEITEN-macOS"
+          mkdir -p "$D"
+          cp -R "$A/VST3/GEZEITEN.vst3" "$A/AU/GEZEITEN.component" "$A/Standalone/GEZEITEN.app" "$D/"
+          codesign --force --deep -s - "$D/GEZEITEN.vst3" "$D/GEZEITEN.component" "$D/GEZEITEN.app"
+          cp packaging/Install.command INSTALLIEREN.txt "$D/"
+          chmod +x "$D/Install.command"
+          lipo "$D/GEZEITEN.vst3/Contents/MacOS/GEZEITEN" -verify_arch arm64 x86_64
+          cd dist && ditto -c -k --keepParent GEZEITEN-macOS ../GEZEITEN-macOS.zip
+      - name: Validate VST3 (pluginval)
+        timeout-minutes: 15
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/pluginval.zip" https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          ditto -x -k "$RUNNER_TEMP/pluginval.zip" "$RUNNER_TEMP"
+          "$RUNNER_TEMP/pluginval.app/Contents/MacOS/pluginval" --strictness-level 6 --validate-in-process --validate "$PWD/dist/GEZEITEN-macOS/GEZEITEN.vst3"
+      - name: Validate Audio Unit (auval)
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R dist/GEZEITEN-macOS/GEZEITEN.component ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 2
+          auval -v aumf Gzet Dnkb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GEZEITEN-macOS
+          path: Gezeiten/GEZEITEN-macOS.zip
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-2022
+    defaults:
+      run:
+        working-directory: Gezeiten
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64 -DGZ_TESTS=ON
+      - name: Build
+        run: cmake --build build --config Release -j 4
+      - name: Plugin test
+        timeout-minutes: 5
+        run: build/GezeitenTest_artefacts/Release/GezeitenTest.exe
+      - name: Package
+        run: |
+          A="build/Gezeiten_artefacts/Release"
+          D="dist/GEZEITEN-Windows"
+          mkdir -p "$D"
+          cp -R "$A/VST3/GEZEITEN.vst3" "$A/Standalone/GEZEITEN.exe" packaging/Install.bat "$D/"
+          cp packaging/INSTALLIEREN-Windows.txt "$D/INSTALLIEREN.txt"
+          unix2dos "$D/Install.bat" "$D/INSTALLIEREN.txt"
+          cd dist && 7z a -tzip ../GEZEITEN-Windows.zip GEZEITEN-Windows
+      - name: Validate VST3 (pluginval)
+        timeout-minutes: 15
+        run: |
+          curl -fsSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
+          7z x -y pluginval.zip
+          ./pluginval.exe --strictness-level 6 --validate-in-process --validate "$(cygpath -w "$PWD/dist/GEZEITEN-Windows/GEZEITEN.vst3")"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GEZEITEN-Windows
+          path: Gezeiten/GEZEITEN-Windows.zip
+          if-no-files-found: error
+
+  release:
+    needs: [mac, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Release "gezeiten-latest" anlegen oder aktualisieren
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          NOTES="Stereo-Filter-Effekt mit Step-Sequencer: zwei Multimode-Filter, 5 Verschaltungen, 15 Effekte, 32 Steps, 256 Presets. GEZEITEN-macOS.zip: VST3 + AU + Standalone (Apple Silicon und Intel). GEZEITEN-Windows.zip: VST3 + Standalone (64 Bit). Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: siehe INSTALLIEREN.txt im ZIP."
+          gh release view gezeiten-latest >/dev/null 2>&1 || gh release create gezeiten-latest --latest=false --target "$GITHUB_SHA" --title "GEZEITEN – neuester Build" --notes "$NOTES"
+          gh release edit gezeiten-latest --notes "$NOTES"
+          gh release upload gezeiten-latest GEZEITEN-macOS.zip GEZEITEN-Windows.zip --clobber
