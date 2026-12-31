@@ -27,7 +27,7 @@ function make(genre, seed) {
   const deg = [...Array(25).keys()].map(i => i - 12).filter(n => SC[si] >> ((n % 12 + 12) % 12) & 1);
   const mix = { v: {}, in: [] }, names = {}, kind = {}; const send = (c, a, b) => { mix.v[64 + c] = a; mix.v[80 + c] = b; };
   const src = m => { for (let i = 0; i < 6; i++) { const q = M[m - 1]; const port = { Duck: 0, 'VCA-1': 1, Clouds: 6, VCF: 3, Ripples: 3 }[q.m]; if (port === undefined) return q; const c = C.find(x => x[3] === m && x[4] === port); if (!c) return q; m = c[1]; } return M[m - 1]; };
-  const ch = (c, name, m, o, lv, pan = 0, a = 0, b = 0, o2) => { const q = src(m); kind[c] = name.split(' ')[0] + '/' + q.m + (q.s && q.s.model !== undefined ? q.s.model : '') + (q.m === 'Perc' ? q.v[0] : ''); lv = Math.min(2, lv * 10 ** ((TRIM[kind[c]] || 0) / 40)); mix.in.push([m, o, c]); if (o2 !== undefined) mix.in.push([m, o2, 16 + c]); mix.v[c] = lv; if (pan) mix.v[16 + c] = pan; send(c, a, b); names[c] = name; };
+  const ch = (c, name, m, o, lv, pan = 0, a = 0, b = 0, o2) => { const q = src(m); kind[c] = name.split(' ')[0] + '/' + q.m + (q.s && q.s.model !== undefined ? q.s.model : '') + (q.m === 'Perc' ? q.v[0] : ''); lv = Math.min(2, lv * 10 ** ((TRIM[kind[c]] || 0) / 40)); mix.in.push([m, o, c]); mix.v[c] = lv; if (pan) mix.v[16 + c] = pan; send(c, a, b); names[c] = name; };
   const steps = (v, row, str, p = 0) => { for (let i = 0; i < 16; i++) { let c = str[i]; let x = c === 'X' ? 3 : c === 'x' ? 2 : c === 'o' ? 1 : 0; if (x && x < 3 && chance(p)) x = 1; if (x) v[row * 16 + i] = x; } };
   add(S, 'Transport', { 0: swing });
   /* ---- drums ---- */
@@ -99,10 +99,16 @@ function make(genre, seed) {
   const dub = ['Dub', 'Dub Techno', 'Dub House', 'Ambient', 'Benjolin', 'FX and Noise', 'Drone', 'Dubstep'].includes(genre), slow = bpm < 100;
   const echo = add(S, 'Echo', { 0: slow ? 2 : pick([4, 4, 5]), 1: slow ? 4 : pick([5, 4, 3]), 2: dub ? r(.6, .78) : r(.3, .55), 3: r(160, 380), 4: dub ? r(1500, 3200) : r(2500, 6000), 5: r(.2, .6), 6: r(.05, .4), 7: 1 });
   let rev, ro = [0, 1], ri2 = [0, 1]; if (chance(.4)) rev = add('Valley', 'Plateau', { 0: 0, 1: 1, 3: 8, 4: 8.5, 5: r(.3, .7), 7: dub ? r(.65, .85) : r(.4, .65), 8: r(5, 8), 9: 8, 12: 1 }); else if (chance(.2)) { rev = add('Befaco', 'SpringReverb', { 0: 1, 1: .8, 2: 0, 3: .5 }); ro = [1, 1]; ri2 = [2, 3]; } else rev = add(S, 'Room', { 0: r(.7, 1.6), 1: dub ? r(3, 7) : r(1, 2.8), 2: r(2500, 7000), 3: r(160, 350), 4: 1 });
-  const v = { ...mix.v, 96: .8, 99: kk === 'none' ? .1 : r(.2, .45) }; v[14] = .72; v[15] = .66; names[14] = 'Echo'; names[15] = 'Reverb';
-  const mx = add(S, 'Mix16', v); mix.in.forEach(([m, o, i]) => w(m, o, mx, i)); w(mx, 0, echo, 0); w(mx, 1, echo, 1); w(echo, 0, mx, 14); w(echo, 1, mx, 30); w(mx, 2, rev, ri2[0]); w(mx, 3, rev, ri2[1]); w(rev, ro[0], mx, 15); w(rev, ro[1], mx, 31);
+  const v = { ...mix.v, 96: .8, 99: kk === 'none' ? .1 : r(.2, .45) }; 
+  /* the last four channels belong to the effects, one mono channel per side; sources that sat there move to free channels */
+  const from = [12, 13].filter(c => names[c]), free = [...Array(12).keys()].filter(c => !names[c]).reverse(); from.forEach((c, i) => { const n = free[i] ?? 12; names[n] = names[c]; delete names[c]; kind[n] = kind[c]; delete kind[c]; for (const b of [0, 16, 64, 80]) { if (v[b + c] !== undefined) v[b + n] = v[b + c]; delete v[b + c]; } mix.in.forEach(q => { if (q[2] === c) q[2] = n; }); });
+  const full = !!names[12]; [full ? 0 : ['Echo L', .72, -1], full ? ['Echo', .72, 0] : ['Echo R', .72, 1], ['Reverb L', .66, -1], ['Reverb R', .66, 1]].forEach((q, i) => { if (!q) return; const [n, l, p] = q; names[12 + i] = n; v[12 + i] = l; v[28 + i] = p; });
+  const mx = add(S, 'Mix16', v); mix.in.forEach(([m, o, i]) => w(m, o, mx, i)); w(mx, 0, echo, 0); w(mx, 1, echo, 1); if (!full) w(echo, 0, mx, 12); w(echo, 1, mx, 13); w(mx, 2, rev, ri2[0]); w(mx, 3, rev, ri2[1]); w(rev, ro[0], mx, 14); w(rev, ro[1], mx, 15);
   const nm = rng(seed * 131 + genre.length * 977); return { name: A[Math.floor(nm() * A.length)] + ' ' + B[Math.floor(nm() * B.length)], genre, bpm, modules: M, cables: C, names, kind };
 }
-return { make, genres: Object.keys(G) };
+/* the tempo control of a module with its own clock: [parameter, base, factor, offset], bpm = base ** value * factor + offset */
+const TEMPO = { 'DrummerFromAnotherModule/DrummerFromAnotherModule': [11, 1000, 10.5, 0], 'CatroModulo/CatroModulo_CM-4': [0, 0, 100, -.002], 'GoodSheperd/Stable16': [0, 2, 60, 0], 'GoodSheperd/SEQ3st': [0, 2, 60, 0], 'LifeFormModular/TimeDiktat': [0, 2, 60, 0], 'LifeFormModular/BurstIntegrator': [12, 2, 60, 0], 'Bidoo/bordL': [0, 2, 60, 0], 'Bidoo/dTrOY': [0, 2, 60, 0], 'CountModula/BinarySequencer': [7, 2, 60, 0] };
+const tempo = d => { const k = TEMPO[d.p + '/' + d.m]; if (k) return k; const i = d.q.findIndex(q => q && q[4] < 2 && (/bpm|beats per minute/i.test(q[5] || '') || /^(bpm|beats per minute|clock tempo)$/i.test(q[0]) || /^clock's bpm hint/i.test(q[0]))), q = d.q[i]; return q ? typeof q[6] === 'number' ? [i, q[6], q[7], q[8]] : [i, 0, 1, 0] : undefined; };
+return { make, tempo, genres: Object.keys(G) };
 })();
 if (typeof module !== 'undefined') module.exports = Gen;

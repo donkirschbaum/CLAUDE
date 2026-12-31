@@ -30,6 +30,7 @@ SAM_API void sam_action(void*, int id, int what); /* 0 reset 1 randomize 2 bypas
 SAM_API const char* sam_state(void*, int id);
 SAM_API void sam_setstate(void*, int id, const char* json);
 SAM_API void sam_transport(void*, float bpm, int playing, double ppq); /* ppq < 0: free running */
+SAM_API void sam_tempo(void*, int id, int p, double base, double mul, double off); /* parameter p follows the tempo: bpm = base^v * mul + off, base 0: v * mul + off; p < 0 sets it free */
 SAM_API void sam_midi(void*, int status, int d1, int d2);
 SAM_API void sam_process(void*, float** out, int frames);
 SAM_API float* sam_buffer(void*);                 /* SAM_CH * 128 floats, used by the browser */

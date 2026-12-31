@@ -8,11 +8,12 @@ Modulares Rack mit über 1500 Open-Source-Modulen: Mutable Instruments samt Para
 
 - **Start mit leerem Rack**, darin nur der Mixer als Ausgang
 - **Presets in 37 Genres**, 592 Stück, fertig verkabelt: Deep House, House, Tribal, Minimal, Rominimal, Techno, Dub Techno, Dub, Experimental, Benjolin, Percussion, Polyrhythm, FX and Noise und weitere. RANDOM baut im gewählten Genre ein neues Rack
-- **Mixer 16** als letztes Modul jedes Presets: 16 Stereokanäle mit Mute, Solo, Pan und zwei Sends
+- **Mixer 16** als letztes Modul jedes Presets: 16 Mono-Kanäle mit Pan, Mute, Solo und zwei Sends
 - **Modulfenster:** jedes Modul in voller Größe, nach Typ, Hersteller oder Buchstabe von A bis Z, oben Favorites (Stern) und Essential (alles, was die Presets verwenden)
 - **Maßstab und Anordnung wie im Original:** Breite, Regler, Buchsen und LEDs sitzen dort, wo sie im Quellcode des Moduls stehen, gezeichnet in einem eigenen schwarzen oder weißen Design (Settings)
 - **Audio to DAW:** Länge in Steps (1 bis 1024), ein Knopf für den Mix und einer je Mixerkanal, einzeln oder gemeinsam ziehbar. 24-Bit-WAV
-- **DAW:** Tempo und Position vom Host, MIDI, 16 Makros, Level und Mute der 16 Kanäle automatisierbar, 16 zusätzliche Stereo-Ausgänge
+- **Ein Tempo für alles:** Clocks und Sequencer mit eigenem BPM-Regler folgen dem Master-Tempo oben oder dem Host, per Rechtsklick lösbar
+- **DAW:** Tempo und Position vom Host, MIDI, 16 Makros, Level und Mute der 16 Kanäle automatisierbar, 16 zusätzliche Mono-Ausgänge
 
 Bedienung und Installation: [INSTALL.txt](INSTALL.txt). Urheber und Lizenzen aller Module: [CREDITS.md](CREDITS.md).
 
