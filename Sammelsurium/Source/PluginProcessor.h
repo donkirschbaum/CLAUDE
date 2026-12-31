@@ -16,7 +16,7 @@ struct SamProcessor : juce::AudioProcessor
     void ops (const juce::var& list); juce::String patchNow(); void keep (const juce::String& s) { const juce::ScopedLock l (textLock); patch = s; }
     void setParam (int module, int p, float v); bool assign (int module, int p, float lo, float hi);
     struct Tick { juce::String json; }; juce::String tick (const juce::Array<int>& watch, const juce::Array<int>& all, bool params);
-    struct Job { juce::String patch, base; int bars = 8; juce::StringArray names; juce::Array<int> ch; }; static juce::Array<juce::File> render (const Job&, double sr, juce::String& error);
+    struct Job { juce::String patch, base; int steps = 64; juce::StringArray names; juce::Array<int> ch; }; static juce::Array<juce::File> render (const Job&, double sr, juce::String& error);
     std::atomic<bool> inner { false }, playing { false }, hasHost { false }; std::atomic<double> bpm { 122 }, ownBpm { 122 }; int editorW = 1280, editorH = 860; std::atomic<int> version { 0 }; SamApi& api = SamApi::get(); juce::Array<juce::File> lastExport;
 private:
     static BusesProperties buses(); void* h = nullptr; juce::CriticalSection lock, textLock; double sr = 48000; juce::String patch; int mixId = -1; bool hostWas = false;

@@ -11,7 +11,7 @@ HARD={'Str1ker','GATESEQ','META','SCANNER','SYNC','EightFace','EightFaceMk2','Ei
 PLUGIN_ONLY={'Bogaudio-Analyzer','Bogaudio-AnalyzerXL','Bogaudio-Ranalyzer','UniRhythm','UniversalRhythm','ShapeMaster','SickoLooper3','SickoLooper5'} # need threads or exceptions
 PAN={}
 if len(sys.argv)>4:
-    for l in open(sys.argv[4]): x=json.loads(re.sub(r'-?(nan|inf)','0',l)); PAN[(x['p'],x['m'])]=[w for w in x['w'] if w]
+    for l in open(sys.argv[4]): x=json.loads(re.sub(r'-?\b(nan|inf)\b','0',l)); PAN[(x['p'],x['m'])]=x
 NEED_FILES={'BadIdea1800','GMO','DrumPlayer','DrumPlayerMk2','DrumPlayerPlus','DrumPlayerXtra','DrumPlayerMini','KeySampler','SickoPlayer','SickoSampler','SickoSampler2','Wavetabler','SickoLooper1Exp','AdvancedSampler','SampleGrid','PLAY','LIMONADE','EMILE','CANARD','OUAIVE','CHUTE'}
 ORDER=[('Drums & percussion',{'drum','drums','percussion'}),('Synth voices',{'synth voice'}),('Granular & samplers',{'granular','sampler','recording'}),('Oscillators',{'oscillator','vco','noise'}),('Physical modeling',{'physical modeling'}),('Low pass gates & VCAs',{'low-pass gate','voltage-controlled amplifier','vca','amplifier'}),('Filters & EQ',{'filter','vcf','equalizer','eq'}),('Mixers & panning',{'mixer','panning'}),('Reverbs & delays',{'reverb','delay'}),('Distortion & wavefolders',{'distortion','waveshaper'}),('Dynamics',{'compressor','dynamics','limiter','envelope follower'}),('Effects',{'effect','chorus','flanger','phaser','ring modulator','vocoder'}),('Envelopes',{'envelope generator'}),('LFOs & functions',{'low-frequency oscillator','lfo','function generator','slew limiter'}),('Sequencers',{'sequencer','arpeggiator'}),('Clocks',{'clock generator','clock modulator','clock'}),('Random & chaos',{'random','sample and hold','s&h','sample & hold'}),('Quantizers & tuning',{'quantizer','tuner'}),('Logic & switches',{'logic','switch'}),('MIDI & external',{'midi','external','controller'})]
 OV={('Venom','BenjolinOsc'):'Synth voices',('Venom','BenjolinGatesExpander'):'Synth voices',('Venom','BenjolinVoltsExpander'):'Synth voices'}
@@ -43,19 +43,19 @@ for x in L:
         q.append(p)
     e={}
     w=PAN.get(k)
-    if w and x['p']!='Sammelsurium':
-        row=lambda a:sorted(a,key=lambda z:(round(z[3]/34),z[2]))
-        for kind,n,key,hid in(('p',len(q),'qo','hq'),('i',len(x['in']),'io','hi'),('o',len(x['out']),'oo','ho')):
-            seen=[]
-            for z in row([z for z in w if z[0]==kind]):
-                if 0<=z[1]<n and z[1] not in seen: seen.append(z[1])
-            if not seen and n and kind=='p': continue
-            if not seen and n: continue
-            h=[i for i in range(n) if i not in seen]
-            if h: e[hid]=h
-            if seen!=sorted(seen): e[key]=seen
-        la=[z[1] for z in w if z[0]=='p' and z[4]==1]
-        if la: e['la']=sorted(set(la))
+    if w and x['p']!='Sammelsurium' and w['W']>=15:
+        # where things sit on the original panel, in Rack pixels (1 HP = 15, height 380)
+        W=w['W']; z=[v for v in w['w'] if v]; n={'p':len(q),'i':len(x['in']),'o':len(x['out']),'l':x['l']}; g={}; ok=True
+        for kind in 'piol':
+            seen=set(); r=[]
+            for v in z:
+                if v[0]!=kind or not 0<=v[1]<n[kind] or v[1] in seen: continue
+                if kind!='l' and not v[7]: continue
+                if not(-5<=v[2]<=W+5 and -5<=v[3]<=385): continue
+                seen.add(v[1]); r.append([v[1],v[2],v[3],v[4] or 20,v[5] or 20,v[6]] if kind=='p' else [v[1],v[2],v[3]] if kind!='l' else [v[1],v[2],v[3],v[4],v[5],v[8]])
+            g[kind]=[y for t in r for y in t]
+            if kind in 'io' and n[kind] and not r: ok=ok and n[kind]==0 or bool(g.get('p'))
+        if g['i'] or g['o'] or g['p']: e={'W':W,'g':g}
     if x['m'] in PLUGIN_ONLY: e['po']=1
     out.append({**e,'p':x['p'],'m':x['m'],'n':nm,'b':MAKER.get(mk,mk),'t':ty,'d':ds[:140],'c':round(x['cpu'],1),'q':q,'i':x['in'],'o':x['out'],'l':x['l']})
 out.sort(key=lambda m:(m['p']!='Sammelsurium',m['b'].lower(),m['n'].lower()))

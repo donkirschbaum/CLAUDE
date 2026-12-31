@@ -60,6 +60,35 @@ void ObertonProcessor::processBlock (juce::AudioBuffer<float>& buf, juce::MidiBu
     for (size_t i = 0; i < meter.size(); ++i) meter[i].store (engine.met[i], std::memory_order_relaxed); for (size_t i = 0; i < scope.size(); ++i) scope[i].store (engine.scope[i], std::memory_order_relaxed);
 }
 
+// ---------- Einzelspur als Audio ----------
+bool ObertonProcessor::hasSteps (int k) const
+{
+    if (k < 0 || k >= NT) return false; const juce::SpinLock::ScopedLockType l (lock); auto in = [&] (int p) { for (int s = 0; s < (int) pat[p][k].len; ++s) if (pat[p][k].st[s][s_on] > .5f) return true; return false; };
+    if (chain.size() > 1) { for (int p : chain) if (in (p)) return true; return false; } return in (juce::jlimit (0, NPAT - 1, juce::roundToInt (g[g_pat].load()) - 1));
+}
+bool ObertonProcessor::renderTrack (int k, juce::AudioBuffer<float>& out, double& rate, double& bpm) const
+{
+    if (! hasSteps (k)) return false; auto e = std::make_unique<Engine>(); for (int i = 0; i < NGP; ++i) e->G[i] = g[(size_t) i].load(); for (int a = 0; a < NT; ++a) { for (int i = 0; i < NTP; ++i) e->T[a].P[i] = t[(size_t) a][(size_t) i].load(); e->T[a].P[t_mut] = a == k ? 0.f : 1.f; }
+    { const juce::SpinLock::ScopedLockType l (lock); std::memcpy (e->pat, pat, sizeof pat); e->nchain = (int) chain.size(); for (size_t i = 0; i < chain.size(); ++i) e->chain[i] = chain[i]; }
+    // Tempo der DAW, falls sie führt. Master-Drive und Glue bleiben weg, damit sich die Spuren in der DAW sauber mischen lassen.
+    bpm = meter[37].load() > 1 && g[g_hst].load() > .5f ? (double) meter[37].load() : (double) g[g_bpm].load(); rate = getSampleRate() > 1000 ? getSampleRate() : 48000; e->G[g_bpm] = (float) bpm; e->G[g_play] = 1; e->G[g_hst] = 0; e->G[g_fil] = 0; e->G[g_mdr] = 0; e->G[g_cmp] = 0; e->prepare (rate);
+    const int n = juce::roundToInt (e->totalSteps() * 15 / bpm * rate); if (n <= 0 || n > rate * 600) return false; out.setSize (2, n); for (int pass = 0; pass < 2; ++pass) e->process (out.getWritePointer (0), out.getWritePointer (1), n);   // der zweite Durchlauf enthält die Hallfahne des ersten
+    return true;
+}
+juce::File ObertonProcessor::exportTrack (int k) const
+{
+    juce::AudioBuffer<float> b; double rate = 0, bpm = 0; if (! renderTrack (k, b, rate, bpm)) return {}; const juce::String nm = juce::JSON::parse (meta)["n"][k]["n"].toString();
+    const auto name = juce::File::createLegalFileName (juce::String (k + 1).paddedLeft ('0', 2) + " " + (nm.isEmpty() ? "Track" : nm) + " " + juce::String (juce::roundToInt (bpm)) + " BPM") + ".wav";
+    for (auto dir : { juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("OBERTON"), juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("OBERTON") })
+    {
+        if (dir.createDirectory().failed()) continue; const auto f = dir.getNonexistentChildFile (name.upToLastOccurrenceOf (".", false, false), ".wav");       // nie überschreiben: die DAW verweist auf die Datei
+        juce::MemoryBlock d; { juce::MemoryOutputStream o (d, false); const int n = b.getNumSamples(), r = (int) rate, bytes = n * 6; o.write ("RIFF", 4); o.writeInt (36 + bytes); o.write ("WAVEfmt ", 8); o.writeInt (16); o.writeShort (1); o.writeShort (2); o.writeInt (r); o.writeInt (r * 6); o.writeShort (6); o.writeShort (24); o.write ("data", 4); o.writeInt (bytes);
+            for (int i = 0; i < n; ++i) for (int c = 0; c < 2; ++c) { const int v = juce::roundToInt (juce::jlimit (-1.f, 1.f, b.getSample (c, i)) * 8388607.f); const char q[3] = { (char) (v & 255), (char) ((v >> 8) & 255), (char) ((v >> 16) & 255) }; o.write (q, 3); } }
+        if (f.replaceWithData (d.getData(), d.getSize())) return f;
+    }
+    return {};
+}
+
 // ---------- Projekt als JSON ----------
 static juce::var arr (const juce::Array<juce::var>& a) { return juce::var (a); }
 juce::String ObertonProcessor::project() const
@@ -91,7 +120,7 @@ void ObertonProcessor::getStateInformation (juce::MemoryBlock& d)
 void ObertonProcessor::setStateInformation (const void* d, int n)
 {
     const auto x = getXmlFromBinary (d, n); if (x == nullptr || ! x->hasTagName ("OBERTON")) return; const auto v = juce::ValueTree::fromXml (*x); if (! load (juce::JSON::parse (v["p"].toString()), false)) return;
-    meta = v["meta"].toString(); editorW = juce::jlimit (800, 2400, (int) v.getProperty ("w", 1240)); editorH = juce::jlimit (560, 1600, (int) v.getProperty ("h", 900)); ++version; updateHostDisplay (ChangeDetails().withParameterInfoChanged (true));
+    meta = v["meta"].toString(); editorW = juce::jlimit (1000, 2400, (int) v.getProperty ("w", 1240)); editorH = juce::jlimit (560, 1600, (int) v.getProperty ("h", 900)); ++version; updateHostDisplay (ChangeDetails().withParameterInfoChanged (true));
 }
 juce::AudioProcessorEditor* ObertonProcessor::createEditor() { return new ObertonEditor (*this); }
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new ObertonProcessor(); }

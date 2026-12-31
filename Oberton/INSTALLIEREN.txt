@@ -16,7 +16,12 @@ Bedienung (alle Beschriftungen im Plugin sind englisch)
 -------------------------------------------------------
 Grooves          Oben neben Play: 128 fertige Projekte in 16 Stilen, je mit Pattern A und B.
                  Klick auf den Namen öffnet die Liste mit Suche und "Save Current as Own".
-Spuren           16 Spuren. Klick wählt die Spur, Alt-Klick schaltet sie stumm.
+Random All       Würfelt alles neu: Stil, Sounds, Patterns, Tonart und Tempo. "Undo" holt das alte Projekt zurück.
+Spuren           16 Spuren. Klick wählt die Spur, M schaltet sie stumm, S spielt sie solo (auch mehrere).
+A                Audio einer Spur: den Knopf auf eine Audiospur der DAW ziehen. Es entsteht ein nahtloser
+                 Loop im Tempo des Projekts (24 Bit, mit Effekten, ohne Master-Drive und Glue).
+                 Ein Klick zeigt die Datei, sie liegt in Musik/OBERTON. In der Browser-Version speichert A
+                 die Spur als WAV. Leere Spuren sind ausgegraut.
 Sounds           1050 Klänge in 21 Kategorien, jeder passt auf jede Spur. "Save Sound" speichert eigene.
                  "Random Sound" würfelt einen neuen Klang in derselben Kategorie.
 Klangmaschinen   Operator   FM mit vier Operatoren, zehn Verschaltungen, X-Y-Mischung
@@ -24,7 +29,10 @@ Klangmaschinen   Operator   FM mit vier Operatoren, zehn Verschaltungen, X-Y-Mis
                  Duo Wave   zwei Wellenform-Oszillatoren mit Warp, Ring, Sync und FM
                  Flock      Hauptstimme mit sechs verstimmten Begleitern
 Steps            Klick setzt einen Step und wählt ihn aus, zweiter Klick löscht ihn.
-                 Ein gewählter Step übernimmt Noten von der Tastatur, bis zu sechs für Akkorde.
+                 Tonhöhe: Step mit der Maus nach oben oder unten ziehen, "Note" drehen oder bei gewähltem Step
+                 eine Taste der Tastatur spielen (bis zu sechs für Akkorde).
+Piano Roll       Umschalter links neben den Patterns: alle 128 Töne. Klick setzt oder löscht eine Note,
+                 Ziehen verschiebt sie, Ziehen am rechten Ende ändert die Länge.
                  Darunter: Velocity, Length, Timing, Chance, Retrig und "Plays" (z. B. 1 of 4, Only in Fill).
 Locks            Step wählen, "Lock Knobs to Step" einschalten, Regler drehen: Der Wert gilt nur für
                  diesen Step (gelb). Bis zu 8 je Step. Klick auf das gelbe Feld entfernt ihn.

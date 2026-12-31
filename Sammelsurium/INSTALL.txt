@@ -21,7 +21,12 @@ Browser
 Controls
 --------
 Empty rack       The start. Only the Mixer 16 is there, it is the audio output.
-Modules          Type or maker, click to add. Drag a title bar to move a module.
+Modules          Opens the module window: Favorites, Essential (everything the
+                 presets use), then all types, makers or letters from A to Z.
+                 Click a module to add it, click its star to make it a favorite.
+                 Drag a free spot on a panel to move a module.
+                 Right-click a module: favorite, all parameters, duplicate, delete.
+Settings         Black or white design, cable strength, module window, export.
 Patching         Drag jack to jack. Grab an input to unplug it.
 Knobs            Drag up/down, Shift = fine, double-click = default.
 Right-click      Random, default, bypass, duplicate, delete, latch a button.
@@ -33,11 +38,12 @@ Keys             Space play, Del delete, Ctrl/Cmd+Z undo, A-P play notes, Z/X oc
 
 Export
 ------
-Choose a length, press "Render audio". You get the mix and every used mixer channel
-as 24-bit WAV, loopable, effect tails included. Mute and solo apply.
-Plug-in: drag the tiles at the bottom straight into the DAW. The files are in
-         Music/SAMMELSURIUM.
-Browser: click a tile to download, or drag it to a folder (Chrome, Edge). Not every
+Set the length in steps (1 step = 1/16 note, 16 steps = 1 bar). Below it is one button
+for the mix and one for every mixer channel in use. They get ready by themselves a few
+seconds after a change, then drag them out. Click several first to drag them together.
+24-bit WAV, loopable, effect tails included. Mute and solo apply.
+Plug-in: drag straight into the DAW. Everything you drag is kept in Music/SAMMELSURIUM.
+Browser: drag to a folder or the desktop (Chrome, Edge), or press Download. Not every
          DAW takes files straight from a browser.
 Single channels live: the plug-in has 16 extra stereo outputs.
 

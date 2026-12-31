@@ -99,7 +99,7 @@ private:
     float cycShape(int k, float q) const { switch (k) { case 0: return (1 - q) * (1 - q); case 1: return q < .5f ? q * 2 : 2 - q * 2; case 2: return q; case 3: return q < .5f ? 1.f : 0.f; case 4: return sB; default: { const float s = q * q * (3 - 2 * q); return lerp(sA, sB, s); } } }
     void chunk(float* L, float* R, int n) {
         const float dt = (float)n / sr, B = p[bpm]; // Cycler
-        { const int s = (int)p[cSync]; const double be = cycleBeats(s); if (s && ppq >= 0) { const double q = ppq / be, i = std::floor(q); if (i != hostIdx) { hostIdx = i; tick(); } cp = (float)(q - i); }
+        { const int s = (int)p[cSync]; const double be = cycleBeats(s); if (s && ppq >= 0) { const double q = ppq / be, i = std::floor(q); if (i != hostIdx && !(i == hostIdx - 1 && q - i > .8)) { hostIdx = i; tick(); } cp = (float)(q - i); }
           else { cp += dt * (s ? (float)(B / 60 / be) : p[cRate]) * (1 + (sA - .5f) * p[unc] * .5f * (s ? 0.f : 1.f)); if (cp >= 1) { cp -= std::floor(cp); tick(); } } }
         { const float k = lim(p[cSkew], .02f, .98f), q = cp < k ? .5f * cp / k : .5f + .5f * (cp - k) / (1 - k), m = p[cShape] * 5; const int i = std::min(4, (int)m); cyc = lerp(cycShape(i, q), cycShape(i + 1, q), m - (float)i) * cAmp; }
         if (gateT > 0 && cp > gateT) { gateT = 0; for (auto& x : v) if (x.key < 0) x.gate = 0; }
@@ -118,7 +118,7 @@ private:
         const float ve = 1 - p[eVel] * (1 - x.vel); float open = p[gLevel] * (idx == 0 || x.ep < 1 ? 1.f : 0.f) + p[gAmt] * x.ev * ve + m[7]; if (idx && x.ep >= 1) open = 0; if (idx == 0 && p[gLevel] < .001f && x.ep >= 1 && !x.gate) open = 0; open = lim(open, 0, 1);
         if (open <= 0 && x.vac < 1e-4f && std::fabs(x.lp) + std::fabs(x.bp) < 1e-4f) { x.vac = 0; return; }
         if (p[glide] < .005f) x.cur = x.note; else x.cur += (x.note - x.cur) * (1 - std::exp(-dt / (.004f + .5f * p[glide] * p[glide]))); // Tonhoehe
-        const auto oct = [](float d) { return (d < 0 ? -d * d : d * d) * 36; }; const float bn = bendV * p[bend], os = 2 * sr, inv = 1.f / (float)(n * 2), hz = 440 * std::pow(2.f, (x.cur + bn + p[oPitch] + p[oFine] * .01f + oct(m[0]) - 69) / 12);
+        const auto oct = [](float d) { return (d < 0 ? -d * d : d * d) * 36; }; const float bn = bendV * p[bend] + p[tune], os = 2 * sr, inv = 1.f / (float)(n * 2), hz = 440 * std::pow(2.f, (x.cur + bn + p[oPitch] + p[oFine] * .01f + oct(m[0]) - 69) / 12);
         float mh; if (p[mRange] < .5f) mh = .05f * std::pow(2.f, (p[mPitch] + 36) / 72 * 9.6f + oct(m[1]) / 12) * (p[mTrack] > .5f ? std::pow(2.f, (x.cur - 60) / 12) : 1); else mh = 440 * std::pow(2.f, ((p[mTrack] > .5f ? x.cur + bn + p[oPitch] : 60.f) + p[mPitch] + p[mFine] * .01f + oct(m[1]) - 69) / 12);
         const auto go = [&](Ramp& a, float t) { a.to(t, inv); }; go(x.rf, lim(hz, .1f, os * .2f) / os); go(x.rm, lim(mh, .01f, os * .2f) / os); go(x.rs, lim(p[shape] + m[2], 0, 1)); go(x.rt, lim(p[timbre] + m[3], 0, 1)); go(x.ry, lim(p[sym] + m[4], 0, 1)); { const float f = lim(p[fm] + m[5], 0, 1); go(x.rfm, f * f * 7); } go(x.ram, lim(p[am] + m[6], 0, 1)); go(x.rn, p[noise] * p[noise]); go(x.rmx, p[mMix]);
         const int fo = (int)p[form], mw = (int)p[mWave], md = (int)p[gMode]; const bool low = p[mRange] < .5f; const float up = 1 - std::exp(-1.f / (.0012f * os)), dn = 1.f / ((.004f + .55f * p[gDamp] * p[gDamp]) * os), K = 2 - 1.93f * std::sqrt(p[gRes]), trk = p[gKey] * (x.cur - 60) / 12, pan = p[voices] == 2 ? (idx - 1.5f) * .22f : 0, gl = 1 - std::max(0.f, pan), gr = 1 + std::min(0.f, pan);

@@ -10,7 +10,7 @@ struct Par { const char *id, *sec, *name; float lo, hi, def; Kind kind; const ch
 enum P { mWave, mRange, mPitch, mFine, mTrack, fm, am, mMix, oPitch, oFine, form, shape, timbre, sym, noise, glide,
   gMode, gLevel, gAmt, gRes, gDamp, gKey, eShape, eTime, eTrig, eLoop, eVel, cShape, cRate, cSync, cSkew, cDens, unc, xRate, xSync, xFade,
   sOn, sLen, sDir, sScale, sRoot, sOct, tuning, s1, s8 = s1 + 7, a1, a8 = a1 + 7,
-  fxA, fxASize, fxATone, fxAMix, fxB, fxBSize, fxBTone, fxBMix, voices, bend, bpm, level, volume, follow, matrix };
+  fxA, fxASize, fxATone, fxAMix, fxB, fxBSize, fxBTone, fxBMix, voices, bend, bpm, level, volume, follow, tune, matrix };
 constexpr int Src = 6, Dst = 10, NumPar = matrix + Src * Dst;
 inline const Par table[matrix] = {
  {"mWave","mod","Wave",0,2,2,Pick,"Saw|Square|Triangle"}, {"mRange","mod","Range",0,1,1,Pick,"Low|Audio"}, {"mPitch","mod","Pitch",-36,36,0,Int,"st"}, {"mFine","mod","Fine",-50,50,0,Lin,"ct"}, {"mTrack","mod","Tracking",0,1,1,Pick,"Fixed|Keys"},
@@ -27,7 +27,7 @@ inline const Par table[matrix] = {
  AC(1),AC(2),AC(3),AC(4),AC(5),AC(6),AC(7),AC(8),
  {"fxA","fx","Effect A",0,6,0,Pick,ES_FX}, {"fxASize","fx","A Size",0,1,.5f,Lin,"%"}, {"fxATone","fx","A Color",0,1,.5f,Lin,"%"}, {"fxAMix","fx","A Mix",0,1,.3f,Lin,"%"},
  {"fxB","fx","Effect B",0,6,1,Pick,ES_FX}, {"fxBSize","fx","B Size",0,1,.5f,Lin,"%"}, {"fxBTone","fx","B Color",0,1,.5f,Lin,"%"}, {"fxBMix","fx","B Mix",0,1,.25f,Lin,"%"},
- {"voices","main","Voices",0,2,0,Pick,"Mono|Legato|Poly 4"}, {"bend","main","Bend range",0,24,2,Int,"st"}, {"bpm","main","Tempo",40,220,110,Int,"BPM"}, {"level","main","Preset level",0,2,1,Lin,"%"}, {"volume","main","Volume",0,1,.8f,Lin,"%"}, {"follow","main","DAW start",0,1,0,Pick,"Ignore|Plays sequence"} };
+ {"voices","main","Voices",0,2,0,Pick,"Mono|Legato|Poly 4"}, {"bend","main","Bend range",0,24,2,Int,"st"}, {"bpm","main","Tempo",40,220,110,Int,"BPM"}, {"level","main","Preset level",0,2,1,Lin,"%"}, {"volume","main","Volume",0,1,.8f,Lin,"%"}, {"follow","main","Host sync",0,1,0,Pick,"Off|On"}, {"tune","main","Master tune",-24,24,0,Int,"st"} };
 inline const char* const srcName[Src] = { "Cycler", "XLFO", "Uncertainty", "Envelope", "Velocity", "Pressure" };
 inline const int dstPar[Dst] = { oPitch, mPitch, shape, timbre, sym, fm, am, gLevel, eTime, fxAMix };
 inline float toVal(const Par& p, float n) { n = std::min(1.f, std::max(0.f, n)); if (p.kind == Log) return p.lo * std::pow(p.hi / p.lo, n); const float v = p.lo + (p.hi - p.lo) * n; return p.kind == Lin ? v : std::round(v); }

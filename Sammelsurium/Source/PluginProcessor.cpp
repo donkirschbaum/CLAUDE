@@ -10,7 +10,7 @@ SamProcessor::SamProcessor() : AudioProcessor (buses())
     for (int i = 0; i < NumCh; ++i) addParameter (mute[(size_t) i] = new juce::AudioParameterBool (juce::ParameterID ("u" + juce::String (i + 1), 1), "Mute " + juce::String (i + 1), false));
     if (api.ok) load (emptyRack);
 }
-SamProcessor::~SamProcessor() { if (h) api.sam_destroy (h); }
+SamProcessor::~SamProcessor() { if (lastExport.size()) lastExport[0].getParentDirectory().deleteRecursively(); if (h) api.sam_destroy (h); }
 bool SamProcessor::isBusesLayoutSupported (const BusesLayout& l) const { if (l.getMainOutputChannelSet() != juce::AudioChannelSet::stereo()) return false; for (int i = 1; i < l.outputBuses.size(); ++i) if (! l.outputBuses[i].isDisabled() && l.outputBuses[i] != juce::AudioChannelSet::stereo()) return false; return true; }
 void SamProcessor::prepareToPlay (double r, int n) { const Lock l (lock); sr = r; tmp.setSize (SAM_CH, juce::jmax (n, 64)); if (h) api.sam_rate (h, (float) r); }
 void SamProcessor::findMixer (const juce::var& v) { mixId = -1; if (auto* a = v["modules"].getArray()) for (auto& m : *a) if (m["p"].toString() == "Sammelsurium" && m["m"].toString() == "Mix16") mixId = m["id"]; }
@@ -79,7 +79,7 @@ juce::String SamProcessor::tick (const juce::Array<int>& watch, const juce::Arra
 juce::Array<juce::File> SamProcessor::render (const Job& j, double sr, juce::String& error)
 {
     juce::Array<juce::File> out; auto& api = SamApi::get(); void* e = api.sam_create ((float) sr); if (api.sam_load (e, j.patch.toRawUTF8()) < 0) { api.sam_destroy (e); error = "This rack could not be rendered."; return out; }
-    const double bpm = juce::JSON::parse (j.patch)["bpm"]; const int len = (int) std::lround (240. / bpm * j.bars * sr); const auto dir = juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("SAMMELSURIUM").getNonexistentChildFile (juce::File::createLegalFileName (j.base).trim(), "", true); if (dir.createDirectory().failed()) { api.sam_destroy (e); error = "The folder Music / SAMMELSURIUM cannot be written."; return out; }
+    const double bpm = juce::JSON::parse (j.patch)["bpm"]; const int len = (int) std::lround (15. / bpm * j.steps * sr); const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("SAMMELSURIUM audio").getChildFile (juce::Uuid().toString()); if (dir.createDirectory().failed()) { api.sam_destroy (e); error = "The temporary folder cannot be written."; return out; }
     std::vector<std::unique_ptr<juce::AudioFormatWriter>> w; juce::WavAudioFormat wav; for (int i = 0; i <= j.ch.size(); ++i) { const auto f = dir.getChildFile (juce::File::createLegalFileName (j.base + " - " + (i ? j.names[i - 1] : juce::String ("Mix"))) + ".wav"); auto s = f.createOutputStream(); if (! s) { error = "Could not write " + f.getFileName(); break; } w.emplace_back (wav.createWriterFor (s.get(), sr, 2, 24, {}, 0)); if (w.back()) s.release(); out.add (f); }
     if (error.isEmpty()) { api.sam_transport (e, (float) bpm, 1, -1); juce::AudioBuffer<float> b (SAM_CH, 512); float* p[SAM_CH]; for (int c = 0; c < SAM_CH; ++c) p[c] = b.getWritePointer (c); for (int at = 0; at < 2 * len;) { const int n = juce::jmin (512, at < len ? len - at : 2 * len - at); api.sam_process (e, p, n); if (at >= len) for (size_t i = 0; i < w.size(); ++i) { const int c = i ? 2 + 2 * j.ch[(int) i - 1] : 0; const float* q[2] = { p[c], p[c + 1] }; w[i]->writeFromFloatArrays (q, 2, n); } at += n; } } // der zweite Durchlauf enthaelt die Ausklaenge und laesst sich loopen
     w.clear(); api.sam_destroy (e); return out;

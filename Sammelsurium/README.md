@@ -9,13 +9,15 @@ Modulares Rack mit über 1500 Open-Source-Modulen: Mutable Instruments samt Para
 - **Start mit leerem Rack**, darin nur der Mixer als Ausgang
 - **Presets in 37 Genres**, 592 Stück, fertig verkabelt: Deep House, House, Tribal, Minimal, Rominimal, Techno, Dub Techno, Dub, Experimental, Benjolin, Percussion, Polyrhythm, FX and Noise und weitere. RANDOM baut im gewählten Genre ein neues Rack
 - **Mixer 16** als letztes Modul jedes Presets: 16 Stereokanäle mit Mute, Solo, Pan und zwei Sends
-- **Export:** 2 bis 32 Takte als 24-Bit-WAV, Mix und jeder Kanal einzeln. Im Plugin per Ziehen in die DAW, im Browser als Download oder per Ziehen in einen Ordner
+- **Modulfenster:** jedes Modul in voller Größe, nach Typ, Hersteller oder Buchstabe von A bis Z, oben Favorites (Stern) und Essential (alles, was die Presets verwenden)
+- **Maßstab und Anordnung wie im Original:** Breite, Regler, Buchsen und LEDs sitzen dort, wo sie im Quellcode des Moduls stehen, gezeichnet in einem eigenen schwarzen oder weißen Design (Settings)
+- **Audio to DAW:** Länge in Steps (1 bis 1024), ein Knopf für den Mix und einer je Mixerkanal, einzeln oder gemeinsam ziehbar. 24-Bit-WAV
 - **DAW:** Tempo und Position vom Host, MIDI, 16 Makros, Level und Mute der 16 Kanäle automatisierbar, 16 zusätzliche Stereo-Ausgänge
 
 Bedienung und Installation: [INSTALL.txt](INSTALL.txt). Urheber und Lizenzen aller Module: [CREDITS.md](CREDITS.md).
 
 ## Was fehlt
-Module, die eigene Dateien laden (Sampler), Modul-Displays und die Kontextmenüs der Originale sind nicht dabei. Die Frontplatten sind eigene Entwürfe und zeigen Regler und Buchsen mit Namen. Ein paar Module gibt es nur im Plugin, weil sie im Browser nicht laufen.
+Module, die eigene Dateien laden (Sampler), Modul-Displays und die Kontextmenüs der Originale sind nicht dabei. Die Originalgrafiken der Frontplatten sind nicht dabei, weil viele nicht frei lizenziert sind. Zehn Sammlungsmodule verraten ihre Positionen nicht und sind automatisch angeordnet. Ein paar Module gibt es nur im Plugin, weil sie im Browser nicht laufen.
 
 ## Aufbau
 - `Engine/` – C-Schnittstelle, eigene Module (`native.cpp`) und der Ersatz für alles, was sonst ein Fenster braucht

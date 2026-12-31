@@ -1,5 +1,6 @@
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
+#include <juce_audio_formats/juce_audio_formats.h>
 #include "Engine.h"
 
 class EigensinnProcessor : public juce::AudioProcessor
@@ -20,6 +21,12 @@ public:
     void setValue (int i, float v); void gesture (int i, bool on);
     void play (bool on) { inner = on; } bool playing() const { return engine->run; }
     void note (int n, float v);
+
+    bool synced() const { return value (es::follow) > .5f; }
+    // Audio-Export der Sequenz
+    struct Job { std::array<float, es::NumPar> v {}; juce::String name; float tempo = 0; int bars = 0; bool operator== (const Job& o) const { return v == o.v && name == o.name && bars == o.bars && std::abs (tempo - o.tempo) < .01f; } };
+    Job job() const; static bool render (const Job&, const juce::File&, const std::function<bool()>& stop);
+    std::atomic<float> tempo { 110 }; std::atomic<int> bars { 4 };
 
     std::unique_ptr<es::Engine> engine; std::array<juce::RangedAudioParameter*, es::NumPar> par {};
     juce::String uiInfo; std::atomic<int> stateVersion { 0 }; int editorW = 1320, editorH = 900;
