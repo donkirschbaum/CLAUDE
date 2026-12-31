@@ -97,4 +97,4 @@ jobs:
           cp INSTALLIEREN.txt out/Doppelstrom/
           (cd out && zip -qry ../Doppelstrom-Mac-Windows.zip Doppelstrom)
           gh release delete doppelstrom-latest --yes --cleanup-tag || true
-          gh release create doppelstrom-latest Doppelstrom-Mac-Windows.zip --latest=false --target "$GITHUB_SHA" --title "DOPPELSTROM – neuester Build" --notes "Zwei gekoppelte Filter mit Delay im Feedback-Netz. VST3 für Mac (Apple Silicon und Intel) und Windows (64 Bit), dazu AU für Mac. Installation: siehe INSTALLIEREN.txt im ZIP."
+          gh release create doppelstrom-latest Doppelstrom-Mac-Windows.zip --latest=false --target "$GITHUB_SHA" --title "DOPPELSTROM – neuester Build" --notes "Zwei gekoppelte Filter mit Delay im Feedback-Netz, 1034 Presets, DAW-Sync und Würfel je Sektion. VST3 für Mac (Apple Silicon und Intel) und Windows (64 Bit), dazu AU für Mac. Installation: siehe INSTALLIEREN.txt im ZIP."

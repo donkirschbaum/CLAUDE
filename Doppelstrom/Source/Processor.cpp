@@ -47,6 +47,11 @@ AudioProcessorValueTreeState::ParameterLayout layout()
     add ("mix", "Mix", uni, 1.0f, pct);             add ("out", "Output", { -36.0f, 12.0f }, 0.0f, db);
     l.add (std::make_unique<AudioParameterBool> (ParameterID { "safe", 1 }, "Safety Limiter", true));
     l.add (std::make_unique<AudioParameterBool> (ParameterID { "bypass", 1 }, "Bypass", false));
+    // Added in 1.1: version hint 2 keeps the order of existing Audio Unit parameters.
+    l.add (std::make_unique<AudioParameterBool> (ParameterID { "lsync", 2 }, "LFO Sync", false));
+    StringArray divisions; for (auto& d : ds::lfoDivisions) divisions.add (d.name);
+    l.add (std::make_unique<AudioParameterChoice> (ParameterID { "ldiv", 2 }, "LFO Note", divisions, 8));
+    l.add (std::make_unique<AudioParameterBool> (ParameterID { "dsync", 2 }, "Delay Sync", false));
     return l;
 }
 
@@ -72,7 +77,10 @@ const std::vector<Preset>& presets()
 DoppelstromProcessor::DoppelstromProcessor()
     : AudioProcessor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo(), true)
                                        .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
-      state (*this, nullptr, "Doppelstrom", layout()) {}
+      state (*this, nullptr, "Doppelstrom", layout())
+{
+    state.state.setProperty ("preset", 0, nullptr);
+}
 
 bool DoppelstromProcessor::isBusesLayoutSupported (const BusesLayout& b) const
 {
@@ -111,13 +119,24 @@ void DoppelstromProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
     // Mono input into a stereo output feeds both streams.
     if (getTotalNumInputChannels() == 1 && buffer.getNumChannels() > 1)
         buffer.copyFrom (1, 0, buffer, 0, 0, buffer.getNumSamples());
+
+    double beat = -1.0;     // song position in quarter notes, < 0 while the host is stopped
+    bool fromHost = false;
+    if (auto* head = getPlayHead())
+        if (const auto info = head->getPosition())
+        {
+            if (const auto bpm = info->getBpm(); bpm && *bpm > 0) { tempo = (float) juce::jlimit (10.0, 999.0, *bpm); fromHost = true; }
+            if (const auto ppq = info->getPpqPosition(); ppq && info->getIsPlaying()) beat = juce::jmax (0.0, *ppq + 1024.0);
+        }
+    hostTempo = fromHost;
+    const double beatsPerSample = tempo.load() / 60.0 / getSampleRate();
     float* l = buffer.getWritePointer (0);
     float* r = buffer.getNumChannels() > 1 ? buffer.getWritePointer (1) : nullptr;
     for (int pos = 0; pos < buffer.getNumSamples(); pos += maxBlock)
-        render (l + pos, r != nullptr ? r + pos : nullptr, juce::jmin (maxBlock, buffer.getNumSamples() - pos));
+        render (l + pos, r != nullptr ? r + pos : nullptr, juce::jmin (maxBlock, buffer.getNumSamples() - pos), beat < 0 ? beat : beat + pos * beatsPerSample);
 }
 
-void DoppelstromProcessor::render (float* l, float* r, int n)
+void DoppelstromProcessor::render (float* l, float* r, int n, double beat)
 {
     ds::Settings s;
     s.gain = juce::Decibels::decibelsToGain (get ("gain"));
@@ -127,6 +146,17 @@ void DoppelstromProcessor::render (float* l, float* r, int n)
     s.delayFb = { get ("dfbA"), get ("dfbB") };     s.cross = { get ("crossBA"), get ("crossAB") };
     s.fm = { get ("fmBA"), get ("fmAB") };          s.para = { get ("p1"), get ("p2") };
     s.program = juce::roundToInt (get ("prog"));
+    if (get ("lsync") > 0.5f)
+    {
+        const int div = juce::roundToInt (get ("ldiv"));
+        s.lfoSync = true; s.lfoRate = ds::syncedLfoHz (div, tempo);
+        if (beat >= 0) { const double c = beat / ds::lfoDivisions[div].beats; s.lfoPhase = (float) (c - std::floor (c)); }
+    }
+    if (delayIsSynced())
+    {
+        s.syncTime[0] = ds::syncedDelay (s.para[0], tempo);
+        if (s.program == 4) s.syncTime[1] = ds::syncedDelay (s.para[1], tempo);   // program 6 keeps its short comb free
+    }
     const bool safe = get ("safe") > 0.5f;
     mix.setTargetValue (get ("mix"));
     output.setTargetValue (juce::Decibels::decibelsToGain (get ("out")));
@@ -172,26 +202,85 @@ void DoppelstromProcessor::render (float* l, float* r, int n)
     }
 }
 
-juce::StringArray DoppelstromProcessor::presetNames()
+bool DoppelstromProcessor::delayIsSynced() const
 {
-    juce::StringArray a;
-    for (auto& p : presets()) a.add (p.name);
-    return a;
+    const int program = juce::roundToInt (get ("prog"));
+    return get ("dsync") > 0.5f && (program == 4 || program == 5);
+}
+
+int DoppelstromProcessor::numStarters() { return (int) presets().size(); }
+int DoppelstromProcessor::numPresets()  { return numStarters() + (int) std::size (bank::presets); }
+
+juce::String DoppelstromProcessor::presetName (int i)
+{
+    if (! juce::isPositiveAndBelow (i, numPresets())) return {};
+    return i < numStarters() ? presets()[(size_t) i].name : bank::presets[i - numStarters()].name;
+}
+
+void DoppelstromProcessor::set (const char* id, float value)
+{
+    auto* p = state.getParameter (id);
+    p->beginChangeGesture();
+    p->setValueNotifyingHost (p->convertTo0to1 (value));
+    p->endChangeGesture();
 }
 
 void DoppelstromProcessor::applyPreset (int index)
 {
-    if (! juce::isPositiveAndBelow (index, (int) presets().size())) return;
-    const auto& v = presets()[(size_t) index].v;
-    for (auto* p : getParameters())
-        if (auto* q = dynamic_cast<juce::RangedAudioParameter*> (p))
-        {
-            if (q->paramID == "bypass" || q->paramID == "safe") continue;
-            const auto it = v.find (q->paramID);
-            q->beginChangeGesture();
-            q->setValueNotifyingHost (it != v.end() ? q->convertTo0to1 (it->second) : q->getDefaultValue());
-            q->endChangeGesture();
-        }
+    if (! juce::isPositiveAndBelow (index, numPresets())) return;
+    if (index >= numStarters())
+    {
+        const auto& row = bank::presets[index - numStarters()];
+        for (int i = 0; i < bank::numValues; ++i) set (bank::ids[i], row.v[i]);
+    }
+    else
+        for (auto* p : getParameters())
+            if (auto* q = dynamic_cast<juce::RangedAudioParameter*> (p))
+                if (q->paramID != "bypass" && q->paramID != "safe")
+                {
+                    const auto& v = presets()[(size_t) index].v;
+                    const auto it = v.find (q->paramID);
+                    q->beginChangeGesture();
+                    q->setValueNotifyingHost (it != v.end() ? q->convertTo0to1 (it->second) : q->getDefaultValue());
+                    q->endChangeGesture();
+                }
+    state.state.setProperty ("preset", index, nullptr);
+}
+
+// Ranges are narrower than the knobs so that a roll nearly always gives a usable sound.
+void DoppelstromProcessor::randomise (Section section, juce::Random& rnd)
+{
+    auto u = [&rnd] (float lo, float hi) { return lo + (hi - lo) * rnd.nextFloat(); };
+    auto sign = [&rnd] { return rnd.nextBool() ? 1.0f : -1.0f; };
+    const bool all = section == Section::everything;
+
+    auto stream = [&] (const char* cut, const char* res, const char* env, const char* din, const char* dfb, const char* para)
+    {
+        set (cut, ds::mapExp (rnd.nextFloat(), 120.0f, 9000.0f));
+        set (res, rnd.nextFloat() < 0.88f ? u (0.0f, 0.85f) : u (-0.75f, -0.25f));
+        set (env, rnd.nextFloat() < 0.35f ? 0.0f : sign() * u (0.1f, 0.8f));
+        set (din, (rnd.nextFloat() < 0.75f ? 1.0f : -1.0f) * u (0.2f, 0.9f));
+        set (dfb, u (0.0f, 0.8f));
+        set (para, u (0.1f, 0.95f));
+    };
+    if (all || section == Section::a) stream ("cutA", "resA", "envA", "dinA", "dfbA", "p1");
+    if (all || section == Section::b) stream ("cutB", "resB", "envB", "dinB", "dfbB", "p2");
+    if (all || section == Section::exchange)
+    {
+        for (auto* id : { "crossAB", "crossBA" }) set (id, rnd.nextFloat() < 0.3f ? 0.0f : sign() * u (0.05f, 0.75f));
+        for (auto* id : { "fmAB", "fmBA" })       set (id, rnd.nextFloat() < 0.5f ? 0.0f : u (0.05f, 0.6f));
+        set ("prog", (float) rnd.nextInt (8));
+        set ("dsync", rnd.nextFloat() < 0.75f ? 1.0f : 0.0f);
+    }
+    if (all)    // mix, output, limiter and bypass stay as they are
+    {
+        set ("gain", u (-3.0f, 9.0f));
+        set ("lfo", sign() * u (0.1f, 1.0f));
+        set ("lsync", rnd.nextFloat() < 0.75f ? 1.0f : 0.0f);
+        set ("ldiv", (float) rnd.nextInt ({ 1, 16 }));
+        set ("rate", ds::mapExp (rnd.nextFloat(), 0.15f, 9.0f));
+    }
+    state.state.setProperty ("preset", -1, nullptr);
 }
 
 void DoppelstromProcessor::getStateInformation (juce::MemoryBlock& m)

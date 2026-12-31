@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <vector>
+#include "Sync.h"
 
 namespace ds
 {
@@ -25,6 +26,9 @@ struct Settings
     std::array<float, 2> delayFb { 0.0f, 0.0f };    // filter output back into delay
     std::array<float, 2> para { 0.5f, 0.5f };
     int program = 4;
+    std::array<float, 2> syncTime { 0.0f, 0.0f };   // seconds; 0 = delay time follows para
+    bool lfoSync = false;                           // tempo-locked: peaks no longer restart the LFO
+    float lfoPhase = -1.0f;                         // 0..1 = song position at block start, <0 = keep running
 };
 
 struct Smooth
@@ -163,13 +167,13 @@ public:
     void prepare (float f)
     {
         fs = f;
-        for (auto& x : main) x.prepare (1.1f, fs);
+        for (auto& x : main) x.prepare (maxSyncedDelay + 0.1f, fs);
         for (auto& x : pipe) x.prepare (0.05f, fs);
         for (auto& t : time) t.setTime (0.08f, fs);
         for (auto& a : aa) a.set (15000.0f, fs);
         rev.prepare (fs); fade = 0; active = -1;
     }
-    void process (float inA, float inB, float& outA, float& outB, int program, float p1, float p2, float mod, float depth)
+    void process (float inA, float inB, float& outA, float& outB, int program, float p1, float p2, float mod, float depth, const std::array<float, 2>& fixed)
     {
         // Short fade out, clear, switch, fade in: no clicks and no stale tails.
         const float step = 1.0f / (0.012f * fs);
@@ -189,8 +193,8 @@ public:
             case 4: case 5:
             {
                 const bool lng = active == 5;
-                const float t0 = glide (0, mapExp (p1, 0.003f, lng ? 1.0f : 0.5f) * fs);
-                const float t1 = glide (1, (lng ? mapExp (p2, 0.0006f, 0.06f) : mapExp (p2, 0.003f, 0.5f)) * fs);
+                const float t0 = glide (0, (fixed[0] > 0 ? fixed[0] : mapExp (p1, 0.003f, lng ? 1.0f : 0.5f)) * fs);
+                const float t1 = glide (1, (fixed[1] > 0 ? fixed[1] : lng ? mapExp (p2, 0.0006f, 0.06f) : mapExp (p2, 0.003f, 0.5f)) * fs);
                 main[0].push (a); main[1].push (b);
                 ya = main[0].read (t0); yb = main[1].read (t1); break;
             }
@@ -272,7 +276,7 @@ public:
         for (auto& d : loopDc) d.prepare (6.0f, fs);
         delay.prepare (fs);
         for (auto& s : sm) s.setTime (0.02f, fs);
-        attack = 1 - std::exp (-1 / (0.002f * fs)); release = 1 - std::exp (-1 / (0.14f * fs));
+        crest.setTime (0.001f, fs); attack = 1 - std::exp (-1 / (0.002f * fs)); release = 1 - std::exp (-1 / (0.14f * fs));
         y = {}; envelope = 0; phase = 0; primed = false;
     }
     void process (float* l, float* r, int n, const Settings& p)
@@ -280,6 +284,7 @@ public:
         float goal[18];
         for (int i = 0; i < 18; ++i) goal[i] = target (p, i);
         if (! primed) { primed = true; for (int i = 0; i < 18; ++i) sm[(size_t) i].v = goal[i]; }
+        if (p.lfoSync && p.lfoPhase >= 0) phase = p.lfoPhase;
         for (int i = 0; i < n; ++i)
         {
             float v[18];
@@ -289,14 +294,14 @@ public:
             // Envelope follower; loud peaks restart the gated LFO at its crest.
             const float lvl = std::min (1.0f, std::max (std::abs (in[0]), std::abs (in[1])));
             envelope += (lvl > envelope ? attack : release) * (lvl - envelope);
-            if (armed && lvl > 0.4f && v[1] < 0) { phase = 0; armed = false; }
+            if (armed && lvl > 0.4f && v[1] < 0 && ! p.lfoSync) { phase = 0; armed = false; }
             else if (envelope < 0.28f) armed = true;
             phase += p.lfoRate / fs; if (phase >= 1) phase -= 1;
-            const float cs = std::cos (2 * kPi * phase);
+            const float cs = crest.to (std::cos (2 * kPi * phase));   // 1 ms slew hides jumps in song position
             const float mod = v[1] >= 0 ? v[1] * cs : -v[1] * envelope * (0.5f + 0.5f * cs) * 1.4f;
 
             float d[2];
-            delay.process (in[0] + v[14] * y[0], in[1] + v[15] * y[1], d[0], d[1], p.program, v[16], v[17], mod, std::abs (v[1]));
+            delay.process (in[0] + v[14] * y[0], in[1] + v[15] * y[1], d[0], d[1], p.program, v[16], v[17], mod, std::abs (v[1]), p.syncTime);
 
             const std::array<float, 2> prev = y;
             for (size_t c = 0; c < 2; ++c)
@@ -331,7 +336,7 @@ private:
     float fs = 48000, envelope = 0, phase = 0, attack = 0, release = 0, lastMod = 0;
     bool armed = true, primed = false;
     std::array<float, 2> y {};
-    std::array<Ladder, 2> ladder; std::array<DcBlock, 2> loopDc; std::array<Smooth, 18> sm;
+    std::array<Ladder, 2> ladder; std::array<DcBlock, 2> loopDc; std::array<Smooth, 18> sm; Smooth crest;
     DelaySection delay;
 };
 } // namespace ds

@@ -2,6 +2,7 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <juce_dsp/juce_dsp.h>
 #include "Engine.h"
+#include "Bank.h"
 
 class DoppelstromProcessor : public juce::AudioProcessor
 {
@@ -28,18 +29,29 @@ public:
     void setStateInformation (const void*, int) override;
     juce::AudioProcessorParameter* getBypassParameter() const override { return state.getParameter ("bypass"); }
 
-    static juce::StringArray presetNames();
+    // Presets 0..9 are the hand-made starters, the rest is the bank in category order.
+    static int numPresets();
+    static int numStarters();
+    static juce::String presetName (int index);
     void applyPreset (int index);
+    int currentPreset() const { return (int) state.state.getProperty ("preset", -1); }
+
+    enum class Section { a, b, exchange, everything };
+    void randomise (Section, juce::Random&);
+
+    bool delayIsSynced() const;
 
     juce::AudioProcessorValueTreeState state;
 
     static constexpr int scopeSize = 256;
     std::array<std::array<std::atomic<float>, scopeSize>, 2> scope {};
     std::atomic<int> scopePos { 0 };
-    std::atomic<float> modulation { 0.0f };
+    std::atomic<float> modulation { 0.0f }, tempo { 120.0f };
+    std::atomic<bool> hostTempo { false };
 
 private:
-    void render (float* l, float* r, int n);
+    void render (float* l, float* r, int n, double beat);
+    void set (const char* id, float value);
     float get (const char* id) const { return state.getRawParameterValue (id)->load(); }
     ds::Engine engine;
     std::unique_ptr<juce::dsp::Oversampling<float>> over;

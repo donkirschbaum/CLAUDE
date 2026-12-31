@@ -42,6 +42,24 @@ int main()
         Settings s; s.cross = { 0, .8f }; Buf a = sine (200, .3, fs, 1), b (N); run (s, a, b, fs);
         check (rms (b, N/2, N) > .05, "cross A>B rms", rms (b, N/2, N));
     }
+    { // synced delay: dotted eighth and quarter at 100 BPM
+        Settings s; s.cutoff = { 15000, 15000 }; s.delayIn = { .6f, .6f }; s.program = 4; s.syncTime = { syncedDelay (delayParaFor (8), 100), syncedDelay (delayParaFor (9), 100) };
+        Buf a (N), b (N); a[1000] = b[1000] = .9f; run (s, a, b, fs);
+        auto peak = [&] (const Buf& q) { size_t m = 3000; for (size_t i = m; i < N; ++i) if (std::abs (q[i]) > std::abs (q[m])) m = i; return double (m - 1000) / fs * 1000; };
+        check (std::abs (peak (a) - 450) < 1, "synced 1/8D ms @100", peak (a)); check (std::abs (peak (b) - 600) < 1, "synced 1/4 ms @100", peak (b));
+        bool fits = true; for (int i = 0; i < numDelayDivisions; ++i) fits &= syncedDelay (delayParaFor (i), 20) <= maxSyncedDelay && delayDivisionIndex (delayParaFor (i)) == i;
+        check (fits, "all divisions fit at 20 BPM", fits);
+    }
+    { // LFO follows the song position: crest on every 1/8 at 120 BPM (4 Hz), from any starting point
+        Engine e; e.prepare (fs); Settings s; s.lfoAmount = 1; s.lfoSync = true; s.lfoRate = syncedLfoHz (11, 120); float worst = 0;
+        for (int blk = 0; blk < 1500; ++blk)
+        {
+            const double beats = 37.3 + blk * 64 / fs * 2; const double cyc = beats / lfoDivisions[11].beats; s.lfoPhase = (float) (cyc - std::floor (cyc));
+            float l[64] {}, r[64] {}; e.process (l, r, 64, s);
+            if (blk > 150) worst = std::max (worst, std::abs (e.modulation() - (float) std::cos (2 * M_PI * (beats + 64 / fs * 2) / .5)));
+        }
+        check (std::abs (s.lfoRate - 4) < 1e-4, "synced 1/8 Hz @120", s.lfoRate); check (worst < .05, "LFO phase error", worst);
+    }
     for (int p = 0; p < 8; ++p) // each program makes sound through the delay path only after the hit
     {
         Settings s; s.cutoff = { 9000, 9000 }; s.delayIn = { .8f, .8f }; s.program = p; s.lfoAmount = .3f; s.para = { .6f, .6f };

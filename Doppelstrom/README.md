@@ -24,6 +24,17 @@ und der Klang wurde nicht an einem Gerät abgeglichen.
 | Cross | Ausgang eines Filters in das andere, positiv oder invertiert |
 | FM | ein Filter moduliert die Grenzfrequenz des anderen |
 
+**Sync:** Der Schalter unter dem LFO stellt die Rate von Hz auf Notenwerte (8/1 bis 1/64, auch
+punktiert und triolisch); der LFO folgt dabei der Songposition. Der Schalter neben dem
+Delay-Programm stellt Twin Delay und die lange Zeit von Long + Short auf Notenwerte
+(1/64 bis 1/1). Passt eine Zeit nicht in 4 Sekunden, wird sie halbiert.
+
+**Würfel:** je einer für A, B und die Mitte (Cross, FM, Delay-Programm); "Random" oben würfelt
+alles außer Mix, Output, Limiter und Bypass.
+
+**Presets:** 10 Starter und 1024 weitere in 16 Kategorien, erzeugt mit `Tools/MakeBank.cpp`
+aus einem Rezept je Kategorie und automatisch auf Pegel und Ähnlichkeit geprüft.
+
 Delay-Programme: Chorus + Reverb, Flanger + Reverb, Pipes 4, Pipes 6, Twin Delay
 (bis 0,5 s), Long + Short (bis 1 s), Reverb Small, Reverb Large.
 

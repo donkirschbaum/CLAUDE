@@ -61,6 +61,28 @@ void StreamLook::drawToggleButton (Graphics& g, ToggleButton& b, bool over, bool
     g.drawText (b.getButtonText(), r, Justification::centred);
 }
 
+void DiceButton::paintButton (Graphics& g, bool over, bool down)
+{
+    auto b = getLocalBounds().toFloat().reduced (1.0f);
+    if (showText)
+    {
+        g.setColour (down ? ink.withAlpha (0.2f) : over ? ink.withAlpha (0.08f) : Colours::transparentBlack); g.fillRect (b);
+        g.setColour (ink); g.drawRect (b, 1.2f);
+        g.setFont (Font (FontOptions (14.0f)));
+        g.drawText ("Random", b.withTrimmedLeft (28.0f).withTrimmedRight (4.0f), Justification::centred);
+        b = b.removeFromLeft (30.0f).reduced (6.0f, 0.0f).withSizeKeepingCentre (18.0f, 18.0f);
+    }
+    const auto die = down ? b.reduced (1.5f) : b;
+    const float s = die.getWidth(), pip = s * 0.17f;
+    g.setColour (over ? colour.brighter (0.25f) : colour); g.fillRoundedRectangle (die, s * 0.2f);
+    g.setColour (paper);
+    auto dot = [&] (float x, float y) { g.fillEllipse (Rectangle<float> (pip, pip).withCentre ({ die.getX() + s * x, die.getY() + s * y })); };
+    if (face & 1) dot (0.5f, 0.5f);
+    if (face > 1) { dot (0.27f, 0.27f); dot (0.73f, 0.73f); }
+    if (face > 3) { dot (0.73f, 0.27f); dot (0.27f, 0.73f); }
+    if (face == 6) { dot (0.27f, 0.5f); dot (0.73f, 0.5f); }
+}
+
 Knob::Knob (AudioProcessorValueTreeState& st, const String& id, const String& caption, Colour colour)
     : slider (Slider::RotaryHorizontalVerticalDrag, Slider::TextBoxBelow), attachment (st, id, slider)
 {
@@ -101,13 +123,14 @@ void Scope::paint (Graphics& g)
     }
 }
 
-DoppelstromEditor::DoppelstromEditor (DoppelstromProcessor& p) : AudioProcessorEditor (p), proc (p), scope (p)
+DoppelstromEditor::DoppelstromEditor (DoppelstromProcessor& p) : AudioProcessorEditor (p), proc (p), previous ("Previous preset", 0.5f, ink), next ("Next preset", 0.0f, ink),
+      diceA ("Randomise A", coral), diceB ("Randomise B", teal), diceMid ("Randomise exchange and delay", slate), diceAll ("Randomise everything", ink, true), scope (p)
 {
     setLookAndFeel (&look);
     canvas.owner = this; addAndMakeVisible (canvas); canvas.setSize (W, H);
 
     // Outer columns: input/modulation on the left, output on the right.
-    add ("gain", "Drive", slate, 24, 100, 92); add ("lfo", "Env < LFO", slate, 24, 262, 92); add ("rate", "LFO Rate", slate, 24, 424, 92);
+    add ("gain", "Drive", slate, 24, 100, 92); add ("lfo", "Env < LFO", slate, 24, 262, 92); rate = &add ("rate", "LFO Rate", slate, 24, 418, 92); note = &add ("ldiv", "LFO Note", slate, 24, 418, 92);
     add ("mix", "Mix", slate, 864, 182, 92);   add ("out", "Output", slate, 864, 342, 92);
 
     const int xs[] { 158, 276, 394, 512, 630, 736 };
@@ -122,13 +145,72 @@ DoppelstromEditor::DoppelstromEditor (DoppelstromProcessor& p) : AudioProcessorE
 
     canvas.addAndMakeVisible (scope); scope.setBounds (546, 252, 286, 72);
     program.addItemList (proc.state.getParameter ("prog")->getAllValueStrings(), 1);
-    program.setTitle ("Delay Program"); canvas.addAndMakeVisible (program); program.setBounds (546, 332, 286, 30);
+    program.setTitle ("Delay Program"); canvas.addAndMakeVisible (program); program.setBounds (546, 332, 206, 30);
     programLink = std::make_unique<AudioProcessorValueTreeState::ComboBoxAttachment> (proc.state, "prog", program);
 
-    preset.addItemList (DoppelstromProcessor::presetNames(), 1);
-    preset.setTextWhenNothingSelected ("Presets"); preset.setTitle ("Presets");
-    preset.onChange = [this] { proc.applyPreset (preset.getSelectedItemIndex()); };
-    canvas.addAndMakeVisible (preset); preset.setBounds (546, 22, 200, 30);
+    auto& menu = *preset.getRootMenu();
+    PopupMenu starters;
+    const int first = DoppelstromProcessor::numStarters();
+    for (int i = 0; i < first; ++i) starters.addItem (i + 1, DoppelstromProcessor::presetName (i));
+    menu.addSubMenu ("Starters", starters);
+    for (int c = 0; c < (int) std::size (bank::categories); ++c)
+    {
+        PopupMenu sub;
+        for (int i = 0; i < bank::perCategory; ++i)
+        {
+            if (i > 0 && i % 16 == 0) sub.addColumnBreak();
+            const int index = first + c * bank::perCategory + i;
+            sub.addItem (index + 1, DoppelstromProcessor::presetName (index));
+        }
+        menu.addSubMenu (bank::categories[c], sub);
+    }
+    preset.setTitle ("Presets");
+    preset.onChange = [this] { if (preset.getSelectedId() > 0) proc.applyPreset (preset.getSelectedId() - 1); };
+    canvas.addAndMakeVisible (preset); preset.setBounds (412, 22, 226, 30);
+    previous.setBounds (390, 29, 14, 16); next.setBounds (646, 29, 14, 16);
+    for (auto* b : { &previous, &next }) canvas.addAndMakeVisible (*b);
+    previous.onClick = [this] { showPreset (proc.currentPreset() <= 0 ? DoppelstromProcessor::numPresets() - 1 : proc.currentPreset() - 1); };
+    next.onClick = [this] { showPreset ((proc.currentPreset() + 1) % DoppelstromProcessor::numPresets()); };
+
+    using S = DoppelstromProcessor::Section;
+    diceAll.setBounds (674, 22, 82, 30); diceA.setBounds (820, 80, 22, 22); diceB.setBounds (820, 446, 22, 22); diceMid.setBounds (810, 374, 22, 22);
+    for (auto* d : { &diceAll, &diceA, &diceB, &diceMid }) canvas.addAndMakeVisible (*d);
+    diceA.onClick = [this] { roll (S::a); }; diceB.onClick = [this] { roll (S::b); }; diceMid.onClick = [this] { roll (S::exchange); }; diceAll.onClick = [this] { roll (S::everything); };
+
+    lfoSync.setBounds (34, 548, 72, 26); lfoSync.setTooltip ("LFO in note values, locked to the song position");
+    delaySync.setBounds (760, 332, 72, 30); delaySync.setTooltip ("Delay times in note values (Twin Delay, Long + Short)");
+    for (auto* b : { &lfoSync, &delaySync }) { b->setClickingTogglesState (true); canvas.addAndMakeVisible (*b); }
+    lfoSyncLink = std::make_unique<AudioProcessorValueTreeState::ButtonAttachment> (proc.state, "lsync", lfoSync);
+    delaySyncLink = std::make_unique<AudioProcessorValueTreeState::ButtonAttachment> (proc.state, "dsync", delaySync);
+    tempo.setBounds (212, 26, 150, 24); tempo.setFont (Font (FontOptions (14.0f))); canvas.addAndMakeVisible (tempo);
+
+    // Delay knobs show what they do right now: note value, time, or percent.
+    for (int k = 0; k < 2; ++k)
+    {
+        auto& s = (k == 0 ? para1 : para2)->slider;
+        s.textFromValueFunction = [this, k] (double v) -> String
+        {
+            const int prog = roundToInt (proc.state.getRawParameterValue ("prog")->load());
+            if (proc.delayIsSynced() && (k == 0 || prog == 4)) return ds::delayDivisions[ds::delayDivisionIndex ((float) v)].name;
+            if (prog < 2 || prog > 5) return String (roundToInt (v * 100)) + " %";
+            float lo = 3, hi = 500;
+            if (prog == 2 || prog == 3) { lo = (prog == 3 && k == 1) ? 0.3f : 0.6f; hi = (prog == 3 && k == 1) ? 15.0f : 30.0f; }
+            if (prog == 5) { lo = k == 0 ? 3.0f : 0.6f; hi = k == 0 ? 1000.0f : 60.0f; }
+            const float ms = ds::mapExp ((float) v, lo, hi);
+            return String (ms, ms < 100 ? 1 : 0) + " ms";
+        };
+        s.valueFromTextFunction = [this, k] (const String& text) -> double
+        {
+            const auto t = text.trim();
+            auto& slider = (k == 0 ? para1 : para2)->slider;
+            for (int i = 0; i < ds::numDelayDivisions; ++i) if (t.equalsIgnoreCase (ds::delayDivisions[i].name)) return ds::delayParaFor (i);
+            if (slider.getTextFromValue (0.5).endsWith ("%")) return t.getDoubleValue() / 100.0;
+            if (! slider.getTextFromValue (0.5).endsWith ("ms")) return slider.getValue();
+            const double lo = slider.getTextFromValue (0).getDoubleValue(), hi = slider.getTextFromValue (1).getDoubleValue();
+            return std::log (jlimit (lo, hi, t.getDoubleValue()) / lo) / std::log (hi / lo);
+        };
+    }
+
     for (auto* b : { &safe, &bypass }) { b->setClickingTogglesState (true); canvas.addAndMakeVisible (*b); }
     safe.setBounds (762, 22, 92, 30); bypass.setBounds (864, 22, 92, 30);
     safeLink = std::make_unique<AudioProcessorValueTreeState::ButtonAttachment> (proc.state, "safe", safe);
@@ -154,12 +236,27 @@ Knob& DoppelstromEditor::add (const char* id, const char* caption, Colour colour
 void DoppelstromEditor::timerCallback()
 {
     const int now = roundToInt (proc.state.getRawParameterValue ("prog")->load());
-    if (now == shownProgram) return;
-    shownProgram = now;
+    const bool synced = proc.state.getRawParameterValue ("lsync")->load() > 0.5f;
+    rate->setVisible (! synced); note->setVisible (synced);
+    tempo.setText (String (proc.tempo.load(), 1) + (proc.hostTempo ? " BPM" : " BPM (no host)"), dontSendNotification);
+    if (const int p = proc.currentPreset(); p != shownPreset)
+    {
+        shownPreset = p;
+        preset.setSelectedId (p + 1, dontSendNotification);
+        if (p < 0) preset.setText ("Random", dontSendNotification);
+    }
+    const bool delay = proc.delayIsSynced();
+    if (now == shownProgram && delay == shownSync) return;
+    shownProgram = now; shownSync = delay;
+    delaySync.setEnabled (now == 4 || now == 5); delaySync.setAlpha (delaySync.isEnabled() ? 1.0f : 0.35f);
+    para1->slider.updateText(); para2->slider.updateText();
     static const char* names[8][2] { { "Chorus Rate", "Reverb Mix" }, { "Flange Rate", "Reverb Mix" }, { "Pipe A", "Pipe B" }, { "Pipe A", "Pipe B" },
                                      { "Time A", "Time B" }, { "Long Time", "Short Time" }, { "Low Cut", "Decay" }, { "Low Cut", "Decay" } };
     para1->label.setText (names[now][0], dontSendNotification); para2->label.setText (names[now][1], dontSendNotification);
 }
+
+void DoppelstromEditor::showPreset (int index) { proc.applyPreset (index); timerCallback(); }
+void DoppelstromEditor::roll (DoppelstromProcessor::Section s) { proc.randomise (s, Random::getSystemRandom()); timerCallback(); }
 
 void DoppelstromEditor::paint (Graphics& g) { g.fillAll (paper); }
 void DoppelstromEditor::resized() { canvas.setTransform (AffineTransform::scale ((float) getWidth() / (float) W)); }

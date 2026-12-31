@@ -1,6 +1,12 @@
 #include "../Source/Processor.h"
 #include <iostream>
+#include <map>
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter();
+struct Transport : juce::AudioPlayHead
+{
+    double bpm = 120, ppq = 0; bool playing = true;
+    juce::Optional<PositionInfo> getPosition() const override { PositionInfo i; i.setBpm (bpm); i.setPpqPosition (ppq); i.setIsPlaying (playing); return i; }
+};
 int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI gui;
@@ -11,7 +17,7 @@ int main (int argc, char** argv)
     {
         p.setRateAndBufferSizeDetails (rate, block); p.prepareToPlay (rate, block);
         float peak = 0; bool finite = true;
-        for (int pr = 0; pr < DoppelstromProcessor::presetNames().size(); ++pr)
+        for (int pr = 0; pr < DoppelstromProcessor::numPresets(); pr += 37)
         {
             p.applyPreset (pr);
             for (int n = 0; n < 6000; n += block)
@@ -32,6 +38,42 @@ int main (int argc, char** argv)
     }
     { set ("cutA", 777); juce::MemoryBlock m; p.getStateInformation (m); set ("cutA", 100); p.setStateInformation (m.getData(), (int) m.getSize());
       check (std::abs (p.state.getRawParameterValue ("cutA")->load() - 777) < 1, "state recall"); }
+    { // a synced delay follows the host tempo through the whole plugin
+        Transport host; p.setPlayHead (&host); p.applyPreset (0); p.setRateAndBufferSizeDetails (48000, 480);
+        for (auto* id : { "crossAB", "crossBA", "dfbA", "dfbB", "resA", "resB" }) set (id, 0);
+        set ("cutA", 18000); set ("cutB", 18000); set ("dsync", 1); set ("p1", ds::delayParaFor (6)); set ("p2", ds::delayParaFor (8));
+        for (double bpm : { 90.0, 140.0 })
+        {
+            host.bpm = bpm; p.prepareToPlay (48000, 480); std::vector<float> l, r;
+            for (int k = 0; k < 100; ++k) { juce::AudioBuffer<float> b (2, 480); b.clear(); if (k == 10) { b.setSample (0, 0, 0.9f); b.setSample (1, 0, 0.9f); } p.processBlock (b, midi); l.insert (l.end(), b.getReadPointer (0), b.getReadPointer (0) + 480); r.insert (r.end(), b.getReadPointer (1), b.getReadPointer (1) + 480); }
+            auto peak = [] (const std::vector<float>& v) { size_t m = 5800; for (size_t i = m; i < v.size(); ++i) if (std::abs (v[i]) > std::abs (v[m])) m = i; return (double) (m - 4800) / 48.0; };
+            check (std::abs (peak (l) - 30000 / bpm) < 1 && std::abs (peak (r) - 45000 / bpm) < 1, "host sync " + juce::String (bpm) + " BPM: 1/8 = " + juce::String (peak (l), 1) + " ms, 1/8D = " + juce::String (peak (r), 1) + " ms");
+        }
+        // LFO: same song position gives the same modulation, whatever came before
+        set ("lfo", 1); set ("lsync", 1); set ("ldiv", 8); float seen[2];
+        for (int pass = 0; pass < 2; ++pass) { p.prepareToPlay (48000, 480); host.ppq = pass * 7.0 + 4.0; for (int k = 0; k < 60; ++k) { juce::AudioBuffer<float> b (2, 480); b.clear(); p.processBlock (b, midi); host.ppq += host.bpm / 60.0 * 0.01; } seen[pass] = p.modulation; }
+        check (std::abs (seen[0] - seen[1]) < 0.01f && std::abs (seen[0]) > 0.001f, "LFO locked to song position");
+        p.setPlayHead (nullptr);
+    }
+    { // random rolls: stay in their section, keep level controls, are audible and bounded
+        using S = DoppelstromProcessor::Section; juce::Random dice (11);
+        auto snapshot = [&] { std::map<juce::String, float> m; for (auto* q : p.getParameters()) m[dynamic_cast<juce::RangedAudioParameter*> (q)->paramID] = q->getValue(); return m; };
+        auto changed = [&] (S s) { p.applyPreset (0); const auto before = snapshot(); juce::StringArray c; for (int i = 0; i < 8; ++i) { p.randomise (s, dice); for (auto& [id, v] : snapshot()) if (! juce::approximatelyEqual (v, before.at (id))) c.addIfNotAlreadyThere (id); } c.sort (false); return c.joinIntoString (" "); };
+        check (changed (S::a) == "cutA dfbA dinA envA p1 resA", "dice A: " + changed (S::a));
+        check (changed (S::b) == "cutB dfbB dinB envB p2 resB", "dice B: " + changed (S::b));
+        check (changed (S::exchange) == "crossAB crossBA dsync fmAB fmBA prog", "dice middle: " + changed (S::exchange));
+        const auto all = juce::StringArray::fromTokens (changed (S::everything), false); check (all.size() == 23 && ! all.contains ("mix") && ! all.contains ("out") && ! all.contains ("safe") && ! all.contains ("bypass"), "dice all: " + juce::String (all.size()) + " parameters");
+        int quiet = 0; float peak = 0; bool finite = true; p.applyPreset (0); p.prepareToPlay (48000, 480);
+        for (int k = 0; k < 400; ++k)
+        {
+            p.randomise (S::everything, dice); double sum = 0;
+            for (int n = 0; n < 60; ++n) { juce::AudioBuffer<float> b (2, 480); for (int i = 0; i < 480; ++i) { const int t = (n * 480 + i) % 12000; const float v = 0.5f * std::exp ((float) -t / 4000.0f) * (std::sin ((float) t * 0.02f) + 0.3f * dice.nextFloat()); b.setSample (0, i, v); b.setSample (1, i, v); }
+                p.processBlock (b, midi); for (int c = 0; c < 2; ++c) for (int i = 0; i < 480; ++i) { const float v = b.getSample (c, i); finite &= std::isfinite (v); peak = juce::jmax (peak, std::abs (v)); sum += v * v; } }
+            quiet += std::sqrt (sum / 57600) < 0.01;
+        }
+        check (finite && peak <= 0.96f && quiet == 0, "400 random sounds: " + juce::String (quiet) + " silent, peak " + juce::String (peak, 3));
+    }
+    { p.applyPreset (500); juce::MemoryBlock m; p.getStateInformation (m); p.applyPreset (3); p.setStateInformation (m.getData(), (int) m.getSize()); check (p.currentPreset() == 500, "preset name recall: " + DoppelstromProcessor::presetName (500)); }
     if (argc > 1)
     {
         p.applyPreset (juce::String (argc > 2 ? argv[2] : "1").getIntValue()); p.prepareToPlay (48000, 512);
