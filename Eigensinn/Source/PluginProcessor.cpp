@@ -31,10 +31,10 @@ void EigensinnProcessor::processBlock (juce::AudioBuffer<float>& b, juce::MidiBu
 {
     juce::ScopedNoDenormals nd; b.clear(); if (b.getNumChannels() < 2) { midi.clear(); return; } auto& e = *engine; const int n = b.getNumSamples();
     for (int i = 0; i < NumPar; ++i) if (const float x = par[(size_t) i]->getValue(); x != seen[(size_t) i]) { seen[(size_t) i] = x; e.set (i, par[(size_t) i]->convertFrom0to1 (x)); }
-    bool on = false; double ppq = 0; float tempo = value (bpm);
-    if (auto* h = getPlayHead()) if (auto p = h->getPosition()) { if (auto t = p->getBpm(); t && *t > 1) tempo = (float) juce::jlimit (20., 400., *t); if (auto q = p->getPpqPosition()) { on = p->getIsPlaying(); ppq = *q; } }
-    e.p[bpm] = tempo; seen[bpm] = -1; if (hostOn && ! on) inner = false; hostOn = on; // die DAW haelt auch die eigene Wiedergabe an
-    e.start (inner || (on && e.p[follow] > .5f)); e.host (on ? std::max (0., ppq) : -1.);
+    bool on = false; double ppq = 0; float tp = value (bpm); const bool sync = synced(); // ohne Host-Sync laeuft das eigene Tempo
+    if (sync) if (auto* h = getPlayHead()) if (auto p = h->getPosition()) { if (auto t = p->getBpm(); t && *t > 1) tp = (float) juce::jlimit (20., 400., *t); if (auto q = p->getPpqPosition()) { on = p->getIsPlaying(); ppq = *q; } }
+    tempo = tp; e.p[bpm] = tp; seen[bpm] = -1; if (hostOn && ! on) inner = false; hostOn = on; // die DAW haelt auch die eigene Wiedergabe an
+    e.start (inner || on); e.host (on ? std::max (0., ppq) : -1.);
     { int a, x, c, y; fifo.prepareToRead (64, a, x, c, y); for (int i = 0; i < x + y; ++i) { const auto& t = taps[i < x ? a + i : c + i - x]; e.note (t.n, t.v); } fifo.finishedRead (x + y); }
     auto* L = b.getWritePointer (0); auto* R = b.getWritePointer (1); int at = 0;
     for (const auto m : midi)
@@ -49,16 +49,28 @@ void EigensinnProcessor::processBlock (juce::AudioBuffer<float>& b, juce::MidiBu
 void EigensinnProcessor::note (int n, float v) { int a, x, c, y; fifo.prepareToWrite (1, a, x, c, y); if (x + y > 0) { taps[x > 0 ? a : c] = { juce::jlimit (0, 127, n), juce::jlimit (0.f, 1.f, v) }; fifo.finishedWrite (1); } }
 void EigensinnProcessor::setValue (int i, float v) { if (i < 0 || i >= NumPar) return; auto* q = par[(size_t) i]; const float x = q->convertTo0to1 (clampPar (i, v)); if (std::abs (x - q->getValue()) > 1e-7f) q->setValueNotifyingHost (x); }
 void EigensinnProcessor::gesture (int i, bool on) { if (i >= 0 && i < NumPar) { if (on) par[(size_t) i]->beginChangeGesture(); else par[(size_t) i]->endChangeGesture(); } }
+EigensinnProcessor::Job EigensinnProcessor::job() const
+{
+    Job j; for (int i = 0; i < NumPar; ++i) j.v[(size_t) i] = value (i); j.tempo = synced() ? tempo.load() : value (bpm); j.bars = bars; j.v[bpm] = 0; j.v[follow] = 0;
+    j.name = juce::File::createLegalFileName (juce::JSON::parse (uiInfo).getProperty ("name", "Sound").toString()).trim(); if (j.name.isEmpty()) j.name = "Sound"; return j;
+}
+bool EigensinnProcessor::render (const Job& j, const juce::File& f, const std::function<bool()>& stop) // zweiter Durchlauf, damit Ausklaenge am Loop-Anfang stimmen
+{
+    const double sr = 48000; auto e = std::make_unique<Engine>(); for (int i = 0; i < NumPar; ++i) e->set (i, j.v[(size_t) i]); e->p[bpm] = j.tempo; e->prepare ((float) sr); e->start (true); e->host (0);
+    const int len = (int) std::lround (240. / j.tempo * j.bars * sr); juce::AudioBuffer<float> b (2, len * 2);
+    for (int i = 0; i < len * 2;) { if (stop()) return false; const int n = juce::jmin (480, len * 2 - i); e->process (b.getWritePointer (0, i), b.getWritePointer (1, i), n); i += n; }
+    f.deleteFile(); auto s = f.createOutputStream(); if (! s) return false; juce::WavAudioFormat wav; std::unique_ptr<juce::AudioFormatWriter> w { wav.createWriterFor (s.get(), sr, 2, 24, {}, 0) }; if (! w) return false; s.release(); return w->writeFromAudioSampleBuffer (b, len, len);
+}
 void EigensinnProcessor::getStateInformation (juce::MemoryBlock& out)
 {
     juce::ValueTree s ("EIGENSINN"); for (int i = 0; i < NumPar; ++i) s.setProperty (juce::Identifier (par[(size_t) i]->getParameterID()), value (i), nullptr);
-    s.setProperty ("ui", uiInfo, nullptr); s.setProperty ("w", editorW, nullptr); s.setProperty ("h", editorH, nullptr); juce::MemoryOutputStream m (out, false); s.writeToStream (m);
+    s.setProperty ("ui", uiInfo, nullptr); s.setProperty ("bars", bars.load(), nullptr); s.setProperty ("w", editorW, nullptr); s.setProperty ("h", editorH, nullptr); juce::MemoryOutputStream m (out, false); s.writeToStream (m);
 }
 void EigensinnProcessor::setStateInformation (const void* d, int n)
 {
     if (d == nullptr || n <= 0) return; const auto s = juce::ValueTree::readFromData (d, (size_t) n); if (! s.hasType ("EIGENSINN")) return;
     for (int i = 0; i < NumPar; ++i) if (const juce::Identifier id (par[(size_t) i]->getParameterID()); s.hasProperty (id)) setValue (i, (float) s[id]);
-    uiInfo = s["ui"].toString(); editorW = juce::jlimit (480, 2600, (int) s.getProperty ("w", 1320)); editorH = juce::jlimit (420, 1700, (int) s.getProperty ("h", 900)); ++stateVersion;
+    uiInfo = s["ui"].toString(); bars = juce::jlimit (1, 16, (int) s.getProperty ("bars", 4)); editorW = juce::jlimit (480, 2600, (int) s.getProperty ("w", 1320)); editorH = juce::jlimit (420, 1700, (int) s.getProperty ("h", 900)); ++stateVersion;
 }
 juce::AudioProcessorEditor* EigensinnProcessor::createEditor() { return new EigensinnEditor (*this); }
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new EigensinnProcessor(); }

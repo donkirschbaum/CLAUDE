@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>") # keine VC-Laufzeit noetig
-project(Eigensinn VERSION 1.0.0 LANGUAGES C CXX)
+project(Eigensinn VERSION 1.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -57,7 +57,7 @@ target_include_directories(Eigensinn PRIVATE Source)
 target_compile_definitions(Eigensinn PUBLIC
   JUCE_WEB_BROWSER=1 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_DISPLAY_SPLASH_SCREEN=0)
 target_link_libraries(Eigensinn
-  PRIVATE juce::juce_audio_utils juce::juce_gui_extra EigensinnWeb
+  PRIVATE juce::juce_audio_utils juce::juce_audio_formats juce::juce_gui_extra EigensinnWeb
   PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags)
 
 # Optional: Test der Plugin-Hülle (-DES_TESTS=ON)
@@ -66,5 +66,5 @@ if(ES_TESTS)
   target_sources(EigensinnTest PRIVATE Tests/PluginTest.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
   target_include_directories(EigensinnTest PRIVATE Source)
   target_compile_definitions(EigensinnTest PRIVATE JUCE_WEB_BROWSER=1 JUCE_USE_CURL=0 JucePlugin_Name="EIGENSINN" JUCE_MODAL_LOOPS_PERMITTED=1)
-  target_link_libraries(EigensinnTest PRIVATE juce::juce_audio_utils juce::juce_gui_extra EigensinnWeb juce::juce_recommended_config_flags)
+  target_link_libraries(EigensinnTest PRIVATE juce::juce_audio_utils juce::juce_audio_formats juce::juce_gui_extra EigensinnWeb juce::juce_recommended_config_flags)
 endif()

@@ -22,6 +22,13 @@ Controls
 --------
 Random            new sound with a matching sequence (key R). If you picked a
                   category in the preset list, Random stays in that category.
+BPM, Tune         master tempo and master pitch (-24 to +24 semitones). Both stay as
+                  they are when you change presets or press Random.
+Host              syncs to the DAW: tempo, start, stop and position. When off, the
+                  BPM knob sets the tempo.
+Audio to DAW      plug-in: drag the blue bar at the bottom onto a DAW track. Pick
+                  1 to 16 bars. Files are kept in Music/EIGENSINN.
+                  Browser: click to save the WAV, or drag the button (Chrome/Edge).
 Small dice        randomizes only that section
 Arrows            previous and next preset (arrow keys)
 Preset name       opens the list: 2048 presets in 16 categories, with search
@@ -35,7 +42,8 @@ Undo              takes back the last change (Ctrl/Cmd + Z)
 
 In the DAW
 ----------
-Tempo             follows the DAW
-DAW start         set "When the DAW starts" to "Plays sequence" to run in sync
+Sync              press Host. The sequence then starts and stops with the DAW, and
+                  MIDI notes transpose it. Leave Host off to just play notes.
+Browser           Host follows MIDI clock (Chrome, Edge, Firefox)
 MIDI              notes, pitch bend, mod wheel and aftertouch (= Pressure)
 Automation        every knob and every modulation amount

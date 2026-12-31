@@ -10,7 +10,8 @@ West-Coast-Synthesizer ohne Kabel: Modulationsoszillator, Komplexoszillator mit 
 - **Random:** ein Master-Knopf für einen komplett neuen Klang, ein kleiner Würfel in jeder Klangsektion und einer für die Modulation. Jedes Ergebnis wird kurz vorgerendert und im Pegel angeglichen
 - **Modulation ohne Kabel:** Quelle wählen, Regler drehen. Sechs Quellen (Cycler, XLFO, Uncertainty, Envelope, Velocity, Pressure) auf zehn Ziele
 - **Stimmen:** Mono, Legato oder vierstimmig; 14 Skalen, 6 Stimmungen
-- **DAW:** Tempo-Sync, MIDI, alle Regler und Modulationstiefen automatisierbar
+- **Master:** BPM und Tune (±24 Halbtöne), beide bleiben beim Presetwechsel stehen
+- **DAW:** Host-Sync per Knopf (Tempo, Start, Stopp, Position), Audio per Ziehen auf eine Spur (1 bis 16 Takte), MIDI, alle Regler und Modulationstiefen automatisierbar
 
 Installation und Bedienung: [INSTALL.txt](INSTALL.txt)
 

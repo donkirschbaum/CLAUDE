@@ -16,6 +16,15 @@ async def main():
             await g.click('#next'); n1 = await g.evaluate('esTest.name'); await g.click('#prev'); ok(n1 != n0 and await g.evaluate('esTest.name') == n0, nm + ': vor und zurueck', n1)
             await g.click('#rand'); await g.wait_for_timeout(300); ok(await g.evaluate('esTest.name') not in (n0, n1), nm + ': Master Random', await g.evaluate('esTest.name'))
             if nm == 'desktop':
+                for d, k in (('bpm', 60), ('tune', -40)):
+                    a = await g.evaluate(f'esTest.V[esTest.ix.{d}]'); q = await g.locator(f'[data-id={d}]').bounding_box(); await g.mouse.move(q['x'] + 20, q['y'] + 20); await g.mouse.down(); await g.mouse.move(q['x'] + 20, q['y'] + 20 + k, steps=6); await g.mouse.up(); z = await g.evaluate(f'esTest.V[esTest.ix.{d}]'); ok(a != z, 'Master ' + d, f'{a} -> {z}')
+                    await g.click('#next'); ok(await g.evaluate(f'esTest.V[esTest.ix.{d}]') == z, d + ' bleibt beim Presetwechsel')
+                b0 = await g.evaluate('(()=>{const a=esTest.audio();return[a.file,a.blob.size,240/esTest.V[esTest.ix.bpm]*4*44100*6+44]})()'); ok(abs(b0[1] - b0[2]) < 12, 'Audio-Datei taktgenau', b0[0])
+                async with g.expect_download() as dd: await g.click('#audio')
+                ok((await dd.value).suggested_filename.endswith('.wav'), 'Klick speichert WAV')
+                u = await g.evaluate("(()=>{const d=new DataTransfer(),e=new DragEvent('dragstart',{dataTransfer:d});document.querySelector('#audio').dispatchEvent(e);return d.getData('DownloadURL')})()"); ok(u.startswith('audio/wav:EIGENSINN'), 'Ziehen liefert Datei', u[:50])
+                bp = await g.evaluate('''async()=>{esTest.V[esTest.ix.follow]=1;esTest.clock(250,0);for(let i=0;i<97;i++)esTest.clock(248,1000+i*20);const a=[esTest.ext,esTest.playing];esTest.clock(252,0);const p=esTest.playing;esTest.V[esTest.ix.follow]=0;return[...a,p]}'''); ok(abs(bp[0] - 125) < .5 and bp[1] and not bp[2], 'MIDI-Clock: Tempo, Start, Stopp', bp)
+                await g.reload(); await g.wait_for_timeout(400); await g.click('#play')
                 for s in ('mod', 'osc', 'gate', 'env', 'cyc', 'xlfo', 'seq', 'route', 'fxA', 'fxB'):
                     a = await g.evaluate('Array.from(esTest.V)'); await g.click(f'[data-sec={s}]'); await g.wait_for_timeout(150); z = await g.evaluate('Array.from(esTest.V)'); ch = [i for i in range(len(a)) if a[i] != z[i]]; ok(ch, 'Random ' + s, len(ch))
                 a = await g.evaluate('esTest.V[esTest.ix.timbre]'); q = await g.locator('[data-id=timbre]').bounding_box(); await g.mouse.move(q['x'] + 30, q['y'] + 30); await g.mouse.down(); await g.mouse.move(q['x'] + 30, q['y'] + (90 if a > .5 else -30), steps=5); await g.mouse.up(); ok(await g.evaluate('esTest.V[esTest.ix.timbre]') != a, 'Regler ziehen')

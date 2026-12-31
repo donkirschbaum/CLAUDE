@@ -8,6 +8,7 @@ X(params) float* params() { return E.p; }
 X(count) int count() { return NumPar; }
 X(set) void set(int i, float v) { E.set(i, v); }
 X(play) void play(int on) { E.start(on != 0); }
+X(host) void host(double q, float tempo) { E.host(q); if (tempo > 0) E.p[bpm] = lim(tempo, 20, 400); }
 X(note) void note(int n, float v) { E.note(n, v); }
 X(press) void press(float v) { E.press = v; }
 X(bendTo) void bendTo(float v) { E.bendV = v; }
