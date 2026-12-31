@@ -9,6 +9,7 @@
 body{margin:0;background:var(--body);color:var(--ink);font:500 15px/1.35 Familjen,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 button,select,input{font:inherit;color:inherit}
 button,select{border:0;border-radius:7px;background:var(--lift);min-height:38px;padding:0 12px;cursor:pointer}
+select{-webkit-appearance:none;appearance:none;padding-right:26px!important;background-image:linear-gradient(45deg,#0000 50%,var(--ink) 50%),linear-gradient(-45deg,#0000 50%,var(--ink) 50%);background-size:6px 6px;background-repeat:no-repeat;background-position:right 15px center,right 9px center}option{background:#fff;color:#2a0f1e}
 button.dark,.on{background:var(--ink);color:#fff}
 button.go{background:var(--lemon);color:var(--ink);font-weight:700}
 :focus-visible{outline:3px solid var(--lemon);outline-offset:2px}
@@ -61,7 +62,7 @@ h2{font-size:19px;line-height:1.1;margin:0 0 8px;font-weight:700}
 .k b::before{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--ink)}
 .k b::after{content:"";position:absolute;left:50%;top:8px;width:3px;height:15px;margin-left:-1.5px;background:#fff;border-radius:2px;transform-origin:50% 17px;transform:rotate(calc(-135deg + var(--v)*270deg))}
 .sel{font-size:13px;display:grid;gap:3px}.sel select{padding:0 8px;font-size:15px;font-weight:700}#syn .sel{padding-bottom:0}
-#gp .sel select{background:var(--pale)}#gp .k b{width:38px;height:38px}#gp .k{width:62px}#gp .k b::after{top:7px;height:10px;transform-origin:50% 12px}
+#gp .sel select{background-color:var(--pale)}#gp .k b{width:38px;height:38px}#gp .k{width:62px}#gp .k b::after{top:7px;height:10px;transform-origin:50% 12px}
 #keys{display:flex;height:96px;margin-top:16px;position:relative;touch-action:none}
 #keys div{flex:1;background:#fff;border-radius:0 0 5px 5px;margin-right:2px;position:relative}
 #keys div.s{flex:0 0 0;margin:0;z-index:1}#keys div.s::before{content:"";position:absolute;left:-12px;width:22px;height:56px;background:var(--ink);border-radius:0 0 4px 4px}
