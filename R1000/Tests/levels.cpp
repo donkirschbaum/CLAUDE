@@ -1,0 +1,5 @@
+// Measures every model and writes Source/Trims.h so that all sit at a comparable loudness
+#include "../Source/Voice.h"
+#include <cstdio>
+using namespace r1;
+int main() { std::printf ("#pragma once\n// written by Tests/levels.cpp\nnamespace r1 { inline const float trim[%d] = { ", NumModels); for (int m = 0; m < NumModels; ++m) { float mx = 0, rm = 0; for (int q = 0; q < 6; ++q) { const float a = q == 0 ? .5f : (float) ((q * 37) % 10) / 10, b = q == 0 ? .5f : (float) ((q * 53) % 10) / 10; Voice v; v.prepare (48000); std::vector<float> o (48000); v.hit (m, a, b, q == 0 ? .5f : b, a, .45f, 0, 1, 99u + (unsigned) q); v.run (o.data(), 48000, 0); float pk = 0, best = 0, e = 0; for (float x : o) { pk = std::max (pk, std::abs (x)); e += .0006f * (x * x - e); best = std::max (best, e); } mx += pk / 6; rm += std::sqrt (best) / 6; } const float g = std::min (.95f / std::max (.001f, mx), .32f / std::max (.001f, rm)); std::fprintf (stderr, "%2d peak %.2f rms %.3f trim %.2f\n", m, mx, rm, g); std::printf ("%s%.3ff", m ? ", " : "", g); } std::printf (" }; }\n"); }

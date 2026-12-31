@@ -3,6 +3,8 @@ name: Build Shruthi XT (macOS + Windows)
 on:
   push:
     paths-ignore:
+      - 'R1000/**'
+      - '.github/workflows/build-r1000.yml'
       - 'Kabelbaum/**'
       - '.github/workflows/build-kabelbaum.yml'
       - 'Volta4/**'

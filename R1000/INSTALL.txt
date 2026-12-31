@@ -1,0 +1,55 @@
+R1000 - Installation on macOS
+=============================
+
+1. Unzip the download.
+2. Right-click "Install.command" > Open > Open.
+   The script copies R1000.vst3 and R1000.component (AU) to
+   ~/Library/Audio/Plug-Ins/, the app to Applications, and removes the macOS
+   quarantine flag (the plug-in is not notarized by Apple).
+   If macOS blocks it: System Settings > Privacy & Security > "Open Anyway".
+3. Rescan plug-ins in your DAW. In Ableton Live:
+   Settings > Plug-Ins > turn on VST3 > Rescan.
+4. Drag R1000 onto a MIDI track (vendor: donkirschbaum).
+
+In the browser: double-click R1000-Web.html, then press Play.
+
+Controls
+--------
+Presets           click the preset name: 1152 presets in 36 styles, with search.
+                  Load everything, only the kit or only the patterns. Save keeps
+                  your own presets in My Presets.
+BPM, Master Tune  drag the numbers. Presets set the BPM unless Keep is on.
+                  Master Tune never changes by itself.
+Random            new sounds, patterns and effects (key R). Options picks the style,
+                  the amount and what may change. The small dice change one section.
+                  "Keep on Random" protects the selected track.
+Track name        plays and selects the track (keys A S D F G H J K L ;)
+Steps             click to set, drag to draw. The bars below the grid edit velocity,
+                  chance, rolls, timing, condition and note of each step.
+Step Lock         pick steps, then turn knobs: these steps keep their own values.
+Rec               while playing, pads become steps and knob moves become motion.
+Patterns          A to H with up to 64 steps each. Edit Chain: press the letters in
+                  order, then Done.
+Snapshots, Morph  an empty slot stores the kit, a filled slot recalls it. Set Target,
+                  then Morph moves the whole kit towards that slot.
+Sample library    Choose Sample > Import Samples, or drop files into the window
+                  (WAV, AIFF, FLAC, OGG, MP3). They stay in My Samples and can be
+                  renamed, sorted into folders and deleted.
+Export            mix, all stems, single tracks or MIDI, 1 to 32 bars or the whole
+                  chain. Export Options: seamless loop or ring out, 16/24/32 bit.
+                  Plug-in: drag the tiles at the bottom straight onto DAW tracks, or
+                  click them. Files are kept in Music/R1000.
+                  Browser: click the buttons. All stems arrive as one zip.
+Knobs             drag up or down; Shift = fine; double-click = default
+Undo              Ctrl/Cmd + Z
+
+In the DAW
+----------
+Sync              Host follows tempo, start, stop and position of the DAW.
+MIDI              36 BD, 38 SD, 45 LT, 48 HT, 37 RS, 39 HC, 42 CH, 46 OH, 49 CC,
+                  51 RC. Notes from 60 up play the selected track chromatically.
+Outputs           stereo mix plus ten track outputs. "Host Track Outs" (automation
+                  list) switches them between copies and separate signals.
+Automation        389 parameters
+Your files        Mac: ~/Library/Application Support/R1000
+                  Windows: %APPDATA%\R1000

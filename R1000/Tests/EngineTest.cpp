@@ -1,0 +1,18 @@
+// Engine: every model, sequencer rules, seamless export, stems, determinism
+#include "../Source/Engine.h"
+#include <cstdio>
+using namespace r1; static int bad = 0; static void ok (bool c, const char* t, double v = 0) { std::printf ("%s %s (%.4g)\n", c ? "ok   " : "FAIL ", t, v); if (! c) ++bad; }
+static float peak (const std::vector<float>& a) { float m = 0; for (float x : a) m = std::max (m, std::abs (x)); return m; }
+int main()
+{
+    int quiet = 0, nan = 0; for (int m = 0; m < NumModels; ++m) for (float q : { 0.f, .5f, 1.f }) { Voice v; v.prepare (48000); std::vector<float> o (24000); v.hit (m, q, q, q, q, .45f, 0, 1, 5); v.run (o.data(), 24000, 0); float s = 0; for (float x : o) { s += x * x; nan += ! (std::abs (x) < 50); } quiet += ! (s > .02f); } ok (quiet == 0 && nan == 0, "All models sound at every extreme", quiet + nan);
+    auto E = std::make_unique<Engine>(); auto R = std::make_unique<Render>(); auto go = [&] (int only, int bars = 1, bool lp = true) { R->begin (E->p, nullptr, E->mem, 44100, bars, only, lp, true); while (R->step (64)) {} };
+    for (int s = 0; s < 16; s += 4) E->mem[at (0, 0, s)] = 100; E->mem[at (0, 1, 4)] = 110; E->mem[at (0, 1, 4) + 2] = 4; E->mem[at (0, 6, 2)] = 90; E->mem[at (0, 6, 2) + 4] = 6; go (-1, 2); int n[NT] {}; for (auto& e : R->ev) ++n[e.t]; ok (n[0] == 8, "Four on the floor, two bars", n[0]); ok (n[1] == 8, "Roll of four", n[1]); ok (n[6] == 1, "Condition 2:2", n[6]); ok ((long long) R->l.size() == std::llround (480. / 124 * 44100), "Loop length exact"); ok (peak (R->l) > .1f, "Mix has sound", peak (R->l));
+    auto a = R->l; go (-1, 2); ok (a == R->l, "Renders are repeatable"); go (0, 2); const auto bd = R->l; go (1, 2); ok (peak (bd) > .05f && peak (R->l) > .05f && bd != R->l, "Stems differ"); go (9, 2); ok (peak (R->l) < 1e-4f, "Empty stem is silent");
+    E->mem[at (0, 0, 0) + 6] = tune + 1; { const int v = (int) std::lround (toNorm (tpar[tune], 12) * 65535); E->mem[at (0, 0, 0) + 7] = (uint8_t) (v & 255); E->mem[at (0, 0, 0) + 8] = (uint8_t) (v >> 8); } go (0); std::vector<float> sm; for (auto& e : R->ev) if (e.t == 0) sm.push_back (e.semi); ok (sm.size() == 4 && std::abs (sm[0] - 12) < .01f && std::abs (sm[1]) < .01f, "Step lock lasts one step", sm[0]);
+    E->mem[ChainAt] = 2; E->mem[ChainAt + 1] = 0; E->mem[ChainAt + 2] = 1; E->mem[at (1, 2, 0)] = 100; E->p[chainOn] = 1; go (-1, 2); bool t2 = false; for (auto& e : R->ev) t2 |= e.t == 2 && std::abs (e.pos - 16) < .1f; ok (t2, "Chain moves to pattern B"); E->p[chainOn] = 0;
+    E->mem[HdrAt + 3 * 3] = 5; E->mem[at (0, 3, 0)] = 100; go (3, 1); ok (R->ev.size() > 0 && [&] { int c = 0; for (auto& e : R->ev) c += e.t == 3; return c; }() == 4, "Track with its own length");
+    { auto X = std::make_unique<Engine>(); for (int i = 0; i < NumPar; ++i) X->p[i] = r1::par (i).hi; Rng r; for (int i = 0; i < HdrAt; ++i) X->mem[i] = (uint8_t) r.u(); X->prepare (48000); X->start (true); std::vector<float> l (512), q (512); bool good = true; for (int k = 0; k < 900; ++k) { if (k % 9 == 0) for (int i = 0; i < NumPar; ++i) X->p[i] = toVal (r1::par (i), r.f()); X->p[solo] = 0; X->process (l.data(), q.data(), 512); for (float x : l) good &= std::abs (x) <= 1; } ok (good, "Random settings stay in range"); }
+    { auto X = std::make_unique<Engine>(); X->prepare (48000); X->start (true); std::vector<float> l (480), q (480); X->host (0); double p = 0; for (int i = 0; i < 100; ++i) { X->host (p); X->process (l.data(), q.data(), 480); p += .01 * X->p[bpm] / 15; } X->host (32); ok (std::abs (X->pos - 32) < 1e-9 && X->t[0].k == 32, "Host jump", (double) X->t[0].k); }
+    std::printf (bad ? "%d failed\n" : "All good\n", bad); return bad != 0;
+}
