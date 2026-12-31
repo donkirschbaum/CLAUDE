@@ -1,0 +1,47 @@
+SAMMELSURIUM - Installation
+===========================
+
+macOS 11 or later (Apple Silicon and Intel)
+1. Unzip. Right-click "Install.command" > Open > Open. It copies the VST3 and AU
+   to ~/Library/Audio/Plug-Ins and the app to Applications.
+   If macOS blocks it: System Settings > Privacy & Security > "Open Anyway".
+   The files are not notarized by Apple.
+2. Rescan plug-ins in your DAW, load SAMMELSURIUM on a MIDI track.
+
+Windows 10/11, 64 bit
+1. Extract the whole zip. Double-click Install.bat, confirm the admin prompt.
+   Copying by hand: take the whole SAMMELSURIUM.vst3 FOLDER, the engine DLL sits
+   inside it. The files are not code-signed (SmartScreen: More info > Run anyway).
+2. Rescan plug-ins in your DAW. Empty window: install the Microsoft Edge WebView2
+   Runtime.
+
+Browser
+   Double-click SAMMELSURIUM-Web.html (Chrome or Edge recommended).
+
+Controls
+--------
+Empty rack       The start. Only the Mixer 16 is there, it is the audio output.
+Modules          Type or maker, click to add. Drag a title bar to move a module.
+Patching         Drag jack to jack. Grab an input to unplug it.
+Knobs            Drag up/down, Shift = fine, double-click = default.
+Right-click      Random, default, bypass, duplicate, delete, latch a button.
+                 In the plug-in also "Assign to next free host macro".
+Grid 8 steps     Click cycles off/on, drag paints, Shift-click cycles strength.
+Zoom, move       Ctrl/Cmd + wheel, wheel, drag the background. Alt + wheel turns
+                 a knob. Phone or tablet: pinch, long press for the menu.
+Keys             Space play, Del delete, Ctrl/Cmd+Z undo, A-P play notes, Z/X octave.
+
+Export
+------
+Choose a length, press "Render audio". You get the mix and every used mixer channel
+as 24-bit WAV, loopable, effect tails included. Mute and solo apply.
+Plug-in: drag the tiles at the bottom straight into the DAW. The files are in
+         Music/SAMMELSURIUM.
+Browser: click a tile to download, or drag it to a folder (Chrome, Edge). Not every
+         DAW takes files straight from a browser.
+Single channels live: the plug-in has 16 extra stereo outputs.
+
+In the DAW
+----------
+Tempo and position follow the DAW. While it is stopped, Play runs the rack.
+Automation: 16 macros, Level 1-16 and Mute 1-16 of the last Mixer 16.

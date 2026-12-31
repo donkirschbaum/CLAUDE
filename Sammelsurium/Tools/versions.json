@@ -1,0 +1,50 @@
+{
+ "Cardinal": [
+  "https://github.com/DISTRHO/Cardinal",
+  "6bd694f86be93d599da4b3c6d6a18dceee38a201"
+ ],
+ "jansson": [
+  "https://github.com/akheron/jansson",
+  "f45949628af4dedf148f3d806407f44eb17d8872"
+ ],
+ "samplerate": [
+  "https://github.com/libsndfile/libsamplerate",
+  "0844c208f683527c08ea8a80acc13b398aa9c8bf"
+ ],
+ "speexdsp-git": [
+  "https://github.com/xiph/speexdsp",
+  "47354aa4ad3d67602f04d2e5d41d0b789dd49a97"
+ ],
+ "extra/SynTHBloK": [
+  "https://github.com/NoiZeeToyZ/SynTHBloK",
+  "dc9dfb4ca3aeb46d8d9e33f061cbe8ed5cb63904"
+ ],
+ "extra/MADZINE-VCV": [
+  "https://github.com/mmmmmmmadman/MADZINE-VCV",
+  "166b549d1b33277574756421361662c7fcf1a969"
+ ],
+ "extra/Moffenzeef-VCV": [
+  "https://github.com/moffenzeefmodular/Moffenzeef-VCV",
+  "f459a02bfe167b7bb22939626c7e2a1722055804"
+ ],
+ "extra/VCVRackPlugins": [
+  "https://github.com/countmodula/VCVRackPlugins",
+  "ad11452bf06e43d9aec2e3e3f598f468676172e7"
+ ],
+ "extra/drummer-from-another-module": [
+  "https://github.com/itscloverdale/drummer-from-another-module",
+  "1846e7177c9e12c9bd47389e7f501e14bd1c9f11"
+ ],
+ "extra/vanTies": [
+  "https://github.com/matthiassars/vanTies",
+  "f3dc9da81b7655fd31fcf4094c814bf14c990818"
+ ],
+ "extra/SickoCV": [
+  "https://github.com/sickozell/SickoCV",
+  "b3504b2c41f22454379823faa980606d35d83f70"
+ ],
+ "extra/FrozenWasteland": [
+  "https://github.com/almostEric/FrozenWasteland",
+  "608d49dc365eb2fd4734e58ee5fd356ce03919ff"
+ ]
+}

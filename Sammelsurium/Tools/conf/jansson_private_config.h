@@ -1,0 +1,8 @@
+#define HAVE_STDINT_H 1
+#define HAVE_SYS_TYPES_H 1
+#define HAVE_SYS_TIME_H 1
+#define HAVE_FCNTL_H 1
+#define INITIAL_HASHTABLE_ORDER 3
+#define HAVE_STRTOLL 1
+#define HAVE_LOCALE_H 1
+#define HAVE_LOCALECONV 1

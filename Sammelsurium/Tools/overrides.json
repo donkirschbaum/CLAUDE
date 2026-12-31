@@ -1,0 +1,157 @@
+{
+ "skip_plugins": [
+  "Cardinal/",
+  "../",
+  "AriaModules/"
+ ],
+ "skip_files": [],
+ "extra_flags": {
+  "PinkTrombone/": [
+   "-DBiquad=PinkBiquad"
+  ],
+  "Autinn/": [
+   "-DShapeParamQuantity=AutinnShapePQ"
+  ],
+  "ChowDSP/": [
+   "-DEIGEN_DONT_VECTORIZE"
+  ],
+  "EnigmaCurry/": [
+   "-include",
+   "cmath"
+  ],
+  "MindMeldModular/": [
+   "-D_LIBCPP_ENABLE_CXX17_REMOVED_FEATURES"
+  ],
+  "stoermelder-packone/": [
+   "-D_LIBCPP_ENABLE_CXX17_REMOVED_FEATURES"
+  ]
+ },
+ "extras": {
+  "SynTHBloK": {
+   "dir": "SynTHBloK",
+   "files": [
+    "src/SynTHBloKKick.cpp",
+    "src/SynTHBloKSnareHat.cpp",
+    "src/SynTHBloKEuclid.cpp"
+   ],
+   "models": [
+    "modelSynTHBloKKick",
+    "modelSynTHBloKSnareHat",
+    "modelSynTHBloKEuclid"
+   ]
+  },
+  "MADZINE": {
+   "dir": "MADZINE-VCV",
+   "files": [
+    "src/*.cpp",
+    "src/WorldRhythm/**/*.cpp"
+   ],
+   "flags": [
+    "-Isst-filters/include",
+    "-Isst-basic-blocks/include",
+    "-DQuantizer=MADZINE_Quantizer",
+    "-DmodelQuantizer=modelMADZINE_Quantizer",
+    "-DManual=MADZINE_Manual",
+    "-DmodelManual=modelMADZINE_Manual"
+   ],
+   "skip": [
+    "/NIGOQ.cpp",
+    "/weiiidocumenta.cpp"
+   ],
+   "dummies": [
+    "modelNIGOQ",
+    "modelWeiiiDocumenta"
+   ]
+  },
+  "Moffenzeef": {
+   "dir": "Moffenzeef-VCV",
+   "files": [
+    "src/*.cpp"
+   ]
+  },
+  "CountModula": {
+   "dir": "VCVRackPlugins",
+   "files": [
+    "src/*.cpp",
+    "src/modules/*.cpp",
+    "src/lib/*.cpp"
+   ],
+   "flags": [
+    "-DComparator=CountModula_Comparator",
+    "-DmodelComparator=modelCountModula_Comparator",
+    "-DGateDelay=CountModula_GateDelay",
+    "-DmodelGateDelay=modelCountModula_GateDelay",
+    "-DMixer=CountModula_Mixer",
+    "-DmodelMixer=modelCountModula_Mixer",
+    "-DBusRoute=CountModula_BusRoute",
+    "-DmodelBusRoute=modelCountModula_BusRoute",
+    "-DArpeggiator=CountModula_Arpeggiator",
+    "-DmodelArpeggiator=modelCountModula_Arpeggiator",
+    "-DMult=CountModula_Mult",
+    "-DmodelMult=modelCountModula_Mult",
+    "-DStack=CountModula_Stack",
+    "-DmodelStack=modelCountModula_Stack",
+    "-DFade=CountModula_Fade",
+    "-DmodelFade=modelCountModula_Fade",
+    "-DBlankPanel=CountModula_BlankPanel",
+    "-DmodelBlankPanel=modelCountModula_BlankPanel"
+   ]
+  },
+  "Drummer": {
+   "dir": "drummer-from-another-module",
+   "files": [
+    "src/*.cpp"
+   ]
+  },
+  "vanTies": {
+   "dir": "vanTies",
+   "files": [
+    "src/*.cpp",
+    "src/dsp/*.cpp"
+   ]
+  },
+  "SickoCV": {
+   "dir": "SickoCV",
+   "files": [
+    "src/*.cpp"
+   ],
+   "flags": [
+    "-DSampleDelay=SickoCV_SampleDelay",
+    "-DmodelSampleDelay=modelSickoCV_SampleDelay"
+   ]
+  },
+  "FrozenWasteland": {
+   "dir": "FrozenWasteland",
+   "files": [
+    "src/*.cpp",
+    "src/filters/*.cpp",
+    "src/xml/*.cpp",
+    "src/dsp-compressor/*.cpp",
+    "src/dsp-noise/*.cpp",
+    "src/dsp-filter/*.cpp",
+    "src/stmlib/*.cc"
+   ],
+   "flags": [
+    "-Isrc/dsp-filter/utils",
+    "-Isrc/dsp-filter/filters",
+    "-Isrc/dsp-filter/third-party/falco",
+    "-DBiquad=FrozenWasteland_Biquad",
+    "-DVoltageControlledOscillator=FrozenWasteland_VoltageControlledOscillator",
+    "-DLadderFilter=FrozenWasteland_LadderFilter"
+   ],
+   "skip": [
+    "/PortlandWeather.cpp"
+   ],
+   "dummies": [
+    "modelPortlandWeather"
+   ]
+  }
+ },
+ "pffft": [
+  "Cardinal/plugins/Bidoo/src/dep/pffft/pffft.c",
+  "Cardinal/plugins/Bidoo/src/dep/pffft/fftpack.c"
+ ],
+ "drop_loader": {
+  "Aria": "// Aria"
+ }
+}
