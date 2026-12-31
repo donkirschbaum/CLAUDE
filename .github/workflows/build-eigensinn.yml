@@ -1,0 +1,136 @@
+name: Build EIGENSINN (macOS + Windows)
+
+on:
+  push:
+    paths:
+      - 'Eigensinn/**'
+      - '.github/workflows/build-eigensinn.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15-intel   # Apple-Silicon-Runner waren mehrfach nicht verfuegbar; gebaut wird universal
+    defaults:
+      run:
+        working-directory: Eigensinn
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Engine test
+        run: clang++ -std=c++17 -O3 -ffast-math -fno-finite-math-only -ISource Tests/EngineTest.cpp -o engine-test && ./engine-test
+
+      - name: "Configure (universal arm64 + x86_64)"
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DES_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --config Release -j 4
+
+      - name: Plugin test
+        run: $(find build -name EigensinnTest -type f -perm -u+x | head -1)
+
+      - name: Package (ad-hoc signed)
+        run: |
+          A="build/Eigensinn_artefacts/Release"
+          D="dist/EIGENSINN-macOS"
+          mkdir -p "$D"
+          cp -R "$A/VST3/EIGENSINN.vst3" "$A/AU/EIGENSINN.component" "$A/Standalone/EIGENSINN.app" "$D/"
+          codesign --force --deep -s - "$D/EIGENSINN.vst3" "$D/EIGENSINN.component" "$D/EIGENSINN.app"
+          cp packaging/Install.command INSTALL.txt "$D/"
+          chmod +x "$D/Install.command"
+          lipo -info "$D/EIGENSINN.vst3/Contents/MacOS/EIGENSINN"
+          cp Web/index.html EIGENSINN-Web.html
+          cp Web/index.html "$D/EIGENSINN-Web.html"
+          cd dist && ditto -c -k --keepParent EIGENSINN-macOS ../EIGENSINN-macOS.zip
+
+      - name: Validate VST3 (pluginval)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/pluginval.zip" https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          ditto -x -k "$RUNNER_TEMP/pluginval.zip" "$RUNNER_TEMP"
+          "$RUNNER_TEMP/pluginval.app/Contents/MacOS/pluginval" --strictness-level 6 --validate-in-process --validate "$PWD/dist/EIGENSINN-macOS/EIGENSINN.vst3"
+
+      - name: Validate Audio Unit (auval)
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "dist/EIGENSINN-macOS/EIGENSINN.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 2
+          auval -v aumu Egsn Dnkb
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EIGENSINN-macOS
+          path: |
+            Eigensinn/EIGENSINN-macOS.zip
+            Eigensinn/EIGENSINN-Web.html
+
+  windows:
+    runs-on: windows-2022
+    defaults:
+      run:
+        working-directory: Eigensinn
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: WebView2 SDK
+        run: nuget install Microsoft.Web.WebView2 -Version 1.0.2903.40 -OutputDirectory packages
+
+      - name: Configure
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64 -DES_TESTS=ON -DJUCE_WEBVIEW2_PACKAGE_LOCATION="$(cygpath -m "$PWD/packages")"
+
+      - name: Build
+        run: cmake --build build --config Release -j 4
+
+      - name: Engine test
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          cl /nologo /std:c++17 /O2 /EHsc /utf-8 /ISource Tests\EngineTest.cpp /Fe:engine-test.exe
+          engine-test.exe
+
+      - name: Plugin test (mit Fenster und WebView2)
+        timeout-minutes: 5
+        run: build/EigensinnTest_artefacts/Release/EigensinnTest.exe fenster
+
+      - name: Package
+        run: |
+          A="build/Eigensinn_artefacts/Release"
+          D="dist/EIGENSINN-Windows"
+          mkdir -p "$D"
+          cp -R "$A/VST3/EIGENSINN.vst3" "$A/Standalone/EIGENSINN.exe" packaging/Install.bat "$D/"
+          cp packaging/INSTALL-Windows.txt "$D/INSTALL.txt"
+          cp Web/index.html "$D/EIGENSINN-Web.html"
+          unix2dos "$D/Install.bat" "$D/INSTALL.txt"
+          cd dist && 7z a -tzip ../EIGENSINN-Windows.zip EIGENSINN-Windows
+
+      - name: Validate VST3 (pluginval)
+        timeout-minutes: 10
+        run: |
+          curl -fsSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
+          7z x -y pluginval.zip
+          ./pluginval.exe --strictness-level 6 --validate-in-process --validate "$(cygpath -w "$PWD/dist/EIGENSINN-Windows/EIGENSINN.vst3")"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EIGENSINN-Windows
+          path: Eigensinn/EIGENSINN-Windows.zip
+
+  release:
+    needs: [build, windows]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+
+      - name: Publish as release "eigensinn-latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete eigensinn-latest --yes --cleanup-tag || true
+          gh release create eigensinn-latest EIGENSINN-macOS.zip EIGENSINN-Windows.zip EIGENSINN-Web.html --latest=false --title "EIGENSINN – neuester Build" --notes "West-Coast-Synthesizer mit Komplexoszillator, Low Pass Gate, Cycler, Sequenz und zwei Effekten: 2048 Presets, Master Random und Random je Sektion. EIGENSINN-macOS.zip: VST3 + AU + Standalone (Apple Silicon und Intel) und die Browser-Version. EIGENSINN-Windows.zip: VST3 + Standalone (64 Bit) und die Browser-Version. EIGENSINN-Web.html: nur die Browser-Version. Automatisch gebaut aus ${GITHUB_SHA::7}. Installation: siehe INSTALL.txt im ZIP." --target "$GITHUB_SHA"

@@ -1,0 +1,30 @@
+#pragma once
+#include <juce_audio_utils/juce_audio_utils.h>
+#include "Engine.h"
+
+class EigensinnProcessor : public juce::AudioProcessor
+{
+public:
+    EigensinnProcessor();
+    void prepareToPlay (double, int) override; void releaseResources() override {}
+    bool isBusesLayoutSupported (const BusesLayout&) const override;
+    void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    juce::AudioProcessorEditor* createEditor() override; bool hasEditor() const override { return true; }
+    const juce::String getName() const override { return "EIGENSINN"; }
+    bool acceptsMidi() const override { return true; } bool producesMidi() const override { return false; } double getTailLengthSeconds() const override { return 8; }
+    int getNumPrograms() override { return 1; } int getCurrentProgram() override { return 0; } void setCurrentProgram (int) override {} const juce::String getProgramName (int) override { return {}; } void changeProgramName (int, const juce::String&) override {}
+    void getStateInformation (juce::MemoryBlock&) override; void setStateInformation (const void*, int) override;
+
+    // Schnittstelle fuer die Oberflaeche
+    float value (int i) const { return par[(size_t) i]->convertFrom0to1 (par[(size_t) i]->getValue()); }
+    void setValue (int i, float v); void gesture (int i, bool on);
+    void play (bool on) { inner = on; } bool playing() const { return engine->run; }
+    void note (int n, float v);
+
+    std::unique_ptr<es::Engine> engine; std::array<juce::RangedAudioParameter*, es::NumPar> par {};
+    juce::String uiInfo; std::atomic<int> stateVersion { 0 }; int editorW = 1320, editorH = 900;
+private:
+    std::array<float, es::NumPar> seen {}; std::atomic<bool> inner { false }; bool hostOn = false;
+    struct Tap { int n; float v; }; juce::AbstractFifo fifo { 64 }; Tap taps[64] {};
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (EigensinnProcessor)
+};

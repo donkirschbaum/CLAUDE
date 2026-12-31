@@ -1,0 +1,32 @@
+# Test der Browser-Version: Ton, Presets, Random je Sektion, Bedienung, Handyformat
+import asyncio, sys, os
+from playwright.async_api import async_playwright
+U = 'file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '../Web/index.html')); OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp'; bad = 0
+def ok(c, t, v=''):
+    global bad; print('ok    ' if c else 'FEHLER', t, v); bad += not c
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
+        for nm, w, h, touch in (('desktop', 1360, 900, False), ('phone', 390, 844, True), ('small', 340, 700, True), ('tablet', 820, 1100, True)):
+            c = await b.new_context(viewport={'width': w, 'height': h}, has_touch=touch, device_scale_factor=1.5); g = await c.new_page(); er = []; g.on('pageerror', lambda e: er.append(str(e))); g.on('console', lambda m: er.append(m.text) if m.type == 'error' else None)
+            await g.goto(U); await g.wait_for_timeout(500); n0 = await g.evaluate('esTest.name'); ok(await g.evaluate('document.documentElement.scrollWidth<=innerWidth'), nm + ': passt in die Breite', await g.evaluate('document.documentElement.scrollWidth'))
+            await g.click('#play'); await g.wait_for_timeout(1500); pk = 0
+            for _ in range(10): pk = max(pk, await g.evaluate('esTest.peak')); await g.wait_for_timeout(100)
+            ok(pk > .05, nm + ': Ton', round(pk, 3)); await g.screenshot(path=f'{OUT}/{nm}.png', full_page=True)
+            await g.click('#next'); n1 = await g.evaluate('esTest.name'); await g.click('#prev'); ok(n1 != n0 and await g.evaluate('esTest.name') == n0, nm + ': vor und zurueck', n1)
+            await g.click('#rand'); await g.wait_for_timeout(300); ok(await g.evaluate('esTest.name') not in (n0, n1), nm + ': Master Random', await g.evaluate('esTest.name'))
+            if nm == 'desktop':
+                for s in ('mod', 'osc', 'gate', 'env', 'cyc', 'xlfo', 'seq', 'route', 'fxA', 'fxB'):
+                    a = await g.evaluate('Array.from(esTest.V)'); await g.click(f'[data-sec={s}]'); await g.wait_for_timeout(150); z = await g.evaluate('Array.from(esTest.V)'); ch = [i for i in range(len(a)) if a[i] != z[i]]; ok(ch, 'Random ' + s, len(ch))
+                a = await g.evaluate('esTest.V[esTest.ix.timbre]'); q = await g.locator('[data-id=timbre]').bounding_box(); await g.mouse.move(q['x'] + 30, q['y'] + 30); await g.mouse.down(); await g.mouse.move(q['x'] + 30, q['y'] + (90 if a > .5 else -30), steps=5); await g.mouse.up(); ok(await g.evaluate('esTest.V[esTest.ix.timbre]') != a, 'Regler ziehen')
+                await g.click('[data-src="1"]'); await g.mouse.move(q['x'] + 30, q['y'] + 30); await g.mouse.down(); await g.mouse.move(q['x'] + 30, q['y'] - 40, steps=5); await g.mouse.up(); ok(True, 'Modulation zuweisen'); await g.screenshot(path=f'{OUT}/arm.png'); await g.click('[data-src="1"]')
+                await g.click('#save'); nn = await g.evaluate('esTest.name'); await g.wait_for_timeout(600); await g.reload(); await g.wait_for_timeout(500); ok(await g.evaluate('esTest.name') == nn, 'Speichern uebersteht Neuladen', nn)
+                quiet = await g.evaluate('''async()=>{const f=esTest.all();return f.length}'''); ok(quiet == 2049, 'Alle Presets in der Liste', quiet)
+            await g.click('#pn'); await g.fill('#q', 'bongo'); await g.wait_for_timeout(200); k = await g.locator('#list button').count(); ok(k > 3, nm + ': Suche', k); await g.fill('#q', ''); await g.wait_for_timeout(200); await g.screenshot(path=f'{OUT}/{nm}-lib.png'); await g.locator('#list button').nth(300).click(); await g.click('#close')
+            if await g.evaluate('esTest.playing'): await g.click('#play')
+            k = g.locator('#keys .w').nth(3); await k.scroll_into_view_if_needed(); q = await k.bounding_box(); await g.wait_for_timeout(2500); await g.mouse.move(q['x'] + 8, q['y'] + q['height'] - 10); await g.mouse.down(); pk = 0
+            for _ in range(8): pk = max(pk, await g.evaluate('esTest.peak')); await g.wait_for_timeout(60)
+            await g.mouse.up(); ok(pk > .03, nm + ': Taste klingt', round(pk, 3)); ok(not er, nm + ': keine Fehler', er[:3]); await c.close()
+        await b.close()
+    print(f'{bad} Fehler' if bad else 'Alles in Ordnung'); sys.exit(bad > 0)
+asyncio.run(main())

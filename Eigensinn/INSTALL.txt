@@ -1,0 +1,36 @@
+EIGENSINN - Installation on macOS
+=================================
+
+1. Unzip the download.
+2. Right-click "Install.command" > Open > Open.
+   The script copies EIGENSINN.vst3 and EIGENSINN.component (AU) to
+   ~/Library/Audio/Plug-Ins/, the app to Applications, and removes the macOS
+   quarantine flag (the plug-in is not notarized by Apple).
+   If macOS blocks it: System Settings > Privacy & Security > "Open Anyway".
+3. Rescan plug-ins in your DAW. In Ableton Live:
+   Settings > Plug-Ins > turn on VST3 > Rescan.
+4. Drag EIGENSINN onto a MIDI track (vendor: donkirschbaum).
+
+In the browser: double-click EIGENSINN-Web.html, then press Play.
+
+Controls
+--------
+Random            new sound with a matching sequence (key R). If you picked a
+                  category in the preset list, Random stays in that category.
+Small dice        randomizes only that section
+Arrows            previous and next preset (arrow keys)
+Preset name       opens the list: 2048 presets in 16 categories, with search
+Play              plays the step sequence, clocked by the Cycler (space bar)
+Knobs             drag up or down; Shift = fine; double-click = default
+Modulate with     pick a source, then turn the knobs it should move. The colored
+                  rings show who moves what. Pick the source again to finish.
+Keys              play directly. While Play is on, keys transpose the sequence.
+Save              keeps the sound in the User list
+Undo              takes back the last change (Ctrl/Cmd + Z)
+
+In the DAW
+----------
+Tempo             follows the DAW
+DAW start         set "When the DAW starts" to "Plays sequence" to run in sync
+MIDI              notes, pitch bend, mod wheel and aftertouch (= Pressure)
+Automation        every knob and every modulation amount

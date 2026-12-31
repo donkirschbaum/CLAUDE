@@ -1,0 +1,41 @@
+EIGENSINN - Installation on Windows (10/11, 64-bit)
+===================================================
+
+1. Extract the whole zip first (right-click > Extract All).
+2. Double-click Install.bat and confirm the admin prompt. It copies
+   EIGENSINN.vst3 to C:\Program Files\Common Files\VST3. You can also copy the
+   EIGENSINN.vst3 folder there yourself.
+   The files are not code-signed. If SmartScreen appears: More info > Run anyway.
+3. Rescan plug-ins in your DAW. In Ableton Live:
+   Settings > Plug-Ins > turn on VST3 system folders > Rescan.
+4. Drag EIGENSINN onto a MIDI track (vendor: donkirschbaum).
+
+Without a DAW: start EIGENSINN.exe.
+
+Window stays empty? Install the Microsoft Edge WebView2 Runtime (already part of
+Windows 11 and most Windows 10 systems):
+https://developer.microsoft.com/microsoft-edge/webview2/
+
+In the browser: double-click EIGENSINN-Web.html, then press Play.
+
+Controls
+--------
+Random            new sound with a matching sequence (key R). If you picked a
+                  category in the preset list, Random stays in that category.
+Small dice        randomizes only that section
+Arrows            previous and next preset (arrow keys)
+Preset name       opens the list: 2048 presets in 16 categories, with search
+Play              plays the step sequence, clocked by the Cycler (space bar)
+Knobs             drag up or down; Shift = fine; double-click = default
+Modulate with     pick a source, then turn the knobs it should move. The colored
+                  rings show who moves what. Pick the source again to finish.
+Keys              play directly. While Play is on, keys transpose the sequence.
+Save              keeps the sound in the User list
+Undo              takes back the last change (Ctrl/Cmd + Z)
+
+In the DAW
+----------
+Tempo             follows the DAW
+DAW start         set "When the DAW starts" to "Plays sequence" to run in sync
+MIDI              notes, pitch bend, mod wheel and aftertouch (= Pressure)
+Automation        every knob and every modulation amount
