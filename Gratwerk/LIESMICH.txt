@@ -1,0 +1,37 @@
+GRATWERK 1.0.0 – Wave-Terrain-Synthesizer
+1024 Klänge und 64 Kombis, 4 Ebenen mit je 8 Stimmen
+
+BROWSER
+  Browser/Gratwerk.html doppelklicken. Läuft offline.
+  MIDI-Keyboards gehen in Chrome, Edge und Firefox, nicht in Safari.
+  Tasten A W S E D F T G Z H U J K spielen Noten.
+
+MAC (macOS 10.13 oder neuer, Apple Silicon und Intel)
+  Gratwerk.vst3       nach  ~/Library/Audio/Plug-Ins/VST3
+  Gratwerk.component  nach  ~/Library/Audio/Plug-Ins/Components   (Logic, GarageBand)
+  Gratwerk.app        läuft ohne DAW
+  Das Plugin ist nicht bei Apple beglaubigt. macOS blockiert es deshalb nach dem Download.
+  Nach dem Kopieren einmal im Terminal eingeben:
+    xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/Gratwerk.vst3
+    xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/Gratwerk.component
+  Danach in der DAW neu nach Plugins suchen.
+
+WINDOWS (10 oder 11, 64 Bit)
+  Den ganzen Ordner Gratwerk.vst3 nach  C:\Program Files\Common Files\VST3
+  Gratwerk.exe läuft ohne DAW. Beim ersten Start warnt SmartScreen,
+  weil das Programm nicht signiert ist: „Weitere Informationen“, dann „Trotzdem ausführen“.
+
+BEDIENUNG
+  Klick auf das gelbe Schild öffnet die Klangliste.
+  Der rote Weg läuft über das Gelände, seine Höhen sind die Wellenform.
+  Ziehen verschiebt den Weg, das Mausrad ändert die Größe, Umschalt und Ziehen dreht die Ansicht.
+  Regler: ziehen, Umschalt für fein, Doppelklick setzt zurück.
+  Nach einer Kombi: Einzelklang auf Ebene 1 schaltet zurück auf eine Ebene,
+  auf Ebene 2 bis 4 wird nur diese Ebene getauscht.
+  Projekte lassen sich zwischen Browser und Plugin austauschen (JSON-Datei).
+
+Im Plugin folgt das Tempo der DAW. Arpeggio und Sequenz starten mit der ersten Note,
+nicht am Taktraster der DAW.
+
+Gratwerk ist ein eigenständiges Instrument und steht in keiner Verbindung zu Herstellern von Hardware-Synthesizern.
+Lizenz: AGPL-3.0, siehe LICENSE. Verwendet JUCE.

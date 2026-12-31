@@ -1,0 +1,65 @@
+name: Build GRATWERK (macOS + Windows + Web)
+on:
+  push:
+    paths: ['Gratwerk/**', '.github/workflows/build-gratwerk.yml']
+  workflow_dispatch:
+permissions: { contents: write }
+env: { PLUGINVAL: v1.0.4 }
+defaults: { run: { working-directory: Gratwerk } }
+jobs:
+  mac:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DGW_TESTS=ON
+      - run: cmake --build build --config Release --parallel -- -quiet
+      - run: build/GwTest_artefacts/Release/GwTest
+      - name: Signieren (ad hoc) und packen
+        run: |
+          mkdir -p "p/Mac"; A=build/Gratwerk_artefacts/Release
+          cp -R $A/VST3/Gratwerk.vst3 $A/AU/Gratwerk.component $A/Standalone/Gratwerk.app p/Mac/
+          for x in p/Mac/*; do codesign --force --deep -s - "$x"; codesign --verify --deep --strict "$x"; done
+          lipo -archs p/Mac/Gratwerk.vst3/Contents/MacOS/Gratwerk
+          (cd p && zip -qry ../mac.zip Mac)
+      - name: pluginval
+        run: |
+          curl -sfL -o pv.zip https://github.com/Tracktion/pluginval/releases/download/$PLUGINVAL/pluginval_macOS.zip && unzip -q pv.zip
+          pluginval.app/Contents/MacOS/pluginval --strictness-level 6 --timeout-ms 300000 --validate-in-process --validate "$PWD/p/Mac/Gratwerk.vst3"
+      - name: auval
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components && cp -R p/Mac/Gratwerk.component ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true; sleep 2; auval -v aumu Gwk1 Gwrk
+      - uses: actions/upload-artifact@v4
+        with: { name: mac, path: Gratwerk/mac.zip }
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -A x64 -DGW_TESTS=ON
+      - run: cmake --build build --config Release --parallel
+      - run: build/GwTest_artefacts/Release/GwTest.exe
+      - name: Packen
+        shell: bash
+        run: |
+          mkdir -p Windows; A=build/Gratwerk_artefacts/Release
+          cp -R $A/VST3/Gratwerk.vst3 $A/Standalone/Gratwerk.exe Windows/; 7z a -tzip win.zip Windows
+      - name: pluginval
+        shell: bash
+        run: |
+          curl -sfL -o pv.zip https://github.com/Tracktion/pluginval/releases/download/$PLUGINVAL/pluginval_Windows.zip && 7z x -y pv.zip > /dev/null
+          ./pluginval.exe --strictness-level 6 --timeout-ms 300000 --validate-in-process --validate "$(cygpath -w "$PWD/Windows/Gratwerk.vst3")"
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: Gratwerk/win.zip }
+  release:
+    needs: [mac, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+      - run: |
+          node tools/test_engine.mjs && node tools/build_web.mjs
+          N=GRATWERK; mkdir -p $N/Browser; unzip -q ../mac/mac.zip -d $N; unzip -q ../windows/win.zip -d $N
+          cp dist/Gratwerk.html $N/Browser/; cp LIESMICH.txt LICENSE $N/; zip -qry $N.zip $N; unzip -l $N.zip | tail -40
+          gh release delete gratwerk-latest --yes --cleanup-tag || true
+          gh release create gratwerk-latest $N.zip --latest=false --target "$GITHUB_SHA" --title "GRATWERK – neuester Build" --notes "Wave-Terrain-Synthesizer mit 1024 Klängen und 64 Kombis. Eine ZIP für alles: Browser-Version, VST3 + AU + Standalone für Mac (Apple Silicon und Intel), VST3 + Standalone für Windows (64 Bit). Installation: siehe LIESMICH.txt. Automatisch gebaut aus ${GITHUB_SHA::7}."
+        env: { GH_TOKEN: "${{ github.token }}" }

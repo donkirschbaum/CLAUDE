@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Gratwerk Synthesizer</title>
+<meta name="claude:search" content="Gratwerk, ein spielbarer Software-Synthesizer im Browser mit Wave-Terrain-Synthese. Man wählt aus 1024 Klängen und 64 Kombis, verschiebt eine rote Bahn über ein 3D-Gelände im Stil einer Wanderkarte und spielt auf einer Bildschirmtastatur. Mit Filtern, Hüllkurven, LFOs, Modulationsmatrix, Effekten, Arpeggiator und Sequenzer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{--wald:#17352b;--karte:#d5e4c6;--blatt:#f3f7ec;--tinte:#14231d;--schild:#ffd21f;--weg:#d3212d;--wasser:#1f6a96;--linie:#a9c094;--matt:#45584c}
+*{box-sizing:border-box;min-width:0}html{background:var(--karte)}
+body{margin:0;color-scheme:light;background:var(--karte);color:var(--tinte);font:16px/1.4 Overpass,"Segoe UI",system-ui,sans-serif;overflow-x:clip;padding-bottom:190px;-webkit-tap-highlight-color:transparent}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--wasser);outline-offset:2px}
+.w{max-width:1240px;margin:auto;padding:0 16px}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.b{min-height:44px;padding:4px 14px;border-radius:4px;background:var(--blatt);font-weight:600}.b:hover{background:#fff}.b[aria-pressed=true],.b[aria-selected=true]{background:var(--wald);color:#fff}
+</style></head><body>
+<style>
+header{background:var(--wald);color:#fff;padding:12px 0 14px}header .w{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+h1{font-size:26px;line-height:1;margin:0;font-weight:800;letter-spacing:-.02em}
+.schild{flex:1 1 300px;display:flex;align-items:stretch;height:58px;background:var(--schild);color:#14231d;clip-path:polygon(0 0,calc(100% - 24px) 0,100% 50%,calc(100% - 24px) 100%,0 100%);padding-right:26px}
+.schild button{padding:0 14px;font-size:22px;font-weight:800;min-width:44px}.schild button:hover{background:#ffe272}
+#pname{flex:1;text-align:left;font-size:20px;line-height:1.1;overflow:hidden}#pname small{display:block;font-size:13px;font-weight:600;margin-top:3px}
+#pname span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .b{background:#2a5042;color:#fff}header .b:hover{background:#38695a}#gl{display:flex;gap:6px}
+@media(max-width:600px){header{padding:8px 0}header .w{gap:8px;flex-wrap:wrap}h1{display:none}.schild{flex-basis:100%;height:52px}header .b{padding:4px 11px;font-size:14px}#gl{margin-left:auto}#gl .k b{width:26px;height:26px}#gl .k{font-size:0;gap:0}#gl .k output{font-size:13px}#hint{display:none}}#gl .k{color:#fff}
+</style>
+<header><div class="w"><h1>Gratwerk</h1>
+<div class="schild"><button id="prev" aria-label="Voriger Klang">‹</button><button id="pname"><span>Lädt …</span><small></small></button><button id="next" aria-label="Nächster Klang">›</button></div>
+<button class="b" id="dice">Zufall</button><button class="b" id="undo" disabled>Rückgängig</button><button class="b" id="panic">Stopp</button><div id="gl"></div></div></header>
+<style>
+#stage{position:relative;background:linear-gradient(#b9d9e4,#e4eedb 55%,var(--karte));}#cv{display:block;width:100%;height:clamp(250px,42vh,430px);touch-action:none;cursor:grab}
+#stage .top{position:absolute;left:0;right:0;top:10px;pointer-events:none}#stage .top .w{display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between}#stage .top *{pointer-events:auto}#stage .grp{display:flex;gap:4px}
+#prof{display:block;width:100%;height:74px;background:var(--blatt)}
+.lay{position:relative;min-width:44px;padding-bottom:9px}.lay i{position:absolute;left:6px;right:6px;bottom:5px;height:4px;background:#0002;border-radius:2px;overflow:hidden}.lay i::after{content:"";display:block;height:100%;width:var(--l,0%);background:var(--weg)}.lay.off{opacity:.55}
+#hint{text-shadow:0 0 4px #fff,0 0 4px #fff;position:absolute;left:0;right:0;bottom:80px;text-align:center;font-size:14px;color:var(--matt);pointer-events:none}
+</style>
+<section id="stage" aria-label="Gelände"><canvas id="cv"></canvas><div class="top"><div class="w"><div class="grp" id="layers"></div><div class="grp" id="oscsel"><button class="b" aria-pressed="true">Osz. 1</button><button class="b" aria-pressed="false">Osz. 2</button></div></div></div>
+<div id="hint">Ziehen: Weg verschieben. Mausrad: Größe. Umschalt und Ziehen: drehen.</div><canvas id="prof" aria-label="Höhenprofil, also die Wellenform"></canvas></section>
+<style>
+nav{position:sticky;top:0;z-index:3;background:var(--karte);padding:10px 0}nav .w{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}nav .b{flex:none}
+#panel{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr));gap:14px;align-items:start}
+fieldset{border:0;margin:0;padding:12px;background:var(--blatt);border-radius:6px;display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:12px 6px;align-content:start}fieldset.wide{grid-column:1/-1}
+legend{float:left;grid-column:1/-1;font-weight:800;font-size:18px;padding:0;line-height:1.2}
+.k{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;text-align:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:ns-resize;border-radius:6px;line-height:1.15}
+.k b{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle,var(--blatt) 0 56%,#0000 58%),conic-gradient(from 225deg,var(--weg) calc(var(--v)*270deg),#c3d3b4 0 270deg,#0000 0);position:relative}
+#gl .k b{background:radial-gradient(circle,var(--wald) 0 56%,#0000 58%),conic-gradient(from 225deg,var(--schild) calc(var(--v)*270deg),#3c6455 0 270deg,#0000 0);width:36px;height:36px}
+.k b::after{content:"";position:absolute;left:50%;top:50%;width:3px;height:36%;margin-left:-1.5px;background:currentColor;border-radius:2px;transform-origin:50% 0;transform:rotate(calc(45deg + var(--v)*270deg))}
+.k output{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.s{grid-column:span 2;font-size:13px;display:flex;flex-direction:column;gap:3px}select,.txt{width:100%;min-height:44px;border:1px solid var(--linie);border-radius:4px;background:#fff;padding:4px 8px;font-size:16px}
+.mx{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 62px;gap:6px;align-items:end}.mx .s{grid-column:auto}@media(min-width:900px){.mtx{grid-template-columns:1fr 1fr;column-gap:28px}.mtx .mx{grid-column:auto}}.mx .k{font-size:0}.mx .k output{font-size:13px}
+.st{grid-column:1/-1;display:grid;grid-template-columns:repeat(16,1fr);gap:3px}.st div{position:relative;height:110px;background:#dfe9d3;touch-action:none;cursor:ns-resize;font-size:13px;text-align:center;border-radius:3px;overflow:hidden}.st div.m{height:70px}.st div::before{content:"";position:absolute;left:0;right:0;background:var(--c,var(--wasser));top:var(--t);height:var(--h)}.st div span{position:absolute;left:0;right:0;bottom:2px;font-weight:600}.st div.now{box-shadow:inset 0 0 0 3px var(--weg)}.st div.x{opacity:.35}
+.note{grid-column:1/-1;margin:0;font-size:14px;color:var(--matt)}
+@media(max-width:600px){.st{grid-template-columns:repeat(8,1fr)}}
+</style>
+<nav><div class="w" id="tabs" role="tablist"></div></nav><main class="w" id="panel"></main>
+<style>
+#keys{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--wald);color:#fff;padding:6px 0 8px;user-select:none;-webkit-user-select:none}
+#keys .w{display:flex;gap:6px;align-items:center;margin-bottom:6px;font-size:14px}#keys .b{background:#2a5042;color:#fff}#keys .b[aria-pressed=true]{background:var(--schild);color:#14231d}#keys input{accent-color:var(--schild);width:110px}
+#kb{position:relative;height:118px;touch-action:none}#kb i{position:absolute;top:0;height:100%;background:#fbfdf7;border-radius:0 0 4px 4px;border:1px solid #17352b;color:#45584c;font:600 13px Overpass,sans-serif;display:flex;align-items:end;justify-content:center;padding-bottom:4px}#kb i.sw{height:62%;background:#14231d;z-index:1}#kb i.d{background:var(--schild)}
+</style>
+<section id="keys" aria-label="Tastatur"><div class="w"><button class="b" id="od" aria-label="Oktave tiefer">–</button><span id="oc">C3</span><button class="b" id="ou" aria-label="Oktave höher">+</button><button class="b" id="hold" aria-pressed="false">Halten</button><label>Modrad <input type="range" id="mw" min="0" max="1" step=".01" value="0" aria-label="Modulationsrad"></label><span id="stat"></span></div><div id="kb"></div></section>
+<style>
+dialog{border:0;padding:0;width:min(980px,100vw);max-width:100vw;height:min(760px,100dvh);max-height:100dvh;background:var(--blatt);color:inherit;border-radius:8px}dialog::backdrop{background:#17352bcc}
+#br{display:flex;flex-direction:column;height:100%}#br>*{padding:10px 16px}#br .hd{display:flex;gap:8px;background:var(--schild)}#br .hd input{flex:1}
+#cats{display:flex;gap:6px;overflow-x:auto;flex:none;background:var(--karte)}#cats .b{flex:none}
+#list{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));align-content:start;gap:4px 10px}
+#list div{display:flex}#list button{min-height:44px;text-align:left}#list .n{flex:1;padding:4px 8px;border-radius:4px;font-weight:600;line-height:1.15}#list .n small{display:block;font-weight:400;font-size:13px;color:var(--matt)}#list .n:hover{background:var(--karte)}#list .cur .n{background:var(--wald);color:#fff}#list .cur small{color:#fff}#list .f{width:44px;font-size:22px;text-align:center;color:#8ba077}#list .f[aria-pressed=true]{color:var(--weg)}
+#own{display:flex;gap:8px;flex-wrap:wrap;background:var(--karte)}#own input{flex:1 1 180px;width:auto}#io{width:100%;height:80px;font:13px monospace}
+</style>
+<dialog id="dlg" aria-label="Klänge"><div id="br"><div class="hd"><input class="txt" id="q" type="search" placeholder="1024 Klänge durchsuchen" aria-label="Suchen"><button class="b" id="close">Schließen</button></div><div id="cats"></div><div id="list"></div>
+<div id="own"><input class="txt" id="sn" placeholder="Name für eigenen Klang" aria-label="Name für eigenen Klang"><button class="b" id="save">Klang speichern</button><button class="b" id="exp">Projekt kopieren</button><button class="b" id="dl">Projekt als Datei</button><button class="b" id="imp">Projekt laden</button><textarea class="txt" id="io" hidden aria-label="Projekt als Text"></textarea><input type="file" id="pf" accept=".json" hidden></div></div></dialog>
+<script id="wasm" type="text/plain">@@WASM@@</script><script id="werk" type="application/json">@@WERK@@</script>
+<script>@@CORE@@</script>
+<script>@@APP@@</script>
+</body></html>
